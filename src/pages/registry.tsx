@@ -3,6 +3,7 @@ import { Empty, PageHeader } from '../components/ui'
 import { IconGym, IconHabits, IconPeople, IconStories, IconTasks, type Icon } from '../icons'
 import type { PageId } from '../store'
 import { HabitsPage } from './Habits'
+import { PeoplePage } from './People'
 import { TodoPage } from './todo/TodoPage'
 
 function comingSoon(title: string, icon: Icon, text: string) {
@@ -35,11 +36,7 @@ export const PAGES: Record<PageId, PageDef> = {
     icon: IconGym,
     Component: comingSoon('Gym', IconGym, 'Pick Legs, Push or Pull and log 4 sets per exercise, with last time shown.'),
   },
-  people: {
-    label: 'Church',
-    icon: IconPeople,
-    Component: comingSoon('Church', IconPeople, 'Your church list: members, regulars and newcomers, searchable and editable.'),
-  },
+  people: { label: 'Church', icon: IconPeople, Component: PeoplePage },
 }
 
 /** How many pages fit on the bar before the rest move under More. */
