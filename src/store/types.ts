@@ -7,9 +7,10 @@ export interface Habit {
   updatedAt: number
 }
 
-/* ---- Later builds: shapes reserved now so backups stay compatible. ---- */
+/* ---------- To-do ---------- */
 
-export type ListId = 'personal' | 'ministry' | 'work'
+export type ListId = 'personal' | 'ministry' | 'work' | 'longterm'
+export type Repeat = 'daily' | 'weekly' | 'monthly'
 
 export interface Subtask {
   id: string
@@ -23,10 +24,11 @@ export interface Task {
   title: string
   notes: string
   due: string | null // YYYY-MM-DD
-  repeat: 'daily' | 'weekly' | 'monthly' | null
+  repeat: Repeat | null
   subtasks: Subtask[]
   done: boolean
   doneAt: number | null
+  order: number // lower = higher in its list
   createdAt: number
   updatedAt: number
 }
@@ -39,6 +41,8 @@ export interface Prayer {
   createdAt: number
   updatedAt: number
 }
+
+/* ---------- Later builds: shapes reserved now so backups stay compatible. ---------- */
 
 export interface Story {
   id: string
@@ -77,10 +81,13 @@ export interface GymSession {
   updatedAt: number
 }
 
+/* ---------- Church ---------- */
+
 export type PersonStatus = 'Member' | 'Regular' | 'New'
 
 export interface Person {
   id: string
+  number: number | null // number from the original church list, if any
   status: PersonStatus
   nickname: string
   firstName: string
@@ -93,6 +100,7 @@ export interface Person {
 export interface Data {
   schema: 1
   tabOrder: PageId[]
+  longTermEnabled: boolean
   habits: Habit[]
   /** date (YYYY-MM-DD) -> ids of habits ticked that day */
   habitLog: Record<string, string[]>

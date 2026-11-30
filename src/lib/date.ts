@@ -26,6 +26,32 @@ export const fmtLongDate = (d: Date) =>
   d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 export const fmtMonthYear = (d: Date) => d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
 
+export const fmtShortDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+
+/** Next date for a repeating task. Monthly keeps the day, clamped to short months. */
+export function nextRepeat(key: string, repeat: 'daily' | 'weekly' | 'monthly') {
+  const d = parseKey(key)
+  if (repeat === 'daily') return dateKey(addDays(d, 1))
+  if (repeat === 'weekly') return dateKey(addDays(d, 7))
+  const y = d.getFullYear()
+  const m = d.getMonth() + 1
+  const last = new Date(y, m + 1, 0).getDate()
+  return dateKey(new Date(y, m, Math.min(d.getDate(), last)))
+}
+
+/** "Today", "Tomorrow", "Yesterday", a weekday within the week, otherwise "2 Dec". */
+export function fmtDue(key: string, today: Date) {
+  const diff = Math.round((parseKey(key).getTime() - startOfDay(today).getTime()) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  const d = parseKey(key)
+  if (diff > 1 && diff < 7) return d.toLocaleDateString(LOCALE, { weekday: 'long' })
+  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
+  if (d.getFullYear() !== today.getFullYear()) opts.year = 'numeric'
+  return d.toLocaleDateString(LOCALE, opts)
+}
+
 /** Today's date, refreshed when the app comes back to the foreground or midnight passes. */
 export function useToday() {
   const [today, setToday] = useState(() => startOfDay(new Date()))

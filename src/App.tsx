@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Group, PageHeader, Row } from './components/ui'
 import { IconMore, IconSettings, type Icon } from './icons'
+import { useToast } from './lib/toast'
 import { cx } from './lib/util'
 import { BAR_SLOTS, PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
@@ -36,7 +37,6 @@ function Shell() {
     const t = readLastTab()
     return t && (t === 'settings' || order.includes(t as PageId)) ? t : order[0]
   })
-  const [toast, setToast] = useState<string | null>(null)
   const mainRef = useRef<HTMLElement>(null)
 
   const hasMore = order.length > BAR_SLOTS
@@ -49,7 +49,6 @@ function Shell() {
       return
     }
     setTab(t)
-    mainRef.current?.scrollTo({ top: 0 })
     try {
       localStorage.setItem(LAST_TAB, t)
     } catch {
@@ -57,14 +56,8 @@ function Shell() {
     }
   }
 
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 2400)
-    return () => window.clearTimeout(t)
-  }, [toast])
-
   let content
-  if (tab === 'settings') content = <SettingsPage onToast={setToast} />
+  if (tab === 'settings') content = <SettingsPage />
   else if (tab === 'more')
     content = (
       <div className="page">
@@ -112,9 +105,33 @@ function Shell() {
         ))}
       </nav>
 
-      <div className={cx('toast', toast && 'is-shown')} role="status" aria-live="polite">
-        {toast}
-      </div>
+      <Toast />
+    </div>
+  )
+}
+
+function Toast() {
+  const { id, msg, action, hide } = useToast()
+  useEffect(() => {
+    if (!msg) return
+    const t = window.setTimeout(hide, action ? 4000 : 2400)
+    return () => window.clearTimeout(t)
+  }, [id, msg, action, hide])
+  return (
+    <div className={cx('toast', msg && 'is-shown', action && 'has-action')} role="status" aria-live="polite">
+      <span>{msg}</span>
+      {action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            action.run()
+            hide()
+          }}
+        >
+          {action.label}
+        </button>
+      )}
     </div>
   )
 }

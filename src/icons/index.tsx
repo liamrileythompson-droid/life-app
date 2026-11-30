@@ -178,3 +178,56 @@ export const IconImport: Icon = (p) => (
     <path d="M5 13v4.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V13" />
   </Svg>
 )
+
+export const IconCalendar: Icon = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3.5" />
+    <path d="M3.5 10h17" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </Svg>
+)
+
+export const IconRepeat: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M4.5 11.5V10a4 4 0 0 1 4-4h11" />
+    <path d="m16.5 3 3 3-3 3" />
+    <path d="M19.5 12.5V14a4 4 0 0 1-4 4h-11" />
+    <path d="m7.5 21-3-3 3-3" />
+  </Svg>
+)
+
+/** A parent line with two indented children. */
+export const IconSubtasks: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M4 5.5h10" />
+    <path d="M7 5.5v11a2 2 0 0 0 2 2h1" />
+    <path d="M7 11.5h3" />
+    <circle cx="15" cy="11.5" r="2.5" />
+    <circle cx="15" cy="18.5" r="2.5" />
+  </Svg>
+)
+
+export const IconSearch: Icon = (p) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </Svg>
+)
+
+/** A candle: the prayer list. */
+export const IconPrayer: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M12 3.2c1.7 1.9 2.4 3.2 2.4 4.4a2.4 2.4 0 0 1-4.8 0c0-1.2.7-2.5 2.4-4.4Z" />
+    <rect x="8.5" y="12" width="7" height="8.8" rx="1.6" />
+    <path d="M12 10v2" />
+  </Svg>
+)
+
+export const IconNote: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M5 6.5h14" />
+    <path d="M5 11.5h14" />
+    <path d="M5 16.5h8" />
+  </Svg>
+)

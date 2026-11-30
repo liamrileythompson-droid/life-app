@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { del, get, set } from 'idb-keyval'
+import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Data, Habit, PageId, Workout } from './types'
+import type { Data, Habit, ListId, PageId, Person, Prayer, Subtask, Task, Workout } from './types'
 
 export type * from './types'
 
@@ -23,11 +24,12 @@ export function defaultData(): Data {
   return {
     schema: 1,
     tabOrder: [...ALL_PAGES],
+    longTermEnabled: true,
     habits: [
       'Morning water',
       'Morning sunlight',
       'Exercise',
-      'Bible reading (1\u00a0chapter)',
+      'Bible reading (1 chapter)',
       'Bible verse memorisation',
       'Prayer',
     ].map(habit),
@@ -45,14 +47,47 @@ export function defaultData(): Data {
   }
 }
 
+type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due' | 'repeat' | 'list'>>
+type PersonInput = Pick<Person, 'status' | 'nickname' | 'firstName' | 'lastName' | 'notes'>
+
 interface Actions {
   setTabOrder: (order: PageId[]) => void
+  setLongTermEnabled: (on: boolean) => void
+
   addHabit: (name: string) => void
   renameHabit: (id: string, name: string) => void
   deleteHabit: (id: string) => void
   reorderHabits: (ids: string[]) => void
   toggleHabit: (date: string, id: string) => void
+
+  addTask: (input: { list: ListId; title: string; due?: string | null }) => string
+  updateTask: (id: string, patch: TaskPatch) => void
+  /** Completes a task. For a repeating task, returns the id of the next one it created. */
+  completeTask: (id: string) => string | null
+  /** Re-opens a completed task, removing the follow-up a repeat created, if given. */
+  reopenTask: (id: string, spawnedId?: string | null) => void
+  deleteTask: (id: string) => void
+  restoreTask: (task: Task) => void
+  reorderTasks: (ids: string[]) => void
+  clearCompleted: (list: ListId) => void
+  addSubtask: (taskId: string, title: string) => void
+  updateSubtask: (taskId: string, subId: string, patch: Partial<Omit<Subtask, 'id'>>) => void
+  deleteSubtask: (taskId: string, subId: string) => void
+  reorderSubtasks: (taskId: string, ids: string[]) => void
+
+  addPrayer: (person: string, request: string) => void
+  updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request'>>) => void
+  answerPrayer: (id: string, note: string) => void
+  unanswerPrayer: (id: string) => void
+  deletePrayer: (id: string) => void
+
+  addPerson: (p: PersonInput) => void
+  updatePerson: (id: string, p: PersonInput) => void
+  deletePerson: (id: string) => void
+
   replaceAll: (data: Data) => void
+  /** Adds records from an import file, skipping any whose id is already here. Returns counts added. */
+  importRecords: (data: Partial<Data>) => Record<'tasks' | 'prayers' | 'stories' | 'people', number>
 }
 
 export type Store = Data & Actions
@@ -68,12 +103,17 @@ const DATA_KEYS = Object.keys(defaultData()) as Array<keyof Data>
 export const pickData = (s: Store | Data): Data =>
   Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]])) as unknown as Data
 
+const mapTask = (tasks: Task[], id: string, fn: (t: Task) => Task) => tasks.map((t) => (t.id === id ? fn(t) : t))
+
 export const useStore = create<Store>()(
   persist(
-    (setState) => ({
+    (setState, getState) => ({
       ...defaultData(),
 
       setTabOrder: (order) => setState({ tabOrder: order }),
+      setLongTermEnabled: (on) => setState({ longTermEnabled: on }),
+
+      /* ---------- Habits ---------- */
 
       addHabit: (name) => setState((s) => ({ habits: [...s.habits, habit(name.trim())] })),
 
@@ -99,7 +139,189 @@ export const useStore = create<Store>()(
           return { habitLog }
         }),
 
+      /* ---------- Tasks ---------- */
+
+      addTask: ({ list, title, due = null }) => {
+        const id = uid()
+        setState((s) => {
+          const top = Math.min(0, ...s.tasks.filter((t) => t.list === list && !t.done).map((t) => t.order))
+          const task: Task = {
+            id,
+            list,
+            title: title.trim(),
+            notes: '',
+            due,
+            repeat: null,
+            subtasks: [],
+            done: false,
+            doneAt: null,
+            order: top - 1,
+            createdAt: now(),
+            updatedAt: now(),
+          }
+          return { tasks: [task, ...s.tasks] }
+        })
+        return id
+      },
+
+      updateTask: (id, patch) =>
+        setState((s) => ({
+          tasks: mapTask(s.tasks, id, (t) => {
+            const next = { ...t, ...patch, updatedAt: now() }
+            // A repeat needs a date to repeat from.
+            if (next.repeat && !next.due) next.due = dateKey(new Date())
+            return next
+          }),
+        })),
+
+      completeTask: (id) => {
+        const task = getState().tasks.find((t) => t.id === id)
+        if (!task || task.done) return null
+        let spawned: Task | null = null
+        if (task.repeat) {
+          const today = dateKey(startOfDay(new Date()))
+          let due = nextRepeat(task.due ?? today, task.repeat)
+          while (due <= today) due = nextRepeat(due, task.repeat)
+          spawned = {
+            ...task,
+            id: uid(),
+            due,
+            subtasks: task.subtasks.map((st) => ({ ...st, id: uid(), done: false })),
+            createdAt: now(),
+            updatedAt: now(),
+          }
+        }
+        setState((s) => ({
+          tasks: [
+            ...(spawned ? [spawned] : []),
+            ...mapTask(s.tasks, id, (t) => ({ ...t, done: true, doneAt: now(), updatedAt: now() })),
+          ],
+        }))
+        return spawned?.id ?? null
+      },
+
+      reopenTask: (id, spawnedId) =>
+        setState((s) => ({
+          tasks: mapTask(
+            s.tasks.filter((t) => t.id !== spawnedId),
+            id,
+            (t) => ({ ...t, done: false, doneAt: null, updatedAt: now() }),
+          ),
+        })),
+
+      deleteTask: (id) => setState((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
+
+      restoreTask: (task) => setState((s) => ({ tasks: [task, ...s.tasks.filter((t) => t.id !== task.id)] })),
+
+      reorderTasks: (ids) =>
+        setState((s) => {
+          const rank = new Map(ids.map((id, i) => [id, i]))
+          return { tasks: s.tasks.map((t) => (rank.has(t.id) ? { ...t, order: rank.get(t.id)! } : t)) }
+        }),
+
+      clearCompleted: (list) => setState((s) => ({ tasks: s.tasks.filter((t) => !(t.list === list && t.done)) })),
+
+      addSubtask: (taskId, title) =>
+        setState((s) => ({
+          tasks: mapTask(s.tasks, taskId, (t) => ({
+            ...t,
+            subtasks: [...t.subtasks, { id: uid(), title: title.trim(), done: false }],
+            updatedAt: now(),
+          })),
+        })),
+
+      updateSubtask: (taskId, subId, patch) =>
+        setState((s) => ({
+          tasks: mapTask(s.tasks, taskId, (t) => ({
+            ...t,
+            subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, ...patch } : st)),
+            updatedAt: now(),
+          })),
+        })),
+
+      deleteSubtask: (taskId, subId) =>
+        setState((s) => ({
+          tasks: mapTask(s.tasks, taskId, (t) => ({
+            ...t,
+            subtasks: t.subtasks.filter((st) => st.id !== subId),
+            updatedAt: now(),
+          })),
+        })),
+
+      reorderSubtasks: (taskId, ids) =>
+        setState((s) => ({
+          tasks: mapTask(s.tasks, taskId, (t) => ({
+            ...t,
+            subtasks: ids.map((id) => t.subtasks.find((st) => st.id === id)).filter((st): st is Subtask => !!st),
+            updatedAt: now(),
+          })),
+        })),
+
+      /* ---------- Prayer ---------- */
+
+      addPrayer: (person, request) =>
+        setState((s) => ({
+          prayers: [
+            {
+              id: uid(),
+              person: person.trim(),
+              request: request.trim(),
+              answered: null,
+              createdAt: now(),
+              updatedAt: now(),
+            },
+            ...s.prayers,
+          ],
+        })),
+
+      updatePrayer: (id, patch) =>
+        setState((s) => ({ prayers: s.prayers.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)) })),
+
+      answerPrayer: (id, note) =>
+        setState((s) => ({
+          prayers: s.prayers.map((p) =>
+            p.id === id ? { ...p, answered: { date: dateKey(new Date()), note: note.trim() }, updatedAt: now() } : p,
+          ),
+        })),
+
+      unanswerPrayer: (id) =>
+        setState((s) => ({ prayers: s.prayers.map((p) => (p.id === id ? { ...p, answered: null, updatedAt: now() } : p)) })),
+
+      deletePrayer: (id) => setState((s) => ({ prayers: s.prayers.filter((p) => p.id !== id) })),
+
+      /* ---------- People ---------- */
+
+      addPerson: (p) =>
+        setState((s) => ({
+          people: [...s.people, { ...trimPerson(p), id: uid(), number: null, createdAt: now(), updatedAt: now() }],
+        })),
+
+      updatePerson: (id, p) =>
+        setState((s) => ({
+          people: s.people.map((x) => (x.id === id ? { ...x, ...trimPerson(p), updatedAt: now() } : x)),
+        })),
+
+      deletePerson: (id) => setState((s) => ({ people: s.people.filter((p) => p.id !== id) })),
+
+      /* ---------- Whole data ---------- */
+
       replaceAll: (data) => setState({ ...defaultData(), ...data }),
+
+      importRecords: (data) => {
+        const counts = { tasks: 0, prayers: 0, stories: 0, people: 0 }
+        setState((s) => {
+          const next: Partial<Data> = {}
+          for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
+            const incoming = (data[key] ?? []) as Array<{ id: string }>
+            const have = new Set((s[key] as Array<{ id: string }>).map((r) => r.id))
+            const fresh = incoming.filter((r) => r && typeof r.id === 'string' && !have.has(r.id))
+            counts[key] = fresh.length
+            ;(next as Record<string, unknown>)[key] = [...(s[key] as unknown[]), ...fresh]
+          }
+          return next
+        })
+        return counts
+      },
     }),
     {
       name: 'life-app',
@@ -117,3 +339,16 @@ export const useStore = create<Store>()(
     },
   ),
 )
+
+function trimPerson(p: PersonInput): PersonInput {
+  return {
+    status: p.status,
+    nickname: p.nickname.trim(),
+    firstName: p.firstName.trim(),
+    lastName: p.lastName.trim(),
+    notes: p.notes.trim(),
+  }
+}
+
+/** Used by Today view: is a due date within the next week? */
+export const withinDays = (due: string, days: number) => due <= dateKey(addDays(new Date(), days))

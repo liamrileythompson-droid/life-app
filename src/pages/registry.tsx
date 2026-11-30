@@ -3,6 +3,7 @@ import { Empty, PageHeader } from '../components/ui'
 import { IconGym, IconHabits, IconPeople, IconStories, IconTasks, type Icon } from '../icons'
 import type { PageId } from '../store'
 import { HabitsPage } from './Habits'
+import { TodoPage } from './todo/TodoPage'
 
 function comingSoon(title: string, icon: Icon, text: string) {
   return function ComingSoon() {
@@ -22,11 +23,7 @@ export interface PageDef {
 }
 
 export const PAGES: Record<PageId, PageDef> = {
-  todo: {
-    label: 'To-do',
-    icon: IconTasks,
-    Component: comingSoon('To-do', IconTasks, 'Personal, Ministry with Prayer, and Work lists, with due dates, subtasks and repeats.'),
-  },
+  todo: { label: 'To-do', icon: IconTasks, Component: TodoPage },
   habits: { label: 'Habits', icon: IconHabits, Component: HabitsPage },
   stories: {
     label: 'Stories',
