@@ -10,12 +10,13 @@ import { toast } from '../lib/toast'
 import { pickData, useStore, type Data, type PageId } from '../store'
 import { cx } from '../lib/util'
 import { WorkoutsEditor } from './gym/WorkoutsEditor'
+import { MsTodoSettings } from './MsTodoSettings'
 import { HabitsEditor } from './HabitsEditor'
 import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.5.0'
+const APP_VERSION = '0.6.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
@@ -157,6 +158,8 @@ export function SettingsPage() {
         <Row icon={IconHabits} label="Habits" detail={`${habitCount}`} chevron onClick={() => setHabitsOpen(true)} />
         <Row icon={IconGym} label="Gym workouts" detail={`${workoutCount}`} chevron onClick={() => setWorkoutsOpen(true)} />
       </Group>
+
+      <MsTodoSettings />
 
       <Group
         title="Sync & backup"

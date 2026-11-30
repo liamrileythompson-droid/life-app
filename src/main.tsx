@@ -4,6 +4,7 @@ import '@fontsource-variable/inter'
 import './styles.css'
 import App from './App.tsx'
 import { startUpdates } from './lib/pwa'
+import { hasAuthResponse } from './sync/state'
 
 // Ask the browser not to evict our offline data when space runs low.
 navigator.storage?.persist?.().catch(() => {})
@@ -22,10 +23,17 @@ if (vv) {
   update()
 }
 
-startUpdates()
+// Microsoft sign-in renews quietly in a hidden frame (or a popup) that loads this
+// page. In that case just hand the result back to the app and don't start it.
+const inAuthFrame = hasAuthResponse() && (window.parent !== window || !!window.opener)
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+if (inAuthFrame) {
+  import('@azure/msal-browser/redirect-bridge').then((m) => m.broadcastResponseToMainFrame()).catch(() => {})
+} else {
+  startUpdates()
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

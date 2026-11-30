@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Group, PageHeader, Row } from './components/ui'
 import { IconMore, IconSettings, type Icon } from './icons'
 import { useToast } from './lib/toast'
+import { bootSync } from './sync/client'
+import { useSync } from './sync/state'
 import { cx } from './lib/util'
 import { BAR_SLOTS, PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
@@ -27,6 +29,12 @@ export default function App() {
   useEffect(() => {
     // Save the starting data on first launch so its ids stay fixed from then on.
     if (ready) useStore.setState((s) => ({ schema: s.schema }))
+  }, [ready])
+  useEffect(() => {
+    // Microsoft To Do: only does anything on a phone that has connected it.
+    if (!ready) return
+    if (useSync.persist.hasHydrated()) bootSync()
+    else return useSync.persist.onFinishHydration(() => bootSync())
   }, [ready])
   return ready ? <Shell /> : <div className="boot" />
 }

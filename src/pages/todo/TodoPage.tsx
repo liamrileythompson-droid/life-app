@@ -6,6 +6,7 @@ import { Button, Empty, IconButton, PageHeader } from '../../components/ui'
 import { IconCalendar, IconEdit, IconTasks } from '../../icons'
 import { addDays, dateKey, fmtDue, useToday } from '../../lib/date'
 import { useStore, type ListId, type Task, type TodoList } from '../../store'
+import { MsTodoBanner } from '../MsTodoSettings'
 import { ListsEditor } from './ListsEditor'
 import { QuickAdd } from './QuickAdd'
 import { TaskDetail } from './TaskDetail'
@@ -61,6 +62,8 @@ export function TodoPage() {
         subtitle={dueNow ? `${dueNow} due today or overdue` : `${open.length} open task${open.length === 1 ? '' : 's'}`}
         actions={<IconButton label="Edit lists" icon={IconEdit} onClick={() => setEditingLists(true)} />}
       />
+
+      <MsTodoBanner />
 
       <SwipeTabs
         label="To-do lists"
