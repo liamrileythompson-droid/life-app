@@ -115,6 +115,8 @@ export interface Data {
   tabOrder: PageId[]
   hiddenPages: PageId[]
   lists: TodoList[]
+  /** Show the Today tab (overdue, today and the week ahead) on To-do. */
+  showToday: boolean
   prayerCategories: PrayerCategory[]
   habits: Habit[]
   /** date (YYYY-MM-DD) -> ids of habits ticked that day */

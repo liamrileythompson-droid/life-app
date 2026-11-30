@@ -35,6 +35,7 @@ export function defaultData(): Data {
     tabOrder: [...ALL_PAGES],
     hiddenPages: [],
     lists: DEFAULT_LISTS.map((l) => ({ ...l })),
+    showToday: true,
     prayerCategories: [{ ...GENERAL }],
     habits: [
       'Morning water',
@@ -72,6 +73,7 @@ interface Actions {
   addList: (name: string) => string
   renameList: (id: ListId, name: string) => void
   setListHidden: (id: ListId, hidden: boolean) => void
+  setShowToday: (show: boolean) => void
   reorderLists: (ids: ListId[]) => void
   /** Deletes a list and every task in it. */
   deleteList: (id: ListId) => void
@@ -172,6 +174,7 @@ export const useStore = create<Store>()(
       },
       renameList: (id, name) => setState((s) => ({ lists: s.lists.map((l) => (l.id === id ? { ...l, name } : l)) })),
       setListHidden: (id, hidden) => setState((s) => ({ lists: s.lists.map((l) => (l.id === id ? { ...l, hidden } : l)) })),
+      setShowToday: (show) => setState({ showToday: show }),
       reorderLists: (ids) =>
         setState((s) => ({ lists: ids.map((id) => s.lists.find((l) => l.id === id)).filter((l): l is TodoList => !!l) })),
       deleteList: (id) =>
@@ -549,6 +552,7 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   const cats = new Set(d.prayerCategories.map((c) => c.id))
   d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
 
+  d.showToday = d.showToday !== false
   d.schema = 1
   return d
 }

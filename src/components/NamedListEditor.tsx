@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Switch } from './controls'
 import { Confirm, Screen, Sheet } from './overlays'
 import { SortableList } from './SortableList'
@@ -29,6 +29,8 @@ interface Props {
   deleteMessage: (item: NamedItem) => string
   /** Show a show/hide switch on each row. */
   onToggleHidden?: (id: string, hidden: boolean) => void
+  /** Extra settings shown above the list. */
+  header?: ReactNode
 }
 
 /** Reorder, rename, show/hide, add and delete a list of named things. */
@@ -71,6 +73,7 @@ export function NamedListEditor(p: Props) {
         </Button>
       }
     >
+      {p.header}
       <p className="screen-hint">{p.hint}</p>
       <div className="group-card">
         <SortableList

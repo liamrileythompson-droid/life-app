@@ -1,4 +1,7 @@
+import { Switch } from '../../components/controls'
 import { NamedListEditor } from '../../components/NamedListEditor'
+import { Row } from '../../components/ui'
+import { IconCalendar } from '../../icons'
 import { useStore } from '../../store'
 
 /** To-do → pencil, or Settings → To-do lists. */
@@ -10,6 +13,8 @@ export function ListsEditor({ open, onClose }: { open: boolean; onClose: () => v
   const reorder = useStore((s) => s.reorderLists)
   const setHidden = useStore((s) => s.setListHidden)
   const remove = useStore((s) => s.deleteList)
+  const showToday = useStore((s) => s.showToday)
+  const setShowToday = useStore((s) => s.setShowToday)
 
   return (
     <NamedListEditor
@@ -24,6 +29,18 @@ export function ListsEditor({ open, onClose }: { open: boolean; onClose: () => v
       onAdd={add}
       onDelete={remove}
       onToggleHidden={setHidden}
+      header={
+        <section className="group editor-header">
+          <div className="group-card">
+            <Row
+              icon={IconCalendar}
+              label="Today"
+              detail={<Switch checked={showToday} onChange={setShowToday} label="Show the Today tab" />}
+            />
+          </div>
+          <p className="group-footnote">Overdue tasks, today's tasks and the week ahead, gathered from all your lists. Always the first tab.</p>
+        </section>
+      }
       deleteBlocked={() => (lists.length <= 1 ? 'You need at least one list' : null)}
       deleteMessage={(l) => {
         const n = tasks.filter((t) => t.list === l.id).length

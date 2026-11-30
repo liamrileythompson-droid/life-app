@@ -25,11 +25,12 @@ const readView = (): View => {
 export function TodoPage() {
   const tasks = useStore((s) => s.tasks)
   const allLists = useStore((s) => s.lists)
+  const showToday = useStore((s) => s.showToday)
   const today = useToday()
   const todayK = dateKey(today)
 
   const lists = allLists.filter((l) => !l.hidden)
-  const views: View[] = ['today', ...lists.map((l) => l.id)]
+  const views: View[] = [...(showToday ? ['today'] : []), ...lists.map((l) => l.id)]
   const [viewPref, setViewPref] = useState<View>(readView)
   const view: View = views.includes(viewPref) ? viewPref : (lists[0]?.id ?? 'today')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -66,16 +67,20 @@ export function TodoPage() {
         active={view}
         onChange={choose}
         tabs={[
-          {
-            id: 'today',
-            label: (
-              <>
-                <IconCalendar size={17} />
-                Today
-              </>
-            ),
-            count: dueNow,
-          },
+          ...(showToday
+            ? [
+                {
+                  id: 'today',
+                  label: (
+                    <>
+                      <IconCalendar size={17} />
+                      Today
+                    </>
+                  ),
+                  count: dueNow,
+                },
+              ]
+            : []),
           ...lists.map((l) => ({ id: l.id, label: l.name, count: open.filter((t) => t.list === l.id).length })),
         ]}
         renderPane={(id) => {

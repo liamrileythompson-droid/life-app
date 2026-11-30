@@ -2556,3 +2556,12 @@ input[type='month'].field-input {
   scroll-snap-stop: always;
   padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom));
 }
+
+.editor-header {
+  margin-bottom: 20px;
+}
+
+/* Line the Today switch up with the list switches (which sit left of a drag handle). */
+.editor-header .row {
+  padding-right: 52px;
+}
