@@ -178,12 +178,3 @@ export const IconImport: Icon = (p) => (
     <path d="M5 13v4.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V13" />
   </Svg>
 )
-
-/** Streak mark: three rising bars. */
-export const IconStreak: Icon = (p) => (
-  <Svg {...p}>
-    <path d="M6 17v-3" />
-    <path d="M12 17V10" />
-    <path d="M18 17V6" />
-  </Svg>
-)

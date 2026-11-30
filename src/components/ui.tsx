@@ -30,7 +30,7 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function IconButton({ label, icon: I, tone = 'default', className, ...rest }: IconButtonProps) {
   return (
     <button type="button" aria-label={label} className={cx('icon-btn', tone === 'accent' && 'icon-btn-accent', className)} {...rest}>
-      <I size={22} />
+      <I size={20} />
     </button>
   )
 }
@@ -58,7 +58,7 @@ export function Tick({ checked, onChange, label, muted }: TickProps) {
       }}
     >
       <span className="tick-box">
-        <IconCheck size={20} />
+        <IconCheck size={18} />
       </span>
     </button>
   )

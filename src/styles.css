@@ -25,10 +25,10 @@
   --danger: #f2675c;
 
   --r-s: 10px;
-  --r-m: 14px;
+  --r-m: 13px;
   --r-l: 20px;
 
-  --control: 48px; /* every button and field */
+  --control: 44px; /* every button and field */
   --gutter: 16px;
   --tabbar: 68px;
 
@@ -243,13 +243,13 @@ p {
    ===================================================================== */
 .btn {
   height: var(--control);
-  padding: 0 20px;
+  padding: 0 18px;
   border-radius: var(--r-m);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.005em;
   transition:
@@ -300,8 +300,8 @@ p {
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -323,18 +323,18 @@ p {
   color: var(--accent);
 }
 
-/* ---------- Tick box: 32px box in a 48px target ---------- */
+/* ---------- Tick box: 26px box in a 44px target ---------- */
 .tick {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
 }
 
 .tick-box {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   border: 2px solid #3b3b44;
   display: grid;
   place-items: center;
@@ -455,7 +455,7 @@ p {
 
 .row {
   width: 100%;
-  min-height: 56px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -516,7 +516,7 @@ button.row:active:not(:disabled) {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: 52px;
   background: var(--surface-1);
 }
 
@@ -539,7 +539,7 @@ button.row:active:not(:disabled) {
 
 .sortable-label {
   flex: 1;
-  min-height: 56px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -554,8 +554,8 @@ button.row:active:not(:disabled) {
 }
 
 .grip {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
   color: var(--text-3);
@@ -808,6 +808,7 @@ button.row:active:not(:disabled) {
 
 /* 3-day grid */
 .habit-grid {
+  --day-col: 50px;
   position: relative;
   padding: 6px 8px 6px 16px;
 }
@@ -816,8 +817,8 @@ button.row:active:not(:disabled) {
   position: absolute;
   top: 6px;
   bottom: 6px;
-  right: 8px;
-  width: 56px;
+  width: var(--day-col);
+  transition: right 0.2s var(--ease);
   border-radius: var(--r-m);
   background: var(--accent-soft);
   border: 1px solid rgba(255, 198, 41, 0.18);
@@ -827,7 +828,7 @@ button.row:active:not(:disabled) {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 68px;
+  min-height: 62px;
   padding: 8px 0;
 }
 
@@ -836,7 +837,7 @@ button.row:active:not(:disabled) {
   position: absolute;
   top: 0;
   left: 0;
-  right: 64px;
+  right: calc(var(--day-col) + 8px);
   height: 1px;
   background: var(--hairline);
 }
@@ -846,13 +847,33 @@ button.row:active:not(:disabled) {
   padding: 4px 0;
 }
 
-.habit-name-head {
+.habit-nav {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -10px;
+}
+
+.habit-nav .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.habit-nav-today {
+  height: 30px;
+  padding: 0 12px;
+  margin-left: 4px;
+  border-radius: 15px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .habit-day,
 .habit-cell {
-  width: 56px;
+  width: var(--day-col);
   flex: none;
   display: flex;
   justify-content: center;
@@ -898,9 +919,6 @@ button.row:active:not(:disabled) {
 }
 
 .habit-streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   font-size: 13px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
@@ -908,11 +926,6 @@ button.row:active:not(:disabled) {
 
 .habit-streak.is-live {
   color: var(--text-2);
-}
-
-.habit-streak.is-live svg {
-  color: var(--accent);
-  stroke-width: 2.4;
 }
 
 /* Month heat map */
@@ -1016,7 +1029,7 @@ button.row:active:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
+  min-height: 52px;
   font-size: 16px;
   font-weight: 500;
   margin-right: -8px;

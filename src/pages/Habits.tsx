@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Sheet } from '../components/overlays'
 import { Empty, IconButton, PageHeader, Tick } from '../components/ui'
-import { IconBack, IconChevron, IconEdit, IconHabits, IconStreak } from '../icons'
+import { IconBack, IconChevron, IconEdit, IconHabits } from '../icons'
 import {
   addDays,
   dateKey,
@@ -42,8 +42,11 @@ export function HabitsPage() {
   const today = useToday()
   const [pickedDay, setPickedDay] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [shift, setShift] = useState(0) // days the 3-day window is moved back
 
-  const days = [addDays(today, -2), addDays(today, -1), today]
+  const end = addDays(today, -shift)
+  const days = [addDays(end, -2), addDays(end, -1), end]
+  const todayCol = days.findIndex((d) => dateKey(d) === dateKey(today))
   const doneToday = doneCount(log, habits, today)
 
   const week = useMemo(() => {
@@ -96,13 +99,32 @@ export function HabitsPage() {
         </div>
       </section>
 
-      <section className="card habit-grid" aria-label="Habit check-off for the last three days">
-        <div className="habit-today-col" aria-hidden="true" />
+      <section className="card habit-grid" aria-label="Habit check-off by day">
+        {todayCol >= 0 && (
+          <div
+            className="habit-today-col"
+            style={{ right: `calc(8px + ${2 - todayCol} * var(--day-col))` }}
+            aria-hidden="true"
+          />
+        )}
         <div className="habit-row habit-head">
-          <span className="habit-name-head eyebrow">Habit</span>
+          <div className="habit-nav">
+            <IconButton label="Earlier days" icon={IconBack} onClick={() => setShift((n) => n + 1)} />
+            <IconButton
+              label="Later days"
+              icon={IconChevron}
+              onClick={() => setShift((n) => Math.max(0, n - 1))}
+              disabled={shift === 0}
+            />
+            {shift > 2 && (
+              <button type="button" className="habit-nav-today" onClick={() => setShift(0)}>
+                Today
+              </button>
+            )}
+          </div>
           {days.map((d, i) => (
-            <span key={dateKey(d)} className={cx('habit-day', i === 2 && 'is-today')}>
-              <span className="habit-day-name">{i === 2 ? 'Today' : fmtWeekdayShort(d)}</span>
+            <span key={dateKey(d)} className={cx('habit-day', i === todayCol && 'is-today')}>
+              <span className="habit-day-name">{i === todayCol ? 'Today' : fmtWeekdayShort(d)}</span>
               <span className="habit-day-num num">{d.getDate()}</span>
             </span>
           ))}
@@ -114,8 +136,7 @@ export function HabitsPage() {
               <div className="habit-name">
                 <span className="habit-title">{h.name}</span>
                 <span className={cx('habit-streak', streak > 0 && 'is-live')}>
-                  <IconStreak size={14} />
-                  {streak > 0 ? `${streak} day${streak === 1 ? '' : 's'}` : 'No streak'}
+                  {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
                 </span>
               </div>
               {days.map((d, i) => (
@@ -123,8 +144,8 @@ export function HabitsPage() {
                   <Tick
                     checked={isDone(log, d, h.id)}
                     onChange={() => toggle(dateKey(d), h.id)}
-                    label={`${h.name}, ${i === 2 ? 'today' : fmtLongDate(d)}`}
-                    muted={i < 2}
+                    label={`${h.name}, ${i === todayCol ? 'today' : fmtLongDate(d)}`}
+                    muted={i !== todayCol}
                   />
                 </span>
               ))}
