@@ -837,9 +837,13 @@ button.row:active:not(:disabled) {
   position: absolute;
   top: 0;
   left: 0;
-  right: calc(var(--day-col) + 8px);
+  right: 0;
   height: 1px;
   background: var(--hairline);
+}
+
+.habit-grid.has-today .habit-row + .habit-row::after {
+  right: calc(var(--day-col) + 8px);
 }
 
 .habit-head {

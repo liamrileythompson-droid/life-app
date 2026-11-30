@@ -99,7 +99,7 @@ export function HabitsPage() {
         </div>
       </section>
 
-      <section className="card habit-grid" aria-label="Habit check-off by day">
+      <section className={cx('card habit-grid', todayCol >= 0 && 'has-today')} aria-label="Habit check-off by day">
         {todayCol >= 0 && (
           <div
             className="habit-today-col"
@@ -136,7 +136,7 @@ export function HabitsPage() {
               <div className="habit-name">
                 <span className="habit-title">{h.name}</span>
                 <span className={cx('habit-streak', streak > 0 && 'is-live')}>
-                  {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
+                  {streak > 0 ? `${streak} day streak` : 'No streak yet'}
                 </span>
               </div>
               {days.map((d, i) => (
