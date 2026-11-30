@@ -55,6 +55,7 @@ export function defaultData(): Data {
       workout('Pull', ['Lat Pulldown', 'Seated Row', 'Bent-over Row', 'Face Pulls', 'Bicep Curls']),
     ],
     gymSessions: [],
+    gymDefaultSets: DEFAULT_SETS,
     people: [],
   }
 }
@@ -63,8 +64,9 @@ type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due' | 'repeat' | 'list
 type PersonInput = Pick<Person, 'status' | 'nickname' | 'firstName' | 'lastName' | 'notes'>
 export type StoryInput = Pick<Story, 'title' | 'who' | 'what' | 'where' | 'when'>
 
-/** Every exercise always has four sets. */
-export const SETS = 4
+/** Sets each exercise starts with, unless changed in Settings → Gym workouts. */
+export const DEFAULT_SETS = 3
+export const MAX_SETS = 8
 
 interface Actions {
   setTabOrder: (order: PageId[]) => void
@@ -121,6 +123,11 @@ interface Actions {
   /** Creates a logging session for a workout on a date and returns its id. */
   startSession: (workoutId: string, date: string) => string
   setEntry: (sessionId: string, exerciseId: string, index: number, patch: Partial<SetEntry>) => void
+  /** Adds an empty set row to an exercise in a session (up to MAX_SETS). */
+  addSet: (sessionId: string, exerciseId: string, rows: number) => void
+  /** Removes one set row from an exercise in a session. */
+  removeSet: (sessionId: string, exerciseId: string, index: number) => void
+  setGymDefaultSets: (n: number) => void
   deleteSession: (id: string) => void
   addWorkout: (name: string) => string
   renameWorkout: (id: string, name: string) => void
@@ -420,11 +427,35 @@ export const useStore = create<Store>()(
         setState((s) => ({
           gymSessions: s.gymSessions.map((g) => {
             if (g.id !== sessionId) return g
-            const sets = Array.from({ length: SETS }, (_, i) => g.sets[exerciseId]?.[i] ?? { weight: null, reps: null })
+            const have = g.sets[exerciseId] ?? []
+            const sets = Array.from({ length: Math.max(have.length, index + 1) }, (_, i) => have[i] ?? { weight: null, reps: null })
             sets[index] = { ...sets[index], ...patch }
             return { ...g, sets: { ...g.sets, [exerciseId]: sets }, updatedAt: now() }
           }),
         })),
+
+      addSet: (sessionId, exerciseId, rows) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) => {
+            if (g.id !== sessionId) return g
+            const have = g.sets[exerciseId] ?? []
+            // Pad to the rows on screen, then one more.
+            const length = Math.min(MAX_SETS, Math.max(have.length, rows) + 1)
+            const sets = Array.from({ length }, (_, i) => have[i] ?? { weight: null, reps: null })
+            return { ...g, sets: { ...g.sets, [exerciseId]: sets }, updatedAt: now() }
+          }),
+        })),
+
+      removeSet: (sessionId, exerciseId, index) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) => {
+            if (g.id !== sessionId) return g
+            const sets = (g.sets[exerciseId] ?? []).filter((_, i) => i !== index)
+            return { ...g, sets: { ...g.sets, [exerciseId]: sets }, updatedAt: now() }
+          }),
+        })),
+
+      setGymDefaultSets: (n) => setState({ gymDefaultSets: Math.min(MAX_SETS, Math.max(1, Math.round(n))) }),
 
       deleteSession: (id) => setState((s) => ({ gymSessions: s.gymSessions.filter((g) => g.id !== id) })),
 
@@ -553,6 +584,21 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
 
   d.showToday = d.showToday !== false
+
+  // Gym: a sensible default set count, and no empty padding rows left over from
+  // the old fixed-4-sets layout (so a logged 3-set exercise shows 3 rows).
+  const n = Number(d.gymDefaultSets)
+  d.gymDefaultSets = Number.isFinite(n) && n >= 1 ? Math.min(MAX_SETS, Math.round(n)) : DEFAULT_SETS
+  const isEmpty = (e: SetEntry | undefined) => !e || (e.weight == null && e.reps == null)
+  d.gymSessions = d.gymSessions.map((g) => {
+    const sets: Record<string, SetEntry[]> = {}
+    for (const [ex, list] of Object.entries(g.sets ?? {})) {
+      let end = list.length
+      while (end > 0 && isEmpty(list[end - 1])) end--
+      sets[ex] = list.slice(0, end)
+    }
+    return { ...g, sets }
+  })
   d.schema = 1
   return d
 }

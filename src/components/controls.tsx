@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
-import { IconCheck, IconClose, IconPlus, IconSearch } from '../icons'
+import { IconCheck, IconClose, IconMinus, IconPlus, IconSearch } from '../icons'
 import { cx, haptic } from '../lib/util'
 
 /* ---------- Switch ---------- */
@@ -285,6 +285,36 @@ export function DateTap({
         }}
         aria-label={label}
       />
+    </span>
+  )
+}
+
+/* ---------- Number stepper ---------- */
+
+export function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+  label,
+}: {
+  value: number
+  onChange: (v: number) => void
+  min: number
+  max: number
+  label: string
+}) {
+  return (
+    <span className="stepper" role="group" aria-label={label}>
+      <button type="button" className="stepper-btn" aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+        <IconMinus size={18} />
+      </button>
+      <span className="stepper-value num" aria-live="polite">
+        {value}
+      </span>
+      <button type="button" className="stepper-btn" aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+        <IconPlus size={18} />
+      </button>
     </span>
   )
 }

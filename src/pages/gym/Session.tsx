@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Confirm, Screen } from '../../components/overlays'
 import { Button, IconButton } from '../../components/ui'
-import { IconTrash } from '../../icons'
+import { IconMinus, IconPlus, IconTrash } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
-import { SETS, useStore, type GymSession, type SetEntry } from '../../store'
+import { MAX_SETS, useStore, type GymSession, type SetEntry } from '../../store'
 
 export interface SessionTarget {
   workoutId: string
@@ -31,6 +31,9 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
   const start = useStore((s) => s.startSession)
   const setEntry = useStore((s) => s.setEntry)
   const deleteSession = useStore((s) => s.deleteSession)
+  const addSet = useStore((s) => s.addSet)
+  const removeSet = useStore((s) => s.removeSet)
+  const defaultSets = useStore((s) => s.gymDefaultSets)
 
   // The session id is created on the first number typed, so opening a workout never leaves an empty log.
   const [createdId, setCreatedId] = useState<string | null>(null)
@@ -99,6 +102,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
         {workout.exercises.map((ex) => {
           const prev = previous[ex.id]
           const cur = session?.sets[ex.id]
+          const rows = Math.max(defaultSets, cur?.length ?? 0)
           return (
             <section key={ex.id} className="card exercise">
               <div className="exercise-head">
@@ -112,7 +116,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
                   <span role="columnheader">kg</span>
                   <span role="columnheader">Reps</span>
                 </div>
-                {Array.from({ length: SETS }, (_, i) => {
+                {Array.from({ length: rows }, (_, i) => {
                   const p = prev?.sets[i]
                   const c = cur?.[i]
                   const done = c?.reps != null
@@ -151,6 +155,36 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
                     </div>
                   )
                 })}
+              </div>
+              <div className="set-actions">
+                <button
+                  type="button"
+                  className="set-action"
+                  disabled={rows >= MAX_SETS}
+                  onClick={() => {
+                    addSet(ensureSession(), ex.id, rows)
+                    haptic()
+                  }}
+                >
+                  <IconPlus size={18} />
+                  Add set
+                </button>
+                {rows > defaultSets && sessionId && (
+                  <button
+                    type="button"
+                    className="set-action set-action-quiet"
+                    onClick={() => {
+                      const last = cur?.[rows - 1]
+                      removeSet(sessionId, ex.id, rows - 1)
+                      if (last && (last.weight != null || last.reps != null)) {
+                        toast(`Set ${rows} removed`, { label: 'Undo', run: () => setEntry(sessionId, ex.id, rows - 1, last) })
+                      }
+                    }}
+                  >
+                    <IconMinus size={18} />
+                    Remove set
+                  </button>
+                )}
               </div>
             </section>
           )

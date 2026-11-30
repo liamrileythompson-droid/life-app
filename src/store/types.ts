@@ -126,5 +126,7 @@ export interface Data {
   stories: Story[]
   workouts: Workout[]
   gymSessions: GymSession[]
+  /** How many sets each exercise starts with in a workout (more can be added on the day). */
+  gymDefaultSets: number
   people: Person[]
 }

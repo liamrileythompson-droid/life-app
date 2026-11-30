@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton, Row, TextField } from '../../components/ui'
-import { AddRow } from '../../components/controls'
+import { AddRow, Stepper } from '../../components/controls'
 import { IconClose, IconPlus } from '../../icons'
-import { useStore } from '../../store'
+import { MAX_SETS, useStore } from '../../store'
 
 /** Settings → Gym workouts: add, rename and delete workouts and their exercises. */
 export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () => void }) {
   const workouts = useStore((s) => s.workouts)
   const addWorkout = useStore((s) => s.addWorkout)
+  const defaultSets = useStore((s) => s.gymDefaultSets)
+  const setDefaultSets = useStore((s) => s.setGymDefaultSets)
   const [editId, setEditId] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -33,6 +35,15 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
         </Button>
       }
     >
+      <section className="group editor-header editor-header-flush">
+        <div className="group-card">
+          <Row
+            label="Sets per exercise"
+            detail={<Stepper value={defaultSets} onChange={setDefaultSets} min={1} max={MAX_SETS} label="Sets" />}
+          />
+        </div>
+        <p className="group-footnote">How many sets each exercise starts with. During a workout, tap Add set under an exercise for an extra one.</p>
+      </section>
       <p className="screen-hint">Tap a workout to change its exercises.</p>
       <div className="group-card">
         {workouts.map((w) => (
@@ -133,7 +144,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
             )}
             <AddRow placeholder="Add exercise" onAdd={(name) => addEx(w.id, name)} />
           </div>
-          <p className="group-footnote">Every exercise gets 4 sets. Drag the handle to change the order.</p>
+          <p className="group-footnote">Drag the handle to change the order. Sets per exercise is set on the Gym workouts screen.</p>
         </section>
         <Button variant="danger" block onClick={() => setConfirm(true)}>
           Delete workout
