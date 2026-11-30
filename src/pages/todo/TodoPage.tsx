@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Chip, Disclosure, Fab } from '../../components/controls'
+import { useState } from 'react'
+import { Disclosure, Fab } from '../../components/controls'
 import { Confirm } from '../../components/overlays'
+import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader } from '../../components/ui'
 import { IconCalendar, IconEdit, IconTasks } from '../../icons'
 import { addDays, dateKey, fmtDue, useToday } from '../../lib/date'
-import { useSwipe } from '../../lib/swipe'
-import { cx } from '../../lib/util'
 import { useStore, type ListId, type Task, type TodoList } from '../../store'
 import { ListsEditor } from './ListsEditor'
 import { QuickAdd } from './QuickAdd'
@@ -33,19 +32,16 @@ export function TodoPage() {
   const views: View[] = ['today', ...lists.map((l) => l.id)]
   const [viewPref, setViewPref] = useState<View>(readView)
   const view: View = views.includes(viewPref) ? viewPref : (lists[0]?.id ?? 'today')
-  const [dir, setDir] = useState<'next' | 'prev' | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [editingLists, setEditingLists] = useState(false)
-  const chipsRef = useRef<HTMLDivElement>(null)
 
   const shownIds = new Set(lists.map((l) => l.id))
   const visible = tasks.filter((t) => shownIds.has(t.list))
   const open = visible.filter((t) => !t.done)
   const dueNow = open.filter((t) => t.due && t.due <= todayK).length
 
-  const choose = (v: View, d: 'next' | 'prev' | null = null) => {
-    setDir(d ?? (views.indexOf(v) > views.indexOf(view) ? 'next' : 'prev'))
+  const choose = (v: View) => {
     setViewPref(v)
     try {
       localStorage.setItem(VIEW_KEY, v)
@@ -54,56 +50,40 @@ export function TodoPage() {
     }
   }
 
-  const step = (delta: 1 | -1) => {
-    const i = views.indexOf(view) + delta
-    if (i >= 0 && i < views.length) choose(views[i], delta > 0 ? 'next' : 'prev')
-  }
-  const swipe = useSwipe(
-    () => step(1),
-    () => step(-1),
-  )
-
-  // Keep the selected chip in view when you swipe to a list off-screen.
-  useEffect(() => {
-    const row = chipsRef.current
-    const chip = row?.querySelector<HTMLElement>('.chip.is-on')
-    if (!row || !chip) return
-    const target = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
-    row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
-  }, [view])
-
   const current: TodoList | undefined = lists.find((l) => l.id === view)
   const addTarget = current ?? lists[0]
 
   return (
-    <div className="page page-fab">
+    <div className="page page-fill">
       <PageHeader
         title="To-do"
         subtitle={dueNow ? `${dueNow} due today or overdue` : `${open.length} open task${open.length === 1 ? '' : 's'}`}
         actions={<IconButton label="Edit lists" icon={IconEdit} onClick={() => setEditingLists(true)} />}
       />
 
-      <div className="chip-row chip-row-scroll" ref={chipsRef}>
-        <Chip selected={view === 'today'} onClick={() => choose('today')} count={dueNow}>
-          <IconCalendar size={16} />
-          Today
-        </Chip>
-        {lists.map((l) => (
-          <Chip key={l.id} selected={view === l.id} onClick={() => choose(l.id)} count={open.filter((t) => t.list === l.id).length}>
-            {l.name}
-          </Chip>
-        ))}
-      </div>
-
-      <div className="swipe-area" {...swipe}>
-        <div key={view} className={cx('swipe-pane', dir && `slide-${dir}`)}>
-          {view === 'today' ? (
-            <TodayView tasks={open} todayK={todayK} today={today} onOpen={setOpenId} />
-          ) : current ? (
-            <ListView list={current} tasks={visible} onOpen={setOpenId} />
-          ) : null}
-        </div>
-      </div>
+      <SwipeTabs
+        label="To-do lists"
+        active={view}
+        onChange={choose}
+        tabs={[
+          {
+            id: 'today',
+            label: (
+              <>
+                <IconCalendar size={17} />
+                Today
+              </>
+            ),
+            count: dueNow,
+          },
+          ...lists.map((l) => ({ id: l.id, label: l.name, count: open.filter((t) => t.list === l.id).length })),
+        ]}
+        renderPane={(id) => {
+          if (id === 'today') return <TodayView tasks={open} todayK={todayK} today={today} onOpen={setOpenId} />
+          const list = lists.find((l) => l.id === id)
+          return list ? <ListView list={list} tasks={visible} onOpen={setOpenId} /> : null
+        }}
+      />
 
       {addTarget && <Fab label="Add task" onClick={() => setAdding(true)} />}
 
@@ -141,7 +121,7 @@ function ListView({ list, tasks, onOpen }: { list: TodoList; tasks: Task[]; onOp
       ) : (
         <>
           <SortableTasks tasks={open} onOpen={onOpen} />
-          <p className="list-hint">Press and hold a task to move it. Swipe to change list.</p>
+          <p className="list-hint">Press and hold a task to move it. Swipe sideways to change list.</p>
         </>
       )}
 

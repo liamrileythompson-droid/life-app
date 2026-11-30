@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { AutoTextarea, Chip, ChipRow, CircleCheck, Disclosure, Fab } from '../../components/controls'
 import { NamedListEditor } from '../../components/NamedListEditor'
 import { Confirm, Sheet } from '../../components/overlays'
+import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader, TextField } from '../../components/ui'
 import { IconEdit, IconPrayer } from '../../icons'
 import { fmtShortDate, parseKey } from '../../lib/date'
-import { useSwipe } from '../../lib/swipe'
 import { toast } from '../../lib/toast'
 import { cx } from '../../lib/util'
 import { GENERAL, useStore, type Prayer } from '../../store'
@@ -30,15 +30,12 @@ export function PrayerPage() {
   const views: View[] = ['all', ...categories.map((c) => c.id)]
   const [viewPref, setViewPref] = useState<View>(readView)
   const view = views.includes(viewPref) ? viewPref : 'all'
-  const [dir, setDir] = useState<'next' | 'prev' | null>(null)
   const [editing, setEditing] = useState<Prayer | 'new' | null>(null)
   const [showAnswered, setShowAnswered] = useState(false)
   const [editingCats, setEditingCats] = useState(false)
   const [ticking, setTicking] = useState<string[]>([])
-  const chipsRef = useRef<HTMLDivElement>(null)
 
-  const choose = (v: View, d?: 'next' | 'prev') => {
-    setDir(d ?? (views.indexOf(v) > views.indexOf(view) ? 'next' : 'prev'))
+  const choose = (v: View) => {
     setViewPref(v)
     try {
       localStorage.setItem(VIEW_KEY, v)
@@ -46,25 +43,7 @@ export function PrayerPage() {
       /* private mode */
     }
   }
-  const step = (delta: 1 | -1) => {
-    const i = views.indexOf(view) + delta
-    if (i >= 0 && i < views.length) choose(views[i], delta > 0 ? 'next' : 'prev')
-  }
-  const swipe = useSwipe(
-    () => step(1),
-    () => step(-1),
-  )
 
-  useEffect(() => {
-    const row = chipsRef.current
-    const chip = row?.querySelector<HTMLElement>('.chip.is-on')
-    if (!row || !chip) return
-    row.scrollTo({ left: Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2), behavior: 'smooth' })
-  }, [view])
-
-  const inView = prayers.filter((p) => view === 'all' || p.categoryId === view)
-  const praying = inView.filter((p) => !p.answered).sort((a, b) => b.createdAt - a.createdAt)
-  const answered = inView.filter((p) => p.answered).sort((a, b) => (b.answered!.date > a.answered!.date ? 1 : -1))
   const openCount = (catId: string) => prayers.filter((p) => !p.answered && p.categoryId === catId).length
   const totalOpen = prayers.filter((p) => !p.answered).length
   const totalAnswered = prayers.length - totalOpen
@@ -82,76 +61,79 @@ export function PrayerPage() {
   const addCategory = view === 'all' ? GENERAL.id : view
 
   return (
-    <div className="page page-fab">
+    <div className="page page-fill">
       <PageHeader
         title="Prayer"
         subtitle={`${totalOpen} to pray for${totalAnswered ? ` · ${totalAnswered} answered` : ''}`}
         actions={<IconButton label="Edit categories" icon={IconEdit} onClick={() => setEditingCats(true)} />}
       />
 
-      <div className="chip-row chip-row-scroll" ref={chipsRef}>
-        <Chip selected={view === 'all'} onClick={() => choose('all')} count={totalOpen}>
-          All
-        </Chip>
-        {categories.map((c) => (
-          <Chip key={c.id} selected={view === c.id} onClick={() => choose(c.id)} count={openCount(c.id)}>
-            {c.name}
-          </Chip>
-        ))}
-      </div>
-
-      <div className="swipe-area" {...swipe}>
-        <div key={view} className={cx('swipe-pane', 'stack', dir && `slide-${dir}`)}>
-          {praying.length === 0 && answered.length === 0 ? (
-            <Empty
-              icon={IconPrayer}
-              title="Nothing here yet"
-              text="Tap + to add someone or something to pray for. Tick it off when it's answered."
-            />
-          ) : praying.length === 0 ? (
-            <p className="list-note">Nothing waiting here right now.</p>
-          ) : (
-            <div className="group-card">
-              {praying.map((p) => (
-                <div key={p.id} className={cx('prayer-row', ticking.includes(p.id) && 'is-completing')}>
-                  <CircleCheck checked={ticking.includes(p.id)} onChange={() => tick(p)} label={`Answered: ${p.person || p.request}`} />
-                  <button type="button" className="prayer" onClick={() => setEditing(p)}>
-                    <PrayerText p={p} />
-                    <span className="prayer-date">
-                      {view === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
-                      Since {fmtShortDate(new Date(p.createdAt))}
-                    </span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {answered.length > 0 && (
-            <>
-              <Disclosure open={showAnswered} onToggle={() => setShowAnswered((v) => !v)}>
-                Answered ({answered.length})
-              </Disclosure>
-              {showAnswered && (
+      <SwipeTabs
+        label="Prayer categories"
+        active={view}
+        onChange={choose}
+        tabs={[
+          { id: 'all', label: 'All', count: totalOpen },
+          ...categories.map((c) => ({ id: c.id, label: c.name, count: openCount(c.id) })),
+        ]}
+        renderPane={(paneId) => {
+          const inView = prayers.filter((p) => paneId === 'all' || p.categoryId === paneId)
+          const praying = inView.filter((p) => !p.answered).sort((a, b) => b.createdAt - a.createdAt)
+          const answered = inView.filter((p) => p.answered).sort((a, b) => (b.answered!.date > a.answered!.date ? 1 : -1))
+          return (
+            <div className="stack">
+              {praying.length === 0 && answered.length === 0 ? (
+                <Empty
+                  icon={IconPrayer}
+                  title="Nothing here yet"
+                  text="Tap + to add someone or something to pray for. Tick it off when it's answered."
+                />
+              ) : praying.length === 0 ? (
+                <p className="list-note">Nothing waiting here right now.</p>
+              ) : (
                 <div className="group-card">
-                  {answered.map((p) => (
-                    <div key={p.id} className="prayer-row is-answered">
-                      <CircleCheck checked onChange={() => unanswer(p.id)} label={`Move back to praying: ${p.person || p.request}`} />
+                  {praying.map((p) => (
+                    <div key={p.id} className={cx('prayer-row', ticking.includes(p.id) && 'is-completing')}>
+                      <CircleCheck checked={ticking.includes(p.id)} onChange={() => tick(p)} label={`Answered: ${p.person || p.request}`} />
                       <button type="button" className="prayer" onClick={() => setEditing(p)}>
                         <PrayerText p={p} />
-                        <span className="prayer-answer">
-                          <span className="prayer-answer-date">Answered {fmtShortDate(parseKey(p.answered!.date))}</span>
-                          {p.answered!.note && <span>{p.answered!.note}</span>}
+                        <span className="prayer-date">
+                          {paneId === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
+                          Since {fmtShortDate(new Date(p.createdAt))}
                         </span>
                       </button>
                     </div>
                   ))}
                 </div>
               )}
-            </>
-          )}
-        </div>
-      </div>
+
+              {answered.length > 0 && (
+                <>
+                  <Disclosure open={showAnswered} onToggle={() => setShowAnswered((v) => !v)}>
+                    Answered ({answered.length})
+                  </Disclosure>
+                  {showAnswered && (
+                    <div className="group-card">
+                      {answered.map((p) => (
+                        <div key={p.id} className="prayer-row is-answered">
+                          <CircleCheck checked onChange={() => unanswer(p.id)} label={`Move back to praying: ${p.person || p.request}`} />
+                          <button type="button" className="prayer" onClick={() => setEditing(p)}>
+                            <PrayerText p={p} />
+                            <span className="prayer-answer">
+                              <span className="prayer-answer-date">Answered {fmtShortDate(parseKey(p.answered!.date))}</span>
+                              {p.answered!.note && <span>{p.answered!.note}</span>}
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )
+        }}
+      />
 
       <Fab label="Add prayer" onClick={() => setEditing('new')} />
       <PrayerSheet target={editing} defaultCategory={addCategory} onClose={() => setEditing(null)} />

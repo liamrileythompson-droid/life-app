@@ -160,6 +160,7 @@ export function SortableTasks({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: s
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      autoScroll={{ threshold: { x: 0, y: 0.2 } }}
       onDragStart={() => haptic(12)}
       onDragEnd={onDragEnd}
     >
