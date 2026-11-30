@@ -32,11 +32,12 @@ export default function App() {
 }
 
 function Shell() {
-  const order = useStore((s) => s.tabOrder)
-  const [tab, setTab] = useState<TabId>(() => {
-    const t = readLastTab()
-    return t && (t === 'settings' || order.includes(t as PageId)) ? t : order[0]
-  })
+  const allOrder = useStore((s) => s.tabOrder)
+  const hidden = useStore((s) => s.hiddenPages)
+  const order = allOrder.filter((p) => !hidden.includes(p))
+  const [tabPref, setTab] = useState<TabId>(() => readLastTab() ?? order[0])
+  // A page that was hidden (or no longer exists) falls back to the first shown page.
+  const tab: TabId = tabPref === 'settings' || tabPref === 'more' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
   const mainRef = useRef<HTMLElement>(null)
 
   const hasMore = order.length > BAR_SLOTS
@@ -58,7 +59,7 @@ function Shell() {
 
   let content
   if (tab === 'settings') content = <SettingsPage />
-  else if (tab === 'more')
+  else if (tab === 'more' && inMore.length)
     content = (
       <div className="page">
         <PageHeader title="More" />
@@ -70,8 +71,8 @@ function Shell() {
       </div>
     )
   else {
-    const P = PAGES[tab] ?? PAGES[order[0]]
-    content = <P.Component />
+    const P = PAGES[tab as PageId] ?? PAGES[order[0]]
+    content = P ? <P.Component /> : <SettingsPage />
   }
 
   const activeTab: TabId = inMore.includes(tab as PageId) ? 'more' : tab

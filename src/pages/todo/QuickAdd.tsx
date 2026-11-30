@@ -1,40 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../../components/overlays'
-import { Segmented } from '../../components/controls'
 import { Button } from '../../components/ui'
-import { addDays, dateKey, fmtDue } from '../../lib/date'
-import { haptic } from '../../lib/util'
+import { IconCalendar, IconClose } from '../../icons'
+import { fmtDue } from '../../lib/date'
+import { cx, haptic } from '../../lib/util'
 import { useStore, type ListId } from '../../store'
-import { LIST_LABEL } from './TaskRow'
-
-type DueChoice = 'none' | 'today' | 'tomorrow' | 'pick'
 
 interface Props {
   open: boolean
   onClose: () => void
-  lists: ListId[]
-  defaultList: ListId
+  list: ListId
+  listName: string
   defaultDue: string | null
 }
 
-/** Fast add: type, optionally pick list and date, done. */
-export function QuickAdd({ open, onClose, lists, defaultList, defaultDue }: Props) {
+/** Fast add: type it, optionally tap the date button, done. The list is the one you're on. */
+export function QuickAdd({ open, onClose, list, listName, defaultDue }: Props) {
   const addTask = useStore((s) => s.addTask)
   const [title, setTitle] = useState('')
-  const [list, setList] = useState<ListId>(defaultList)
   const [due, setDue] = useState<string | null>(defaultDue)
   const dateRef = useRef<HTMLInputElement>(null)
-  const today = new Date()
-  const todayK = dateKey(today)
-  const tomorrowK = dateKey(addDays(today, 1))
 
   useEffect(() => {
     if (open) {
       setTitle('')
-      setList(defaultList)
       setDue(defaultDue)
     }
-  }, [open, defaultList, defaultDue])
+  }, [open, defaultDue])
 
   const save = () => {
     if (!title.trim()) return
@@ -43,13 +35,11 @@ export function QuickAdd({ open, onClose, lists, defaultList, defaultDue }: Prop
     onClose()
   }
 
-  const custom = due && due !== todayK && due !== tomorrowK
-
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title="New task"
+      title={`New task · ${listName}`}
       footer={
         <Button variant="primary" block onClick={save} disabled={!title.trim()}>
           Add task
@@ -57,7 +47,7 @@ export function QuickAdd({ open, onClose, lists, defaultList, defaultDue }: Prop
       }
     >
       <form
-        className="stack"
+        className="stack quick-add"
         onSubmit={(e) => {
           e.preventDefault()
           save()
@@ -72,33 +62,16 @@ export function QuickAdd({ open, onClose, lists, defaultList, defaultDue }: Prop
           enterKeyHint="done"
           aria-label="Task title"
         />
-        <div>
-          <div className="mini-label">List</div>
-          <Segmented<ListId>
-            label="List"
-            value={list}
-            onChange={setList}
-            options={lists.map((l) => ({ value: l, label: LIST_LABEL[l] }))}
-          />
-        </div>
-        <div className="date-field">
-          <div className="mini-label">Due</div>
-          <Segmented<DueChoice>
-            label="Due"
-            value={!due ? 'none' : due === todayK ? 'today' : due === tomorrowK ? 'tomorrow' : 'pick'}
-            onChange={(v) => {
-              if (v === 'none') setDue(null)
-              else if (v === 'today') setDue(todayK)
-              else if (v === 'tomorrow') setDue(tomorrowK)
-              else dateRef.current?.showPicker?.()
-            }}
-            options={[
-              { value: 'none', label: 'None' },
-              { value: 'today', label: 'Today' },
-              { value: 'tomorrow', label: 'Tomorrow' },
-              { value: 'pick', label: custom ? fmtDue(due!, today) : 'Pick date' },
-            ]}
-          />
+        <div className="due-btn-wrap">
+          <button type="button" className={cx('due-btn', due && 'is-set')} onClick={() => dateRef.current?.showPicker?.()}>
+            <IconCalendar size={18} />
+            {due ? fmtDue(due, new Date()) : 'Due date'}
+          </button>
+          {due && (
+            <button type="button" className="due-clear" aria-label="Remove due date" onClick={() => setDue(null)}>
+              <IconClose size={16} />
+            </button>
+          )}
           <input
             ref={dateRef}
             type="date"

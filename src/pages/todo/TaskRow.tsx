@@ -18,11 +18,9 @@ import { toast } from '../../lib/toast'
 import { cx, haptic, moveItem } from '../../lib/util'
 import { useStore, type ListId, type Task } from '../../store'
 
-export const LIST_LABEL: Record<ListId, string> = {
-  personal: 'Personal',
-  ministry: 'Ministry',
-  work: 'Work',
-  longterm: 'Long term',
+/** A list's display name. */
+export function useListName(id: ListId) {
+  return useStore((s) => s.lists.find((l) => l.id === id)?.name ?? 'List')
 }
 
 export const REPEAT_LABEL = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' } as const
@@ -48,6 +46,7 @@ interface RowProps {
 
 export function TaskRow({ task, onOpen, showList }: RowProps) {
   const today = useToday()
+  const listName = useListName(task.list)
   const reopen = useStore((s) => s.reopenTask)
   const updateSub = useStore((s) => s.updateSubtask)
   const completeTask = useCompleteTask()
@@ -101,7 +100,7 @@ export function TaskRow({ task, onOpen, showList }: RowProps) {
           )}
           {hasMeta && !task.done && (
             <span className="task-meta">
-              {showList && <span className="tag">{LIST_LABEL[task.list]}</span>}
+              {showList && <span className="tag">{listName}</span>}
               {task.due && (
                 <span className={cx('tag', overdue && 'tag-strong', dueToday && 'tag-accent')}>
                   <IconCalendar size={13} />

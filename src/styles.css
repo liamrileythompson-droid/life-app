@@ -2339,3 +2339,141 @@ input[type='month'].field-input {
   color: var(--text-3);
   pointer-events: none;
 }
+
+/* =====================================================================
+   Round 5: swipe panes, editors, quick add, prayer page
+   ===================================================================== */
+.swipe-area {
+  min-height: 50dvh;
+  touch-action: pan-y;
+}
+
+.swipe-pane.slide-next {
+  animation: slide-from-right 0.24s var(--ease);
+}
+
+.swipe-pane.slide-prev {
+  animation: slide-from-left 0.24s var(--ease);
+}
+
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+.is-dim {
+  color: var(--text-3);
+}
+
+.is-dim .row-icon {
+  color: var(--text-3);
+}
+
+.row-tag {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sortable-switch {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+}
+
+/* Quick add: one field and a date button */
+.quick-add {
+  gap: 12px;
+}
+
+.due-btn-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.due-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.due-btn.is-set {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.due-clear {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+/* Prayer page rows: tick + text */
+.prayer-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding-left: 4px;
+}
+
+.prayer-row + .prayer-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.prayer-row > .circle {
+  margin-top: 6px;
+}
+
+.prayer-row .prayer {
+  padding-left: 2px;
+}
+
+.prayer-row .prayer + .prayer::before,
+.prayer-row .prayer::before {
+  display: none;
+}
+
+.prayer-row.is-completing .prayer-person {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+
+.prayer-row.is-completing {
+  animation: task-out 0.32s var(--ease) forwards;
+}
+
+.prayer-row.is-answered .prayer-person {
+  color: var(--text-2);
+}

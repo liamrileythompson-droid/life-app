@@ -1,4 +1,4 @@
-export type PageId = 'todo' | 'habits' | 'stories' | 'gym' | 'people'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'gym' | 'people'
 
 export interface Habit {
   id: string
@@ -9,7 +9,14 @@ export interface Habit {
 
 /* ---------- To-do ---------- */
 
-export type ListId = 'personal' | 'ministry' | 'work' | 'longterm'
+/** Built-in lists use 'personal', 'ministry', 'work', 'longterm'; lists you add get generated ids. */
+export type ListId = string
+
+export interface TodoList {
+  id: ListId
+  name: string
+  hidden: boolean
+}
 export type Repeat = 'daily' | 'weekly' | 'monthly'
 
 export interface Subtask {
@@ -33,8 +40,14 @@ export interface Task {
   updatedAt: number
 }
 
+export interface PrayerCategory {
+  id: string
+  name: string
+}
+
 export interface Prayer {
   id: string
+  categoryId: string // 'general' unless moved
   person: string
   request: string
   answered: { date: string; note: string } | null
@@ -100,7 +113,9 @@ export interface Person {
 export interface Data {
   schema: 1
   tabOrder: PageId[]
-  longTermEnabled: boolean
+  hiddenPages: PageId[]
+  lists: TodoList[]
+  prayerCategories: PrayerCategory[]
   habits: Habit[]
   /** date (YYYY-MM-DD) -> ids of habits ticked that day */
   habitLog: Record<string, string[]>

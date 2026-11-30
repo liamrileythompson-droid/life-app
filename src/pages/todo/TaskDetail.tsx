@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react'
-import { AutoTextarea, CircleCheck, Segmented } from '../../components/controls'
+import { AutoTextarea, Chip, ChipRow, CircleCheck, Segmented } from '../../components/controls'
 import { Confirm, Screen } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton } from '../../components/ui'
 import { IconCalendar, IconClose, IconPlus, IconRepeat, IconTrash } from '../../icons'
 import { fmtDue, useToday } from '../../lib/date'
 import { toast } from '../../lib/toast'
-import { useStore, type ListId, type Repeat, type Task } from '../../store'
-import { LIST_LABEL, useCompleteTask } from './TaskRow'
+import { useStore, type Repeat, type Task } from '../../store'
+import { useCompleteTask } from './TaskRow'
 
 type RepeatChoice = Repeat | 'none'
 
-export function TaskDetail({ id, lists, onClose }: { id: string | null; lists: ListId[]; onClose: () => void }) {
+export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const live = useStore((s) => s.tasks.find((t) => t.id === id))
+  const allLists = useStore((s) => s.lists)
   // Keep showing the last task while the screen slides away.
   const [last, setLast] = useState<Task | undefined>(live)
   if (live && live !== last) setLast(live)
@@ -36,7 +37,9 @@ export function TaskDetail({ id, lists, onClose }: { id: string | null; lists: L
 
   if (!task) return null
   const tid = task.id
-  const listOptions = lists.includes(task.list) ? lists : [...lists, task.list]
+  // Move between shown lists (plus the one it's in, even if hidden).
+  const listOptions = allLists.filter((l) => !l.hidden || l.id === task.list)
+  const listName = allLists.find((l) => l.id === task.list)?.name ?? 'Task'
 
   const submitSub = () => {
     if (!newSub.trim()) return
@@ -49,7 +52,7 @@ export function TaskDetail({ id, lists, onClose }: { id: string | null; lists: L
     <Screen
       open={!!id && !!live}
       onClose={onClose}
-      title={LIST_LABEL[task.list]}
+      title={listName}
       actions={<IconButton label="Delete task" icon={IconTrash} onClick={() => setConfirmDelete(true)} />}
       footer={
         task.done ? (
@@ -132,13 +135,14 @@ export function TaskDetail({ id, lists, onClose }: { id: string | null; lists: L
             />
           </div>
           <div className="row row-stack">
-            <span className="mini-label">List</span>
-            <Segmented<ListId>
-              label="List"
-              value={task.list}
-              onChange={(l) => update(tid, { list: l })}
-              options={listOptions.map((l) => ({ value: l, label: LIST_LABEL[l] }))}
-            />
+            <span className="mini-label">Move to list</span>
+            <ChipRow>
+              {listOptions.map((l) => (
+                <Chip key={l.id} selected={task.list === l.id} onClick={() => update(tid, { list: l.id })}>
+                  {l.name}
+                </Chip>
+              ))}
+            </ChipRow>
           </div>
         </div>
 

@@ -3,11 +3,20 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Data, Exercise, Habit, ListId, PageId, Person, Prayer, SetEntry, Story, Subtask, Task, Workout } from './types'
+import type { Data, Exercise, Habit, ListId, PageId, Person, Prayer, PrayerCategory, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'habits', 'stories', 'gym', 'people']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'gym', 'people']
+
+export const DEFAULT_LISTS: TodoList[] = [
+  { id: 'personal', name: 'Personal', hidden: false },
+  { id: 'ministry', name: 'Ministry', hidden: false },
+  { id: 'work', name: 'Work', hidden: false },
+  { id: 'longterm', name: 'Long term', hidden: false },
+]
+
+export const GENERAL: PrayerCategory = { id: 'general', name: 'General' }
 
 const now = () => Date.now()
 
@@ -24,7 +33,9 @@ export function defaultData(): Data {
   return {
     schema: 1,
     tabOrder: [...ALL_PAGES],
-    longTermEnabled: true,
+    hiddenPages: [],
+    lists: DEFAULT_LISTS.map((l) => ({ ...l })),
+    prayerCategories: [{ ...GENERAL }],
     habits: [
       'Morning water',
       'Morning sunlight',
@@ -56,7 +67,20 @@ export const SETS = 4
 
 interface Actions {
   setTabOrder: (order: PageId[]) => void
-  setLongTermEnabled: (on: boolean) => void
+  setPageHidden: (page: PageId, hidden: boolean) => void
+
+  addList: (name: string) => string
+  renameList: (id: ListId, name: string) => void
+  setListHidden: (id: ListId, hidden: boolean) => void
+  reorderLists: (ids: ListId[]) => void
+  /** Deletes a list and every task in it. */
+  deleteList: (id: ListId) => void
+
+  addPrayerCategory: (name: string) => string
+  renamePrayerCategory: (id: string, name: string) => void
+  reorderPrayerCategories: (ids: string[]) => void
+  /** Deletes a category; its prayers move to General. */
+  deletePrayerCategory: (id: string) => void
 
   addHabit: (name: string) => void
   renameHabit: (id: string, name: string) => void
@@ -79,11 +103,13 @@ interface Actions {
   deleteSubtask: (taskId: string, subId: string) => void
   reorderSubtasks: (taskId: string, ids: string[]) => void
 
-  addPrayer: (person: string, request: string) => void
-  updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request'>>) => void
-  answerPrayer: (id: string, note: string) => void
+  addPrayer: (input: { categoryId: string; person: string; request: string }) => void
+  updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request' | 'categoryId'>>) => void
+  answerPrayer: (id: string, note?: string) => void
+  setAnswerNote: (id: string, note: string) => void
   unanswerPrayer: (id: string) => void
   deletePrayer: (id: string) => void
+  restorePrayer: (p: Prayer) => void
 
   addStory: (s: StoryInput) => string
   updateStory: (id: string, s: StoryInput) => void
@@ -132,7 +158,47 @@ export const useStore = create<Store>()(
       ...defaultData(),
 
       setTabOrder: (order) => setState({ tabOrder: order }),
-      setLongTermEnabled: (on) => setState({ longTermEnabled: on }),
+      setPageHidden: (page, hidden) =>
+        setState((s) => ({
+          hiddenPages: hidden ? [...new Set([...s.hiddenPages, page])] : s.hiddenPages.filter((p) => p !== page),
+        })),
+
+      /* ---------- To-do lists ---------- */
+
+      addList: (name) => {
+        const id = uid()
+        setState((s) => ({ lists: [...s.lists, { id, name: name.trim(), hidden: false }] }))
+        return id
+      },
+      renameList: (id, name) => setState((s) => ({ lists: s.lists.map((l) => (l.id === id ? { ...l, name } : l)) })),
+      setListHidden: (id, hidden) => setState((s) => ({ lists: s.lists.map((l) => (l.id === id ? { ...l, hidden } : l)) })),
+      reorderLists: (ids) =>
+        setState((s) => ({ lists: ids.map((id) => s.lists.find((l) => l.id === id)).filter((l): l is TodoList => !!l) })),
+      deleteList: (id) =>
+        setState((s) => ({ lists: s.lists.filter((l) => l.id !== id), tasks: s.tasks.filter((t) => t.list !== id) })),
+
+      /* ---------- Prayer categories ---------- */
+
+      addPrayerCategory: (name) => {
+        const id = uid()
+        setState((s) => ({ prayerCategories: [...s.prayerCategories, { id, name: name.trim() }] }))
+        return id
+      },
+      renamePrayerCategory: (id, name) =>
+        setState((s) => ({ prayerCategories: s.prayerCategories.map((c) => (c.id === id ? { ...c, name } : c)) })),
+      reorderPrayerCategories: (ids) =>
+        setState((s) => ({
+          prayerCategories: ids.map((id) => s.prayerCategories.find((c) => c.id === id)).filter((c): c is PrayerCategory => !!c),
+        })),
+      deletePrayerCategory: (id) =>
+        setState((s) =>
+          id === GENERAL.id
+            ? {}
+            : {
+                prayerCategories: s.prayerCategories.filter((c) => c.id !== id),
+                prayers: s.prayers.map((p) => (p.categoryId === id ? { ...p, categoryId: GENERAL.id, updatedAt: now() } : p)),
+              },
+        ),
 
       /* ---------- Habits ---------- */
 
@@ -280,11 +346,12 @@ export const useStore = create<Store>()(
 
       /* ---------- Prayer ---------- */
 
-      addPrayer: (person, request) =>
+      addPrayer: ({ categoryId, person, request }) =>
         setState((s) => ({
           prayers: [
             {
               id: uid(),
+              categoryId,
               person: person.trim(),
               request: request.trim(),
               answered: null,
@@ -298,10 +365,17 @@ export const useStore = create<Store>()(
       updatePrayer: (id, patch) =>
         setState((s) => ({ prayers: s.prayers.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)) })),
 
-      answerPrayer: (id, note) =>
+      answerPrayer: (id, note = '') =>
         setState((s) => ({
           prayers: s.prayers.map((p) =>
             p.id === id ? { ...p, answered: { date: dateKey(new Date()), note: note.trim() }, updatedAt: now() } : p,
+          ),
+        })),
+
+      setAnswerNote: (id, note) =>
+        setState((s) => ({
+          prayers: s.prayers.map((p) =>
+            p.id === id && p.answered ? { ...p, answered: { ...p.answered, note }, updatedAt: now() } : p,
           ),
         })),
 
@@ -309,6 +383,8 @@ export const useStore = create<Store>()(
         setState((s) => ({ prayers: s.prayers.map((p) => (p.id === id ? { ...p, answered: null, updatedAt: now() } : p)) })),
 
       deletePrayer: (id) => setState((s) => ({ prayers: s.prayers.filter((p) => p.id !== id) })),
+
+      restorePrayer: (prayer) => setState((s) => ({ prayers: [prayer, ...s.prayers.filter((p) => p.id !== prayer.id)] })),
 
       /* ---------- Stories ---------- */
 
@@ -407,7 +483,7 @@ export const useStore = create<Store>()(
 
       /* ---------- Whole data ---------- */
 
-      replaceAll: (data) => setState({ ...defaultData(), ...data }),
+      replaceAll: (data) => setState(normalize(data)),
 
       importRecords: (data) => {
         const counts = { tasks: 0, prayers: 0, stories: 0, people: 0 }
@@ -420,7 +496,8 @@ export const useStore = create<Store>()(
             counts[key] = fresh.length
             ;(next as Record<string, unknown>)[key] = [...(s[key] as unknown[]), ...fresh]
           }
-          return next
+          // Fill in anything the imported records need (lists they belong to, prayer categories).
+          return normalize({ ...pickData(s), ...next })
         })
         return counts
       },
@@ -430,17 +507,51 @@ export const useStore = create<Store>()(
       version: 1,
       storage: createJSONStorage(() => idbStorage),
       partialize: (s) => pickData(s),
-      merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<Data>
-        const merged = { ...current, ...saved }
-        // Pages added in later versions get appended to the bar order.
-        const order = (merged.tabOrder ?? []).filter((p) => ALL_PAGES.includes(p))
-        merged.tabOrder = [...order, ...ALL_PAGES.filter((p) => !order.includes(p))]
-        return merged
-      },
+      merge: (persisted, current) => ({ ...current, ...normalize((persisted ?? {}) as Partial<Data>) }),
     },
   ),
 )
+
+/**
+ * Brings saved data, backups and import files from any earlier version up to the current shape.
+ * Safe to run on data that is already current.
+ */
+export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): Data {
+  const base = defaultData()
+  const d = { ...base } as Data
+  for (const k of DATA_KEYS) if (raw[k] !== undefined) (d as unknown as Record<string, unknown>)[k] = raw[k]
+
+  // Pages: keep the saved order, slot in pages added since, in their natural place.
+  const order = (Array.isArray(d.tabOrder) ? d.tabOrder : []).filter((p) => ALL_PAGES.includes(p))
+  ALL_PAGES.forEach((p, i) => {
+    if (order.includes(p)) return
+    const before = ALL_PAGES.slice(0, i).reverse().find((x) => order.includes(x))
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, p)
+  })
+  d.tabOrder = order
+  d.hiddenPages = (Array.isArray(d.hiddenPages) ? d.hiddenPages : []).filter((p) => ALL_PAGES.includes(p))
+
+  // To-do lists: the old "Long term" switch becomes that list's hidden flag.
+  if (!Array.isArray(raw.lists) || raw.lists.length === 0) {
+    d.lists = DEFAULT_LISTS.map((l) => ({ ...l, hidden: l.id === 'longterm' ? raw.longTermEnabled === false : false }))
+  }
+  const known = new Set(d.lists.map((l) => l.id))
+  for (const t of d.tasks) {
+    if (!known.has(t.list)) {
+      d.lists.push({ id: t.list, name: t.list.charAt(0).toUpperCase() + t.list.slice(1), hidden: false })
+      known.add(t.list)
+    }
+  }
+
+  // Prayer: always a General category; anything without a valid category goes there.
+  if (!Array.isArray(d.prayerCategories)) d.prayerCategories = []
+  if (!d.prayerCategories.some((c) => c.id === GENERAL.id)) d.prayerCategories = [{ ...GENERAL }, ...d.prayerCategories]
+  const cats = new Set(d.prayerCategories.map((c) => c.id))
+  d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
+
+  d.schema = 1
+  return d
+}
 
 function cleanStory(s: StoryInput): StoryInput {
   const lines = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean)

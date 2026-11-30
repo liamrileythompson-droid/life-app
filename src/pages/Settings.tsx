@@ -3,15 +3,18 @@ import { Switch } from '../components/controls'
 import { Confirm } from '../components/overlays'
 import { SortableList } from '../components/SortableList'
 import { Group, PageHeader, Row } from '../components/ui'
-import { IconCloud, IconExport, IconGym, IconHabits, IconImport } from '../icons'
+import { IconCloud, IconExport, IconGym, IconHabits, IconImport, IconPrayer, IconTasks } from '../icons'
 import { dateKey } from '../lib/date'
 import { toast } from '../lib/toast'
 import { pickData, useStore, type Data, type PageId } from '../store'
+import { cx } from '../lib/util'
 import { WorkoutsEditor } from './gym/WorkoutsEditor'
 import { HabitsEditor } from './HabitsEditor'
+import { CategoriesEditor } from './prayer/PrayerPage'
+import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.3.0'
+const APP_VERSION = '0.4.0'
 
 /** A full backup (replaces everything) or an import file (adds records). */
 interface LifeFile {
@@ -39,13 +42,21 @@ export function SettingsPage() {
   const setOrder = useStore((s) => s.setTabOrder)
   const habitCount = useStore((s) => s.habits.length)
   const workoutCount = useStore((s) => s.workouts.length)
-  const longTerm = useStore((s) => s.longTermEnabled)
-  const setLongTerm = useStore((s) => s.setLongTermEnabled)
+  const hiddenPages = useStore((s) => s.hiddenPages)
+  const setPageHidden = useStore((s) => s.setPageHidden)
+  const listCount = useStore((s) => s.lists.length)
+  const hiddenLists = useStore((s) => s.lists.filter((l) => l.hidden).length)
+  const categoryCount = useStore((s) => s.prayerCategories.length)
   const replaceAll = useStore((s) => s.replaceAll)
   const importRecords = useStore((s) => s.importRecords)
 
   const [habitsOpen, setHabitsOpen] = useState(false)
   const [workoutsOpen, setWorkoutsOpen] = useState(false)
+  const [listsOpen, setListsOpen] = useState(false)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
+
+  const shown = order.filter((p) => !hiddenPages.includes(p))
+  const inMore = shown.length > BAR_SLOTS ? shown.slice(BAR_SLOTS) : []
   const [pending, setPending] = useState<LifeFile | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -95,32 +106,52 @@ export function SettingsPage() {
       <PageHeader title="Settings" />
 
       <Group
-        title="Tab bar"
-        footnote={`Drag to reorder. The first ${BAR_SLOTS} show on the bar; any others go under More. Settings always stays bottom right.`}
+        title="Pages"
+        footnote={`Switch off the pages you don't use. Drag to reorder. The first ${BAR_SLOTS} shown pages sit on the bar; the rest go under More. Settings always stays bottom right. Hidden pages keep their data.`}
       >
         <SortableList<PageId>
           ids={order}
           onReorder={setOrder}
-          dividerAt={order.length > BAR_SLOTS ? { index: BAR_SLOTS, label: 'In More' } : undefined}
           renderItem={(id) => {
             const P = PAGES[id]
+            const off = hiddenPages.includes(id)
             return (
-              <span className="sortable-label is-static">
-                <span className="row-icon">
-                  <P.icon size={22} />
+              <>
+                <span className={cx('sortable-label is-static', off && 'is-dim')}>
+                  <span className="row-icon">
+                    <P.icon size={22} />
+                  </span>
+                  {P.label}
+                  {inMore.includes(id) && <span className="row-tag">In More</span>}
                 </span>
-                {P.label}
-              </span>
+                <span className="sortable-switch">
+                  <Switch
+                    checked={!off}
+                    label={`Show ${P.label}`}
+                    onChange={(show) => {
+                      if (!show && shown.length <= 1) {
+                        toast('Keep at least one page showing')
+                        return
+                      }
+                      setPageHidden(id, !show)
+                    }}
+                  />
+                </span>
+              </>
             )
           }}
         />
       </Group>
 
-      <Group title="To-do" footnote="Turning a list off hides it everywhere. Its tasks are kept and come back when you turn it on.">
-        <Row label="Long term list" detail={<Switch checked={longTerm} onChange={setLongTerm} label="Long term list" />} />
-      </Group>
-
-      <Group title="Pages">
+      <Group title="Customise">
+        <Row
+          icon={IconTasks}
+          label="To-do lists"
+          detail={hiddenLists ? `${listCount - hiddenLists} of ${listCount} shown` : `${listCount}`}
+          chevron
+          onClick={() => setListsOpen(true)}
+        />
+        <Row icon={IconPrayer} label="Prayer categories" detail={`${categoryCount}`} chevron onClick={() => setCategoriesOpen(true)} />
         <Row icon={IconHabits} label="Habits" detail={`${habitCount}`} chevron onClick={() => setHabitsOpen(true)} />
         <Row icon={IconGym} label="Gym workouts" detail={`${workoutCount}`} chevron onClick={() => setWorkoutsOpen(true)} />
       </Group>
@@ -152,6 +183,8 @@ export function SettingsPage() {
 
       <HabitsEditor open={habitsOpen} onClose={() => setHabitsOpen(false)} />
       <WorkoutsEditor open={workoutsOpen} onClose={() => setWorkoutsOpen(false)} />
+      <ListsEditor open={listsOpen} onClose={() => setListsOpen(false)} />
+      <CategoriesEditor open={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
 
       <Confirm
         open={!!pending}

@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react'
-import { IconGym, IconHabits, IconPeople, IconStories, IconTasks, type Icon } from '../icons'
+import { IconGym, IconHabits, IconPeople, IconPrayer, IconStories, IconTasks, type Icon } from '../icons'
 import type { PageId } from '../store'
 import { GymPage } from './gym/GymPage'
 import { HabitsPage } from './Habits'
 import { PeoplePage } from './People'
+import { PrayerPage } from './prayer/PrayerPage'
 import { StoriesPage } from './Stories'
 import { TodoPage } from './todo/TodoPage'
 
@@ -15,6 +16,7 @@ export interface PageDef {
 
 export const PAGES: Record<PageId, PageDef> = {
   todo: { label: 'To-do', icon: IconTasks, Component: TodoPage },
+  prayer: { label: 'Prayer', icon: IconPrayer, Component: PrayerPage },
   habits: { label: 'Habits', icon: IconHabits, Component: HabitsPage },
   stories: { label: 'Stories', icon: IconStories, Component: StoriesPage },
   gym: { label: 'Gym', icon: IconGym, Component: GymPage },

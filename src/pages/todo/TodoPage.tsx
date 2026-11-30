@@ -1,17 +1,18 @@
-import { useState } from 'react'
-import { Chip, ChipRow, Disclosure, Fab, Segmented } from '../../components/controls'
+import { useEffect, useRef, useState } from 'react'
+import { Chip, Disclosure, Fab } from '../../components/controls'
 import { Confirm } from '../../components/overlays'
-import { Button, Empty, PageHeader } from '../../components/ui'
-import { IconCalendar, IconTasks } from '../../icons'
+import { Button, Empty, IconButton, PageHeader } from '../../components/ui'
+import { IconCalendar, IconEdit, IconTasks } from '../../icons'
 import { addDays, dateKey, fmtDue, useToday } from '../../lib/date'
-import { useStore, type ListId, type Task } from '../../store'
-import { PrayerView } from './PrayerView'
+import { useSwipe } from '../../lib/swipe'
+import { cx } from '../../lib/util'
+import { useStore, type ListId, type Task, type TodoList } from '../../store'
+import { ListsEditor } from './ListsEditor'
 import { QuickAdd } from './QuickAdd'
 import { TaskDetail } from './TaskDetail'
-import { LIST_LABEL, SortableTasks, TaskRow } from './TaskRow'
+import { SortableTasks, TaskRow } from './TaskRow'
 
 type View = 'today' | ListId
-const LIST_ORDER: ListId[] = ['personal', 'ministry', 'work', 'longterm']
 const VIEW_KEY = 'life.todoView'
 
 const readView = (): View => {
@@ -24,24 +25,27 @@ const readView = (): View => {
 
 export function TodoPage() {
   const tasks = useStore((s) => s.tasks)
-  const longTerm = useStore((s) => s.longTermEnabled)
-  const prayerCount = useStore((s) => s.prayers.filter((p) => !p.answered).length)
+  const allLists = useStore((s) => s.lists)
   const today = useToday()
   const todayK = dateKey(today)
 
-  const lists = LIST_ORDER.filter((l) => l !== 'longterm' || longTerm)
+  const lists = allLists.filter((l) => !l.hidden)
+  const views: View[] = ['today', ...lists.map((l) => l.id)]
   const [viewPref, setViewPref] = useState<View>(readView)
-  const view: View = viewPref === 'today' || lists.includes(viewPref) ? viewPref : 'personal'
-  const [ministryTab, setMinistryTab] = useState<'tasks' | 'prayer'>('tasks')
+  const view: View = views.includes(viewPref) ? viewPref : (lists[0]?.id ?? 'today')
+  const [dir, setDir] = useState<'next' | 'prev' | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [addingPrayer, setAddingPrayer] = useState(false)
+  const [editingLists, setEditingLists] = useState(false)
+  const chipsRef = useRef<HTMLDivElement>(null)
 
-  const visible = tasks.filter((t) => lists.includes(t.list))
+  const shownIds = new Set(lists.map((l) => l.id))
+  const visible = tasks.filter((t) => shownIds.has(t.list))
   const open = visible.filter((t) => !t.done)
   const dueNow = open.filter((t) => t.due && t.due <= todayK).length
 
-  const choose = (v: View) => {
+  const choose = (v: View, d: 'next' | 'prev' | null = null) => {
+    setDir(d ?? (views.indexOf(v) > views.indexOf(view) ? 'next' : 'prev'))
     setViewPref(v)
     try {
       localStorage.setItem(VIEW_KEY, v)
@@ -50,81 +54,94 @@ export function TodoPage() {
     }
   }
 
-  const onPrayer = view === 'ministry' && ministryTab === 'prayer'
+  const step = (delta: 1 | -1) => {
+    const i = views.indexOf(view) + delta
+    if (i >= 0 && i < views.length) choose(views[i], delta > 0 ? 'next' : 'prev')
+  }
+  const swipe = useSwipe(
+    () => step(1),
+    () => step(-1),
+  )
+
+  // Keep the selected chip in view when you swipe to a list off-screen.
+  useEffect(() => {
+    const row = chipsRef.current
+    const chip = row?.querySelector<HTMLElement>('.chip.is-on')
+    if (!row || !chip) return
+    const target = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
+    row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
+  }, [view])
+
+  const current: TodoList | undefined = lists.find((l) => l.id === view)
+  const addTarget = current ?? lists[0]
 
   return (
     <div className="page page-fab">
       <PageHeader
         title="To-do"
         subtitle={dueNow ? `${dueNow} due today or overdue` : `${open.length} open task${open.length === 1 ? '' : 's'}`}
+        actions={<IconButton label="Edit lists" icon={IconEdit} onClick={() => setEditingLists(true)} />}
       />
 
-      <ChipRow scroll>
+      <div className="chip-row chip-row-scroll" ref={chipsRef}>
         <Chip selected={view === 'today'} onClick={() => choose('today')} count={dueNow}>
           <IconCalendar size={16} />
           Today
         </Chip>
         {lists.map((l) => (
-          <Chip key={l} selected={view === l} onClick={() => choose(l)} count={open.filter((t) => t.list === l).length}>
-            {LIST_LABEL[l]}
+          <Chip key={l.id} selected={view === l.id} onClick={() => choose(l.id)} count={open.filter((t) => t.list === l.id).length}>
+            {l.name}
           </Chip>
         ))}
-      </ChipRow>
+      </div>
 
-      {view === 'ministry' && (
-        <Segmented
-          label="Ministry"
-          value={ministryTab}
-          onChange={setMinistryTab}
-          options={[
-            { value: 'tasks', label: 'Tasks' },
-            { value: 'prayer', label: prayerCount ? `Prayer · ${prayerCount}` : 'Prayer' },
-          ]}
+      <div className="swipe-area" {...swipe}>
+        <div key={view} className={cx('swipe-pane', dir && `slide-${dir}`)}>
+          {view === 'today' ? (
+            <TodayView tasks={open} todayK={todayK} today={today} onOpen={setOpenId} />
+          ) : current ? (
+            <ListView list={current} tasks={visible} onOpen={setOpenId} />
+          ) : null}
+        </div>
+      </div>
+
+      {addTarget && <Fab label="Add task" onClick={() => setAdding(true)} />}
+
+      {addTarget && (
+        <QuickAdd
+          open={adding}
+          onClose={() => setAdding(false)}
+          list={addTarget.id}
+          listName={addTarget.name}
+          defaultDue={view === 'today' ? todayK : null}
         />
       )}
-
-      {view === 'today' ? (
-        <TodayView tasks={open} todayK={todayK} today={today} onOpen={setOpenId} />
-      ) : onPrayer ? (
-        <PrayerView adding={addingPrayer} onAddDone={() => setAddingPrayer(false)} />
-      ) : (
-        <ListView list={view} tasks={visible} onOpen={setOpenId} />
-      )}
-
-      <Fab label={onPrayer ? 'Add prayer' : 'Add task'} onClick={() => (onPrayer ? setAddingPrayer(true) : setAdding(true))} />
-
-      <QuickAdd
-        open={adding}
-        onClose={() => setAdding(false)}
-        lists={lists}
-        defaultList={view === 'today' ? 'personal' : view}
-        defaultDue={view === 'today' ? todayK : null}
-      />
-      <TaskDetail id={openId} lists={lists} onClose={() => setOpenId(null)} />
+      <TaskDetail id={openId} onClose={() => setOpenId(null)} />
+      <ListsEditor open={editingLists} onClose={() => setEditingLists(false)} />
     </div>
   )
 }
 
 /* ---------- One list ---------- */
 
-function ListView({ list, tasks, onOpen }: { list: ListId; tasks: Task[]; onOpen: (id: string) => void }) {
+function ListView({ list, tasks, onOpen }: { list: TodoList; tasks: Task[]; onOpen: (id: string) => void }) {
   const clear = useStore((s) => s.clearCompleted)
   const [showDone, setShowDone] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
 
-  const open = tasks.filter((t) => t.list === list && !t.done).sort((a, b) => a.order - b.order)
-  const done = tasks.filter((t) => t.list === list && t.done).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))
+  const open = tasks.filter((t) => t.list === list.id && !t.done).sort((a, b) => a.order - b.order)
+  const done = tasks.filter((t) => t.list === list.id && t.done).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0))
 
   return (
-    <>
+    <div className="stack">
       {open.length === 0 && done.length === 0 ? (
-        <Empty icon={IconTasks} title="Nothing here yet" text={`Tap + to add your first ${LIST_LABEL[list].toLowerCase()} task.`} />
+        <Empty icon={IconTasks} title="Nothing here yet" text={`Tap + to add a task to ${list.name}.`} />
       ) : open.length === 0 ? (
         <p className="list-note">All done here.</p>
       ) : (
         <>
           <SortableTasks tasks={open} onOpen={onOpen} />
-          <p className="list-hint">Press and hold a task to move it.</p>
+          <p className="list-hint">Press and hold a task to move it. Swipe to change list.</p>
         </>
       )}
 
@@ -152,12 +169,12 @@ function ListView({ list, tasks, onOpen }: { list: ListId; tasks: Task[]; onOpen
         open={confirmClear}
         onClose={() => setConfirmClear(false)}
         title="Delete completed tasks?"
-        message={`All ${done.length} completed ${LIST_LABEL[list].toLowerCase()} tasks will be deleted for good.`}
+        message={`All ${done.length} completed tasks in ${list.name} will be deleted for good.`}
         confirmLabel="Delete"
         destructive
-        onConfirm={() => clear(list)}
+        onConfirm={() => clear(list.id)}
       />
-    </>
+    </div>
   )
 }
 
@@ -180,17 +197,16 @@ function TodayView({ tasks, todayK, today, onOpen }: { tasks: Task[]; todayK: st
     )
   }
 
-  // Group the coming week by day.
   const days = [...new Set(soon.map((t) => t.due!))]
 
   return (
-    <>
+    <div className="stack">
       {overdue.length > 0 && <Section title="Overdue" tasks={overdue} onOpen={onOpen} />}
       <Section title="Today" tasks={due} onOpen={onOpen} empty="Nothing else due today." />
       {days.map((d) => (
         <Section key={d} title={fmtDue(d, today)} tasks={soon.filter((t) => t.due === d)} onOpen={onOpen} />
       ))}
-    </>
+    </div>
   )
 }
 
