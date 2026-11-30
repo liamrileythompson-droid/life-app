@@ -130,7 +130,12 @@ export function Fab({ label, onClick }: { label: string; onClick: () => void }) 
 
 /* ---------- Text area that grows with its text ---------- */
 
-export function AutoTextarea({ className, value, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function AutoTextarea({
+  className,
+  value,
+  ref: outerRef,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: (el: HTMLTextAreaElement | null) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -138,7 +143,18 @@ export function AutoTextarea({ className, value, ...rest }: TextareaHTMLAttribut
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
   }, [value])
-  return <textarea ref={ref} rows={1} className={cx('autotext', className)} value={value} {...rest} />
+  return (
+    <textarea
+      ref={(el) => {
+        ref.current = el
+        outerRef?.(el)
+      }}
+      rows={1}
+      className={cx('autotext', className)}
+      value={value}
+      {...rest}
+    />
+  )
 }
 
 /* ---------- Search ---------- */

@@ -47,9 +47,14 @@ export function fmtDue(key: string, today: Date) {
   if (diff === -1) return 'Yesterday'
   const d = parseKey(key)
   if (diff > 1 && diff < 7) return d.toLocaleDateString(LOCALE, { weekday: 'long' })
-  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
-  if (d.getFullYear() !== today.getFullYear()) opts.year = 'numeric'
-  return d.toLocaleDateString(LOCALE, opts)
+  return fmtDayShort(d, d.getFullYear() !== today.getFullYear())
+}
+
+/** "Fri 27 Nov" (no comma), with the year when asked. */
+export function fmtDayShort(d: Date, withYear = false) {
+  const wd = d.toLocaleDateString(LOCALE, { weekday: 'short' })
+  const mon = d.toLocaleDateString(LOCALE, { month: 'short' })
+  return `${wd} ${d.getDate()} ${mon}${withYear ? ` ${d.getFullYear()}` : ''}`
 }
 
 /** Today's date, refreshed when the app comes back to the foreground or midnight passes. */

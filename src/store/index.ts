@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Data, Habit, ListId, PageId, Person, Prayer, Subtask, Task, Workout } from './types'
+import type { Data, Exercise, Habit, ListId, PageId, Person, Prayer, SetEntry, Story, Subtask, Task, Workout } from './types'
 
 export type * from './types'
 
@@ -49,6 +49,10 @@ export function defaultData(): Data {
 
 type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due' | 'repeat' | 'list'>>
 type PersonInput = Pick<Person, 'status' | 'nickname' | 'firstName' | 'lastName' | 'notes'>
+export type StoryInput = Pick<Story, 'title' | 'who' | 'what' | 'where' | 'when'>
+
+/** Every exercise always has four sets. */
+export const SETS = 4
 
 interface Actions {
   setTabOrder: (order: PageId[]) => void
@@ -80,6 +84,23 @@ interface Actions {
   answerPrayer: (id: string, note: string) => void
   unanswerPrayer: (id: string) => void
   deletePrayer: (id: string) => void
+
+  addStory: (s: StoryInput) => string
+  updateStory: (id: string, s: StoryInput) => void
+  deleteStory: (id: string) => void
+  restoreStory: (s: Story) => void
+
+  /** Creates a logging session for a workout on a date and returns its id. */
+  startSession: (workoutId: string, date: string) => string
+  setEntry: (sessionId: string, exerciseId: string, index: number, patch: Partial<SetEntry>) => void
+  deleteSession: (id: string) => void
+  addWorkout: (name: string) => string
+  renameWorkout: (id: string, name: string) => void
+  deleteWorkout: (id: string) => void
+  addExercise: (workoutId: string, name: string) => void
+  renameExercise: (workoutId: string, exerciseId: string, name: string) => void
+  removeExercise: (workoutId: string, exerciseId: string) => void
+  reorderExercises: (workoutId: string, ids: string[]) => void
 
   addPerson: (p: PersonInput) => void
   updatePerson: (id: string, p: PersonInput) => void
@@ -289,6 +310,87 @@ export const useStore = create<Store>()(
 
       deletePrayer: (id) => setState((s) => ({ prayers: s.prayers.filter((p) => p.id !== id) })),
 
+      /* ---------- Stories ---------- */
+
+      addStory: (input) => {
+        const id = uid()
+        setState((s) => ({ stories: [{ ...cleanStory(input), id, createdAt: now(), updatedAt: now() }, ...s.stories] }))
+        return id
+      },
+
+      updateStory: (id, input) =>
+        setState((s) => ({
+          stories: s.stories.map((x) => (x.id === id ? { ...x, ...cleanStory(input), updatedAt: now() } : x)),
+        })),
+
+      deleteStory: (id) => setState((s) => ({ stories: s.stories.filter((x) => x.id !== id) })),
+
+      restoreStory: (story) => setState((s) => ({ stories: [story, ...s.stories.filter((x) => x.id !== story.id)] })),
+
+      /* ---------- Gym ---------- */
+
+      startSession: (workoutId, date) => {
+        const id = uid()
+        setState((s) => ({
+          gymSessions: [{ id, workoutId, date, sets: {}, createdAt: now(), updatedAt: now() }, ...s.gymSessions],
+        }))
+        return id
+      },
+
+      setEntry: (sessionId, exerciseId, index, patch) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) => {
+            if (g.id !== sessionId) return g
+            const sets = Array.from({ length: SETS }, (_, i) => g.sets[exerciseId]?.[i] ?? { weight: null, reps: null })
+            sets[index] = { ...sets[index], ...patch }
+            return { ...g, sets: { ...g.sets, [exerciseId]: sets }, updatedAt: now() }
+          }),
+        })),
+
+      deleteSession: (id) => setState((s) => ({ gymSessions: s.gymSessions.filter((g) => g.id !== id) })),
+
+      addWorkout: (name) => {
+        const w = workout(name.trim(), [])
+        setState((s) => ({ workouts: [...s.workouts, w] }))
+        return w.id
+      },
+
+      renameWorkout: (id, name) => setState((s) => ({ workouts: mapWorkout(s.workouts, id, (w) => ({ ...w, name: name.trim() })) })),
+
+      deleteWorkout: (id) => setState((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
+
+      addExercise: (workoutId, name) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: [...w.exercises, { id: uid(), name: name.trim() }],
+          })),
+        })),
+
+      renameExercise: (workoutId, exerciseId, name) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: w.exercises.map((e) => (e.id === exerciseId ? { ...e, name } : e)),
+          })),
+        })),
+
+      removeExercise: (workoutId, exerciseId) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: w.exercises.filter((e) => e.id !== exerciseId),
+          })),
+        })),
+
+      reorderExercises: (workoutId, ids) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: ids.map((id) => w.exercises.find((e) => e.id === id)).filter((e): e is Exercise => !!e),
+          })),
+        })),
+
       /* ---------- People ---------- */
 
       addPerson: (p) =>
@@ -339,6 +441,21 @@ export const useStore = create<Store>()(
     },
   ),
 )
+
+function cleanStory(s: StoryInput): StoryInput {
+  const lines = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean)
+  return {
+    title: s.title.trim(),
+    who: lines(s.who),
+    what: lines(s.what),
+    where: lines(s.where),
+    when: { month: s.when.month || null, note: s.when.note.trim() },
+  }
+}
+
+function mapWorkout(list: Workout[], id: string, fn: (w: Workout) => Workout) {
+  return list.map((w) => (w.id === id ? { ...fn(w), updatedAt: now() } : w))
+}
 
 function trimPerson(p: PersonInput): PersonInput {
   return {

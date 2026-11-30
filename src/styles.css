@@ -1944,3 +1944,398 @@ button.row:active:not(:disabled) {
   font-size: 13px;
   color: var(--text-3);
 }
+
+/* =====================================================================
+   Story Bank
+   ===================================================================== */
+.story {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.story + .story::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.story:active {
+  background: var(--surface-2);
+}
+
+.story-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.story-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.story-snippet {
+  font-size: 14.5px;
+  color: var(--text-2);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.story-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.story-view-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  padding: 0 4px 6px;
+}
+
+.story-part {
+  background: var(--surface-1);
+  border-radius: var(--r-l);
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.who-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.who-chip {
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--surface-3);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.story-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.story-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.story-list-what li {
+  font-size: 16.5px;
+  line-height: 1.55;
+}
+
+/* Bullet editor */
+.lines {
+  background: var(--surface-2);
+  border-radius: var(--r-m);
+  padding: 4px 4px 4px 14px;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.line-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  margin-top: 19px;
+}
+
+.line-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.line-input::placeholder {
+  color: var(--text-3);
+}
+
+.line-remove {
+  width: 36px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  flex: none;
+}
+
+.line-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+input[type='month'].field-input {
+  color-scheme: dark;
+  min-width: 0;
+}
+
+/* =====================================================================
+   Gym
+   ===================================================================== */
+.workouts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r-l);
+  background: var(--surface-1);
+  text-align: left;
+  transition: transform 0.1s;
+}
+
+.workout:active {
+  transform: scale(0.985);
+  background: var(--surface-2);
+}
+
+.workout-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.workout-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.workout-name {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.workout-sub {
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+
+.row-sub {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.row:has(.row-sub) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.session-date {
+  color: var(--text-2);
+  font-size: 15px;
+  margin: -4px 4px 14px;
+}
+
+.exercise {
+  padding: 14px 12px 8px 16px;
+}
+
+.exercise-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.exercise-last {
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.set-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 76px 64px;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+}
+
+.set-row + .set-row {
+  border-top: 1px solid var(--hairline);
+}
+
+.set-row-head {
+  min-height: 30px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.set-row-head span:nth-child(3),
+.set-row-head span:nth-child(4) {
+  text-align: center;
+}
+
+.set-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.set-row.is-done .set-num {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.set-prev {
+  justify-self: start;
+  height: 36px;
+  padding: 0 10px;
+  margin-left: -10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.set-prev:active:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.set-prev:disabled {
+  color: var(--text-3);
+}
+
+.set-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.set-input::placeholder {
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.set-input:focus {
+  border-color: var(--accent);
+}
+
+.ex-edit {
+  padding-left: 16px;
+}
+
+.month-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.month-field .field-input {
+  width: 100%;
+}
+
+.month-field .is-empty {
+  color: transparent;
+}
+
+.month-placeholder {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+}

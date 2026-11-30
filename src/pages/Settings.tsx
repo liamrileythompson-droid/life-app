@@ -3,14 +3,15 @@ import { Switch } from '../components/controls'
 import { Confirm } from '../components/overlays'
 import { SortableList } from '../components/SortableList'
 import { Group, PageHeader, Row } from '../components/ui'
-import { IconCloud, IconExport, IconHabits, IconImport } from '../icons'
+import { IconCloud, IconExport, IconGym, IconHabits, IconImport } from '../icons'
 import { dateKey } from '../lib/date'
 import { toast } from '../lib/toast'
 import { pickData, useStore, type Data, type PageId } from '../store'
+import { WorkoutsEditor } from './gym/WorkoutsEditor'
 import { HabitsEditor } from './HabitsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.2.0'
+const APP_VERSION = '0.3.0'
 
 /** A full backup (replaces everything) or an import file (adds records). */
 interface LifeFile {
@@ -37,12 +38,14 @@ export function SettingsPage() {
   const order = useStore((s) => s.tabOrder)
   const setOrder = useStore((s) => s.setTabOrder)
   const habitCount = useStore((s) => s.habits.length)
+  const workoutCount = useStore((s) => s.workouts.length)
   const longTerm = useStore((s) => s.longTermEnabled)
   const setLongTerm = useStore((s) => s.setLongTermEnabled)
   const replaceAll = useStore((s) => s.replaceAll)
   const importRecords = useStore((s) => s.importRecords)
 
   const [habitsOpen, setHabitsOpen] = useState(false)
+  const [workoutsOpen, setWorkoutsOpen] = useState(false)
   const [pending, setPending] = useState<LifeFile | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -103,6 +106,7 @@ export function SettingsPage() {
 
       <Group title="Pages">
         <Row icon={IconHabits} label="Habits" detail={`${habitCount}`} chevron onClick={() => setHabitsOpen(true)} />
+        <Row icon={IconGym} label="Gym workouts" detail={`${workoutCount}`} chevron onClick={() => setWorkoutsOpen(true)} />
       </Group>
 
       <Group
@@ -131,6 +135,7 @@ export function SettingsPage() {
       />
 
       <HabitsEditor open={habitsOpen} onClose={() => setHabitsOpen(false)} />
+      <WorkoutsEditor open={workoutsOpen} onClose={() => setWorkoutsOpen(false)} />
 
       <Confirm
         open={!!pending}
