@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles.css'
 import App from './App.tsx'
+import { startUpdates } from './lib/pwa'
 
 // Ask the browser not to evict our offline data when space runs low.
 navigator.storage?.persist?.().catch(() => {})
@@ -20,6 +21,8 @@ if (vv) {
   vv.addEventListener('scroll', update)
   update()
 }
+
+startUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

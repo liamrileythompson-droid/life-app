@@ -1,14 +1,30 @@
+import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Short id of the commit being built, shown in Settings so you can tell which version a phone is on.
+const buildId = (() => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short=7 HEAD').toString().trim()
+  } catch {
+    return 'dev'
+  }
+})()
+
 // Served from GitHub Pages at https://<user>.github.io/life-app/
 export default defineConfig({
   base: '/life-app/',
+  define: {
+    __BUILD_ID__: JSON.stringify(buildId),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registered in src/lib/pwa.ts, which also checks for updates on resume
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/life-app/',
@@ -28,6 +44,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Take over open copies of the app straight away so they reload onto the new version.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/inter-latin-*.woff2'],
       },
     }),

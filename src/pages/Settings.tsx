@@ -5,6 +5,7 @@ import { SortableList } from '../components/SortableList'
 import { Group, PageHeader, Row } from '../components/ui'
 import { IconCloud, IconExport, IconGym, IconHabits, IconImport, IconPrayer, IconTasks } from '../icons'
 import { dateKey } from '../lib/date'
+import { checkForUpdate } from '../lib/pwa'
 import { toast } from '../lib/toast'
 import { pickData, useStore, type Data, type PageId } from '../store'
 import { cx } from '../lib/util'
@@ -14,7 +15,8 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.4.0'
+const APP_VERSION = '0.5.0'
+const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
 interface LifeFile {
@@ -165,8 +167,20 @@ export function SettingsPage() {
         <Row icon={IconImport} label="Import file" chevron onClick={() => fileRef.current?.click()} />
       </Group>
 
-      <Group title="About">
-        <Row label="Version" detail={APP_VERSION} />
+      <Group title="About" footnote="The app updates itself when you open it. If something looks out of date, tap Check for updates.">
+        <Row label="Version" detail={`${APP_VERSION} · ${__BUILD_ID__}`} />
+        <Row label="Built" detail={BUILT} />
+        <Row
+          label="Check for updates"
+          chevron
+          onClick={async () => {
+            const r = await checkForUpdate()
+            if (r === 'updating') toast('Updating… the app will reload in a moment')
+            else if (r === 'latest') toast("You're on the latest version")
+            else if (r === 'offline') toast("Couldn't check. Are you online?")
+            else toast('Updates are checked when the app is installed')
+          }}
+        />
       </Group>
 
       <input
