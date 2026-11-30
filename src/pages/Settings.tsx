@@ -49,13 +49,29 @@ export function SettingsPage() {
   const [pending, setPending] = useState<LifeFile | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const exportBackup = () => {
+  const exportBackup = async () => {
     const file: LifeFile = { app: 'life-app', kind: 'backup', exportedAt: new Date().toISOString(), data: pickData(useStore.getState()) }
-    const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
+    const json = JSON.stringify(file, null, 2)
+    const name = `life-backup-${dateKey(new Date())}.json`
+
+    // Prefer the phone's share menu (Save to Files, OneDrive, Drive). iPhone home-screen apps can't download files.
+    const shareFile = new File([json], name, { type: 'application/json' })
+    if (navigator.canShare?.({ files: [shareFile] })) {
+      try {
+        await navigator.share({ files: [shareFile], title: 'Life backup' })
+        toast('Backup shared')
+        return
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return // closed the share menu
+        // Anything else: fall through to a normal download.
+      }
+    }
+
+    const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `life-backup-${dateKey(new Date())}.json`
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
     toast('Backup saved to Downloads')
@@ -111,7 +127,7 @@ export function SettingsPage() {
 
       <Group
         title="Sync & backup"
-        footnote="Everything is saved on this phone and works offline. OneDrive sync arrives in a later build; until then, export a backup now and then."
+        footnote="Everything is saved on this phone and works offline. Export a backup now and then and save it to OneDrive. To restore, use Import file and pick it from OneDrive."
       >
         <Row icon={IconCloud} label="OneDrive sync" detail="Not set up" disabled />
         <Row icon={IconExport} label="Export backup" chevron onClick={exportBackup} />
