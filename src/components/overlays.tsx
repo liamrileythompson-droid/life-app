@@ -1,0 +1,118 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { IconBack } from '../icons'
+import { useBackHandler } from '../lib/back'
+import { cx } from '../lib/util'
+import { Button, IconButton } from './ui'
+
+/** Keeps an overlay mounted long enough to play its closing animation. */
+function usePresence(open: boolean, ms = 240) {
+  const [render, setRender] = useState(open)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (open) {
+      setRender(true)
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)))
+      return () => cancelAnimationFrame(raf)
+    }
+    setShown(false)
+    const t = window.setTimeout(() => setRender(false), ms)
+    return () => window.clearTimeout(t)
+  }, [open, ms])
+  return { render, shown }
+}
+
+/* ---------- Bottom sheet ---------- */
+
+interface SheetProps {
+  open: boolean
+  onClose: () => void
+  title?: string
+  children: ReactNode
+  footer?: ReactNode
+}
+
+export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
+  useBackHandler(open, onClose)
+  const { render, shown } = usePresence(open)
+  if (!render) return null
+  return createPortal(
+    <div className={cx('sheet-layer', shown && 'is-open')}>
+      <div className="sheet-backdrop" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sheet-grabber" />
+        {title && <h2 className="sheet-title">{title}</h2>}
+        <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-footer">{footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/* ---------- Confirm ---------- */
+
+interface ConfirmProps {
+  open: boolean
+  title: string
+  message: ReactNode
+  confirmLabel: string
+  destructive?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}
+
+export function Confirm({ open, title, message, confirmLabel, destructive, onConfirm, onClose }: ConfirmProps) {
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      footer={
+        <div className="btn-pair">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant={destructive ? 'danger' : 'primary'}
+            onClick={() => {
+              onConfirm()
+              onClose()
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      }
+    >
+      <p className="sheet-text">{message}</p>
+    </Sheet>
+  )
+}
+
+/* ---------- Full screen (detail pages) ---------- */
+
+interface ScreenProps {
+  open: boolean
+  onClose: () => void
+  title: string
+  actions?: ReactNode
+  children: ReactNode
+  footer?: ReactNode
+}
+
+export function Screen({ open, onClose, title, actions, children, footer }: ScreenProps) {
+  useBackHandler(open, onClose)
+  const { render, shown } = usePresence(open, 280)
+  if (!render) return null
+  return createPortal(
+    <div className={cx('screen', shown && 'is-open')} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="screen-bar">
+        <IconButton label="Back" icon={IconBack} onClick={onClose} />
+        <h1 className="screen-title">{title}</h1>
+        <div className="screen-actions">{actions}</div>
+      </div>
+      <div className="screen-body">{children}</div>
+      {footer && <div className="screen-footer">{footer}</div>}
+    </div>,
+    document.body,
+  )
+}
