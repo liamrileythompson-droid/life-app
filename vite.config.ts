@@ -22,6 +22,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      // version.json: the build id of what's live, fetched fresh to spot a newer version.
+      name: 'life-version-file',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: buildId }) })
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // registered in src/lib/pwa.ts, which also checks for updates on resume
