@@ -2565,3 +2565,99 @@ input[type='month'].field-input {
 .editor-header .row {
   padding-right: 52px;
 }
+
+/* =====================================================================
+   Round 7: tappable add rows, date picker, keyboard
+   ===================================================================== */
+.sheet-layer {
+  bottom: var(--kb, 0px);
+}
+
+.screen {
+  bottom: var(--kb, 0px);
+}
+
+.sub-add {
+  padding-left: 4px;
+  padding-right: 8px;
+}
+
+.sub-add-btn {
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  flex: none;
+}
+
+.sub-add-btn svg {
+  stroke-width: 2.2;
+}
+
+.sub-add-go {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 700;
+  flex: none;
+}
+
+.date-tap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.date-tap.row-label {
+  flex: 1;
+  align-self: stretch;
+}
+
+.date-tap .row-label-btn {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.date-tap-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* stops iPhone zooming in */
+  color: transparent;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.date-tap-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-input-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}

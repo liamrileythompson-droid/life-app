@@ -173,7 +173,9 @@ export function SettingsPage() {
         ref={fileRef}
         type="file"
         accept="application/json,.json"
-        hidden
+        className="file-input-hidden"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(e) => {
           const f = e.target.files?.[0]
           if (f) readFile(f)

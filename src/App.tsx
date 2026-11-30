@@ -113,15 +113,18 @@ function Shell() {
 
 function Toast() {
   const { id, msg, action, hide } = useToast()
+  // Keep the last message on screen while it fades out, instead of an empty bubble.
+  const [shown, setShown] = useState<{ msg: string; action: typeof action } | null>(null)
+  if (msg && (shown?.msg !== msg || shown?.action !== action)) setShown({ msg, action })
   useEffect(() => {
     if (!msg) return
     const t = window.setTimeout(hide, action ? 4000 : 2400)
     return () => window.clearTimeout(t)
   }, [id, msg, action, hide])
   return (
-    <div className={cx('toast', msg && 'is-shown', action && 'has-action')} role="status" aria-live="polite">
-      <span>{msg}</span>
-      {action && (
+    <div className={cx('toast', msg && 'is-shown', msg && action && 'has-action')} role="status" aria-live="polite">
+      <span>{shown?.msg}</span>
+      {msg && action && (
         <button
           type="button"
           className="toast-action"

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { IconCheck, IconClose, IconPlus, IconSearch } from '../icons'
 import { cx, haptic } from '../lib/util'
@@ -185,6 +185,107 @@ export function SearchField({
         </button>
       )}
     </label>
+  )
+}
+
+/* ---------- "Add a line" row (subtasks, exercises) ---------- */
+
+/**
+ * Type and add with the + button, the keyboard's return/done key, or by just
+ * tapping away (what you typed is never lost). Stays ready for the next one.
+ */
+export function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: string) => void }) {
+  const [text, setText] = useState('')
+  const ref = useRef<HTMLInputElement>(null)
+
+  const commit = (keepFocus: boolean) => {
+    const v = text.trim()
+    if (!v) {
+      if (keepFocus) ref.current?.focus()
+      return
+    }
+    onAdd(v)
+    setText('')
+    haptic()
+    if (keepFocus) ref.current?.focus()
+  }
+
+  return (
+    <form
+      className="sub-add"
+      onSubmit={(e) => {
+        e.preventDefault()
+        commit(true)
+      }}
+    >
+      <button
+        type="submit"
+        className={cx('sub-add-btn', text.trim() && 'is-ready')}
+        aria-label={placeholder}
+        // Keep the keyboard up so you can add several in a row.
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        <IconPlus size={20} />
+      </button>
+      <input
+        ref={ref}
+        className="sub-input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => commit(false)}
+        placeholder={placeholder}
+        enterKeyHint="done"
+        aria-label={placeholder}
+      />
+      {text.trim() && (
+        <button type="submit" className="sub-add-go" onMouseDown={(e) => e.preventDefault()}>
+          Add
+        </button>
+      )}
+    </form>
+  )
+}
+
+/* ---------- Date picker that works on iPhone and Android ---------- */
+
+/**
+ * A real date input laid invisibly over its button, so a tap opens the
+ * phone's own date picker directly (no showPicker(), which older iPhones lack).
+ */
+export function DateTap({
+  value,
+  onChange,
+  label,
+  children,
+  className,
+}: {
+  value: string | null
+  onChange: (v: string | null) => void
+  label: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <span className={cx('date-tap', className)}>
+      {children}
+      <input
+        type="date"
+        className="date-tap-input"
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value || null)}
+        onClick={(e) => {
+          // Phones open their picker on tap; a mouse needs asking.
+          if (!window.matchMedia('(pointer: coarse)').matches) {
+            try {
+              e.currentTarget.showPicker()
+            } catch {
+              /* not supported */
+            }
+          }
+        }}
+        aria-label={label}
+      />
+    </span>
   )
 }
 

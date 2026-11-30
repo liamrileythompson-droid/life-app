@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { DateTap } from '../../components/controls'
 import { Sheet } from '../../components/overlays'
 import { Button } from '../../components/ui'
 import { IconCalendar, IconClose } from '../../icons'
@@ -19,7 +20,6 @@ export function QuickAdd({ open, onClose, list, listName, defaultDue }: Props) {
   const addTask = useStore((s) => s.addTask)
   const [title, setTitle] = useState('')
   const [due, setDue] = useState<string | null>(defaultDue)
-  const dateRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (open) {
@@ -63,24 +63,17 @@ export function QuickAdd({ open, onClose, list, listName, defaultDue }: Props) {
           aria-label="Task title"
         />
         <div className="due-btn-wrap">
-          <button type="button" className={cx('due-btn', due && 'is-set')} onClick={() => dateRef.current?.showPicker?.()}>
-            <IconCalendar size={18} />
-            {due ? fmtDue(due, new Date()) : 'Due date'}
-          </button>
+          <DateTap value={due} onChange={setDue} label="Due date">
+            <span className={cx('due-btn', due && 'is-set')}>
+              <IconCalendar size={18} />
+              {due ? fmtDue(due, new Date()) : 'Due date'}
+            </span>
+          </DateTap>
           {due && (
             <button type="button" className="due-clear" aria-label="Remove due date" onClick={() => setDue(null)}>
               <IconClose size={16} />
             </button>
           )}
-          <input
-            ref={dateRef}
-            type="date"
-            className="hidden-date"
-            value={due ?? ''}
-            onChange={(e) => setDue(e.target.value || null)}
-            tabIndex={-1}
-            aria-label="Pick a due date"
-          />
         </div>
       </form>
     </Sheet>

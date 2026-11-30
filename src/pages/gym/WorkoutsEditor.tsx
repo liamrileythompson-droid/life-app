@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton, Row, TextField } from '../../components/ui'
+import { AddRow } from '../../components/controls'
 import { IconClose, IconPlus } from '../../icons'
 import { useStore } from '../../store'
 
@@ -86,7 +87,6 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
   const renameEx = useStore((s) => s.renameExercise)
   const removeEx = useStore((s) => s.removeExercise)
   const reorder = useStore((s) => s.reorderExercises)
-  const [newEx, setNewEx] = useState('')
   const [confirm, setConfirm] = useState(false)
 
   if (!w) return null
@@ -117,6 +117,13 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
                         onChange={(e) => renameEx(w.id, eid, e.target.value)}
                         onBlur={() => !ex.name.trim() && removeEx(w.id, eid)}
                         aria-label="Exercise name"
+                        enterKeyHint="done"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            e.currentTarget.blur()
+                          }
+                        }}
                       />
                       <IconButton label={`Remove ${ex.name}`} icon={IconClose} onClick={() => removeEx(w.id, eid)} />
                     </div>
@@ -124,27 +131,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
                 }}
               />
             )}
-            <form
-              className="sub-add"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!newEx.trim()) return
-                addEx(w.id, newEx)
-                setNewEx('')
-              }}
-            >
-              <span className="sub-add-icon">
-                <IconPlus size={20} />
-              </span>
-              <input
-                className="sub-input"
-                value={newEx}
-                onChange={(e) => setNewEx(e.target.value)}
-                placeholder="Add exercise"
-                enterKeyHint="next"
-                aria-label="New exercise"
-              />
-            </form>
+            <AddRow placeholder="Add exercise" onAdd={(name) => addEx(w.id, name)} />
           </div>
           <p className="group-footnote">Every exercise gets 4 sets. Drag the handle to change the order.</p>
         </section>

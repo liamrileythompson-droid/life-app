@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
-import { AutoTextarea, Chip, ChipRow, CircleCheck, Segmented } from '../../components/controls'
+import { useState } from 'react'
+import { AddRow, AutoTextarea, Chip, ChipRow, CircleCheck, DateTap, Segmented } from '../../components/controls'
 import { Confirm, Screen } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton } from '../../components/ui'
-import { IconCalendar, IconClose, IconPlus, IconRepeat, IconTrash } from '../../icons'
+import { IconCalendar, IconClose, IconRepeat, IconTrash } from '../../icons'
 import { fmtDue, useToday } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { useStore, type Repeat, type Task } from '../../store'
@@ -30,23 +30,13 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
   const completeTask = useCompleteTask()
   const today = useToday()
 
-  const [newSub, setNewSub] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const dateRef = useRef<HTMLInputElement>(null)
-  const newSubRef = useRef<HTMLInputElement>(null)
 
   if (!task) return null
   const tid = task.id
   // Move between shown lists (plus the one it's in, even if hidden).
   const listOptions = allLists.filter((l) => !l.hidden || l.id === task.list)
   const listName = allLists.find((l) => l.id === task.list)?.name ?? 'Task'
-
-  const submitSub = () => {
-    if (!newSub.trim()) return
-    addSub(tid, newSub)
-    setNewSub('')
-    newSubRef.current?.focus()
-  }
 
   return (
     <Screen
@@ -79,6 +69,12 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
           value={task.title}
           onChange={(e) => update(tid, { title: e.target.value.replace(/\n/g, ' ') })}
           onBlur={() => !task.title.trim() && update(tid, { title: 'Untitled task' })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              e.currentTarget.blur()
+            }
+          }}
           aria-label="Task title"
           enterKeyHint="done"
         />
@@ -95,9 +91,14 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
             <span className="row-icon">
               <IconCalendar size={22} />
             </span>
-            <button type="button" className="row-label row-label-btn" onClick={() => dateRef.current?.showPicker?.()}>
-              {task.due ? fmtDue(task.due, today) : <span className="muted">Add due date</span>}
-            </button>
+            <DateTap
+              className="row-label"
+              value={task.due}
+              onChange={(due) => update(tid, due ? { due } : { due: null, repeat: null })}
+              label="Due date"
+            >
+              <span className="row-label-btn">{task.due ? fmtDue(task.due, today) : <span className="muted">Add due date</span>}</span>
+            </DateTap>
             {task.due && (
               <IconButton
                 label="Remove due date"
@@ -105,15 +106,6 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
                 onClick={() => update(tid, { due: null, repeat: null })}
               />
             )}
-            <input
-              ref={dateRef}
-              type="date"
-              className="hidden-date"
-              value={task.due ?? ''}
-              onChange={(e) => update(tid, { due: e.target.value || null })}
-              tabIndex={-1}
-              aria-label="Due date"
-            />
           </div>
           <div className="row row-stack">
             <div className="row-stack-head">
@@ -170,6 +162,12 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
                         onBlur={() => !st.title.trim() && deleteSub(tid, sid)}
                         aria-label="Subtask"
                         enterKeyHint="done"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            e.currentTarget.blur()
+                          }
+                        }}
                       />
                       <IconButton label="Remove subtask" icon={IconClose} onClick={() => deleteSub(tid, sid)} />
                     </div>
@@ -177,26 +175,7 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
                 }}
               />
             )}
-            <form
-              className="sub-add"
-              onSubmit={(e) => {
-                e.preventDefault()
-                submitSub()
-              }}
-            >
-              <span className="sub-add-icon">
-                <IconPlus size={20} />
-              </span>
-              <input
-                ref={newSubRef}
-                className="sub-input"
-                value={newSub}
-                onChange={(e) => setNewSub(e.target.value)}
-                placeholder="Add subtask"
-                enterKeyHint="next"
-                aria-label="New subtask"
-              />
-            </form>
+            <AddRow placeholder="Add subtask" onAdd={(t) => addSub(tid, t)} />
           </div>
         </section>
       </div>
