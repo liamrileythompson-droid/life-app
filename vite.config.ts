@@ -41,7 +41,6 @@ export default defineConfig({
         theme_color: '#0A0A0C',
         background_color: '#0A0A0C',
         display: 'standalone',
-        orientation: 'portrait',
         start_url: '/life-app/',
         scope: '/life-app/',
         icons: [

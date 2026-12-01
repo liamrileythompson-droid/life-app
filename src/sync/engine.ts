@@ -278,7 +278,7 @@ async function pushTask(listId: string, remoteId: string, t: Task, link: Link) {
 }
 
 /** Bring a Microsoft task's changes into Life. */
-async function pullTask(listId: string, r: RTask, t: Task, link: Link) {
+async function pullTask(listId: string, r: RTask, t: Task, link: Link, remote: RTask[]) {
   const store = useStore.getState()
   const title = r.title
   const notes = notesFromRemote(r.body)
@@ -305,7 +305,18 @@ async function pullTask(listId: string, r: RTask, t: Task, link: Link) {
   // Done / not done (completing runs Life's repeat logic, which may add the next occurrence)
   const remoteDone = r.status === 'completed'
   const now = findTask(t.id)
-  if (now && remoteDone && !now.done) useStore.getState().completeTask(t.id)
+  if (now && remoteDone && !now.done) {
+    // A repeating task ticked off elsewhere: if another device already added the
+    // next one to Microsoft, just mark this done (it'll arrive as a new task).
+    const nextExists =
+      now.repeat &&
+      remote.some((x) => x.id !== r.id && x.status !== 'completed' && x.title.trim().toLowerCase() === now.title.trim().toLowerCase())
+    if (nextExists) {
+      useStore.setState((s) => ({
+        tasks: s.tasks.map((x) => (x.id === t.id ? { ...x, done: true, doneAt: Date.now(), updatedAt: Date.now() } : x)),
+      }))
+    } else useStore.getState().completeTask(t.id)
+  }
   if (now && !remoteDone && now.done) useStore.getState().reopenTask(t.id)
 
   setLink(t.id, {
@@ -389,7 +400,7 @@ async function syncList(lifeListId: string, listId: string) {
     const remoteChanged =
       remoteTime > Date.parse(link.remoteModified) || (r.checklistItems !== undefined && hashItems(r.checklistItems) !== link.subHash)
 
-    if (remoteChanged && (!localChanged || remoteTime >= t.updatedAt)) await pullTask(listId, r, t, link)
+    if (remoteChanged && (!localChanged || remoteTime >= t.updatedAt)) await pullTask(listId, r, t, link, remote)
     else if (localChanged) await pushTask(listId, r.id, t, link)
   }
 
@@ -477,6 +488,8 @@ export function runSync(): Promise<void> {
         useSync.setState({ status: 'idle', lastSync: Date.now(), error: null })
       } catch (e) {
         if (e instanceof NeedsSignIn) useSync.setState({ status: 'signin', error: null })
+        else if (e instanceof TypeError || navigator.onLine === false)
+          useSync.setState({ status: 'error', error: "You're offline. Changes will sync when you're back online." })
         else useSync.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
         again = false
       }

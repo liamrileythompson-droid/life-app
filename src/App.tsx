@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Group, PageHeader, Row } from './components/ui'
 import { IconMore, IconSettings, type Icon } from './icons'
 import { useToast } from './lib/toast'
-import { bootSync } from './sync/client'
+import { useIsDesktop } from './lib/desktop'
+import { bootSync, syncNow } from './sync/client'
 import { useSync } from './sync/state'
 import { cx } from './lib/util'
 import { BAR_SLOTS, PAGES } from './pages/registry'
@@ -47,8 +48,10 @@ function Shell() {
   // A page that was hidden (or no longer exists) falls back to the first shown page.
   const tab: TabId = tabPref === 'settings' || tabPref === 'more' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
   const mainRef = useRef<HTMLElement>(null)
+  const desktop = useIsDesktop()
 
-  const hasMore = order.length > BAR_SLOTS
+  // On a phone the bar holds 5 pages + More; the desktop sidebar has room for all of them.
+  const hasMore = !desktop && order.length > BAR_SLOTS
   const onBar = hasMore ? order.slice(0, BAR_SLOTS) : order
   const inMore = hasMore ? order.slice(BAR_SLOTS) : []
 
@@ -91,6 +94,45 @@ function Shell() {
     { id: 'settings', label: 'Settings', icon: IconSettings },
   ]
 
+  if (desktop) {
+    const pages = order.map((id) => ({ id: id as TabId, label: PAGES[id].label, icon: PAGES[id].icon }))
+    const current: TabId = tab === 'more' ? order[0] : tab
+    const NavItem = ({ id, label, icon: I }: { id: TabId; label: string; icon: Icon }) => (
+      <button
+        type="button"
+        className={cx('side-item', current === id && 'is-active')}
+        aria-current={current === id ? 'page' : undefined}
+        onClick={() => go(id)}
+      >
+        <I size={22} />
+        <span>{label}</span>
+      </button>
+    )
+    return (
+      <div className="app app-desktop">
+        <nav className="sidebar" aria-label="Pages">
+          <div className="side-brand">
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={28} height={28} />
+            <span>Life</span>
+          </div>
+          <div className="side-items">
+            {pages.map((p) => (
+              <NavItem key={p.id} {...p} />
+            ))}
+          </div>
+          <div className="side-foot">
+            <SyncBadge />
+            <NavItem id="settings" label="Settings" icon={IconSettings} />
+          </div>
+        </nav>
+        <main ref={mainRef} className="main" key={current}>
+          {current === 'settings' ? <SettingsPage /> : content}
+        </main>
+        <Toast />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
       <main ref={mainRef} className="main" key={tab}>
@@ -116,6 +158,33 @@ function Shell() {
 
       <Toast />
     </div>
+  )
+}
+
+/** Sidebar: Microsoft To Do sync state, when connected. */
+function SyncBadge() {
+  const { connected, status, lastSync } = useSync()
+  if (!connected) return null
+  const mins = lastSync ? Math.round((Date.now() - lastSync) / 60000) : null
+  const text =
+    status === 'syncing'
+      ? 'Syncing…'
+      : status === 'signin'
+        ? 'Sign-in needed'
+        : status === 'error'
+          ? navigator.onLine === false
+            ? 'Offline: will sync later'
+            : "Couldn't sync"
+          : mins === null
+            ? 'Microsoft To Do'
+            : mins < 1
+              ? 'Synced just now'
+              : `Synced ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} hr`} ago`
+  return (
+    <button type="button" className={cx('side-sync', status === 'error' || status === 'signin' ? 'is-warn' : '')} onClick={() => syncNow()}>
+      <span className="side-sync-dot" />
+      {text}
+    </button>
   )
 }
 

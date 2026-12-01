@@ -23,8 +23,8 @@ export function MsTodoSettings() {
   const [busy, setBusy] = useState(false)
 
   const footnote = connected
-    ? 'Personal, Ministry and Work stay in step with the same lists in Microsoft To Do. Changes you make in its widget show up here when you open Life. Repeat settings stay in Life.'
-    : 'Keep Personal, Ministry and Work in step with Microsoft To Do, so you can add and tick tasks from its home-screen widget. Only affects this phone.'
+    ? 'Personal, Ministry, Work and Long term stay in step with the same lists in Microsoft To Do, on every phone or computer you connect. Changes made elsewhere show up here when you open Life. Repeat settings stay in Life.'
+    : 'Keep your to-do lists in step with Microsoft To Do: use its home-screen widget, and see the same tasks on your computer. Only affects this device.'
 
   return (
     <>
@@ -71,7 +71,7 @@ export function MsTodoSettings() {
         open={asking === 'connect'}
         onClose={() => setAsking(null)}
         title="Connect Microsoft To Do?"
-        message="You'll sign in with your Microsoft account. Personal, Ministry and Work will then be kept in step with lists of the same name in Microsoft To Do, and anything already in those lists there will be added here."
+        message="You'll sign in with your Microsoft account. Personal, Ministry, Work and Long term will then be kept in step with lists of the same name in Microsoft To Do, and anything already in those lists there will be added here."
         confirmLabel="Sign in"
         onConfirm={() => {
           connect().catch(() => toast("Couldn't open Microsoft sign-in"))

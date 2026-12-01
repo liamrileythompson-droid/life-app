@@ -18,6 +18,11 @@ window.addEventListener('popstate', () => {
   closers.pop()?.()
 })
 
+// Desktop: Escape closes the top-most sheet or panel, like the back gesture.
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && closers.length && !e.defaultPrevented) history.back()
+})
+
 function removeEntries() {
   pendingBack++
   if (pendingBack > 1) return

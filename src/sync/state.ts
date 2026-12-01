@@ -8,7 +8,7 @@ import { del, get, set } from 'idb-keyval'
  */
 
 /** Life list ids that sync with Microsoft To Do. */
-export const SYNCED_LISTS = ['personal', 'ministry', 'work']
+export const SYNCED_LISTS = ['personal', 'ministry', 'work', 'longterm']
 
 export interface Link {
   remoteId: string
