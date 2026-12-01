@@ -32,7 +32,7 @@ export function MsTodoSettings() {
         title="Sync with Microsoft"
         footnote={
           connected
-            ? `Syncs automatically when you open Life, after you make changes, and every few minutes while it's open.${status === 'error' && error && !needsSignIn ? `\n\nLast problem: ${error}` : ''}`
+            ? `To-do lists sync through Microsoft To Do; everything else (prayer, habits, stories, reading, gym, church) through OneDrive. Syncs automatically when you open Life, after you make changes, and every few minutes while it's open.${status === 'error' && error && !needsSignIn ? `\n\nLast problem: ${error}` : ''}`
             : 'Keeps everything in Life the same on your phone and computer, and lets you use the Microsoft To Do widget. Free with your Microsoft account. Only affects this device.'
         }
       >
@@ -41,8 +41,8 @@ export function MsTodoSettings() {
         ) : (
           <>
             <Row icon={IconCloud} label="Account" detail={account ?? ''} />
-            <Row icon={IconTasks} label="To-do → Microsoft To Do" detail={state(lastSync, true)} />
-            <Row icon={IconCloud} label="Everything else → OneDrive" detail={state(lastDocSync, docSynced)} />
+            <Row icon={IconTasks} label="To-do lists" detail={state(lastSync, true)} />
+            <Row icon={IconCloud} label="Everything else" detail={state(lastDocSync, docSynced)} />
             {!needsSignIn && (
               <Row
                 label="Sync now"

@@ -7,7 +7,8 @@ import { IconExport, IconGym, IconHabits, IconImport, IconPrayer, IconTasks } fr
 import { dateKey } from '../lib/date'
 import { checkForUpdate } from '../lib/pwa'
 import { toast } from '../lib/toast'
-import { pickData, useStore, type Data, type PageId } from '../store'
+import { barPagesOf, pickData, useStore, type Data, type PageId } from '../store'
+import { useIsDesktop } from '../lib/desktop'
 import { cx } from '../lib/util'
 import { WorkoutsEditor } from './gym/WorkoutsEditor'
 import { MsTodoSettings } from './MsTodoSettings'
@@ -16,7 +17,7 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.11.0'
+const APP_VERSION = '0.12.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
@@ -59,7 +60,21 @@ export function SettingsPage() {
   const [categoriesOpen, setCategoriesOpen] = useState(false)
 
   const shown = order.filter((p) => !hiddenPages.includes(p))
-  const inMore = shown.length > BAR_SLOTS ? shown.slice(BAR_SLOTS) : []
+  const barChoice = useStore((s) => s.barPages)
+  const setBarPages = useStore((s) => s.setBarPages)
+  const desktop = useIsDesktop()
+  const onBar = barPagesOf({ tabOrder: order, hiddenPages, barPages: barChoice })
+  const toggleBar = (id: PageId) => {
+    if (onBar.includes(id)) {
+      setBarPages(onBar.filter((p) => p !== id))
+      return
+    }
+    if (onBar.length >= BAR_SLOTS) {
+      toast(`The bar holds ${BAR_SLOTS} pages. Take one off first.`)
+      return
+    }
+    setBarPages([...onBar, id])
+  }
   const [pending, setPending] = useState<LifeFile | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -110,7 +125,7 @@ export function SettingsPage() {
 
       <Group
         title="Pages"
-        footnote={`Switch off the pages you don't use. Drag to reorder. On a phone, the first ${BAR_SLOTS} shown pages sit on the bar and the rest are under More, along with Settings. Hidden pages keep their data.`}
+        footnote={desktop ? `Switch off the pages you don't use, and drag to reorder them. Hidden pages keep their data.` : `Tap On bar / In More to choose which pages sit on the bar (up to ${BAR_SLOTS}); the rest are under More, along with Settings. Drag to reorder. Switch off pages you don't use; they keep their data.`}
       >
         <SortableList<PageId>
           ids={order}
@@ -125,8 +140,17 @@ export function SettingsPage() {
                     <P.icon size={22} />
                   </span>
                   {P.label}
-                  {inMore.includes(id) && <span className="row-tag">In More</span>}
                 </span>
+                {!desktop && !off && (
+                  <button
+                    type="button"
+                    className={cx('bar-chip', onBar.includes(id) && 'is-on')}
+                    aria-pressed={onBar.includes(id)}
+                    onClick={() => toggleBar(id)}
+                  >
+                    {onBar.includes(id) ? 'On bar' : 'In More'}
+                  </button>
+                )}
                 <span className="sortable-switch">
                   <Switch
                     checked={!off}

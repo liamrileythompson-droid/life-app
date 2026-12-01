@@ -137,6 +137,8 @@ export interface Data {
   schema: 1
   tabOrder: PageId[]
   hiddenPages: PageId[]
+  /** Phone tab bar: which pages sit on it (up to 5). null = the first 5 in order. Per device. */
+  barPages: PageId[] | null
   lists: TodoList[]
   /** Show the Today tab (overdue, today and the week ahead) on To-do. */
   showToday: boolean

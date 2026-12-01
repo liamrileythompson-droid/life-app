@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
-import { AutoTextarea, Fab, SearchField, Segmented } from '../components/controls'
+import { AutoTextarea, Chip, ChipRow, SearchField, Segmented } from '../components/controls'
+import { SortableList } from '../components/SortableList'
 import { Confirm, Sheet } from '../components/overlays'
 import { Button, Empty, PageHeader, TextField } from '../components/ui'
+import { IconPlus } from '../icons'
 import { IconPeople } from '../icons'
 import { toast } from '../lib/toast'
 import { cx } from '../lib/util'
@@ -19,7 +21,11 @@ const initials = (p: Person) =>
 const sortKey = (p: Person) => `${(p.lastName || p.firstName).toLowerCase()} ${(p.nickname || p.firstName).toLowerCase()}`
 
 export function PeoplePage() {
-  const people = useStore((s) => s.people)
+  const stored = useStore((s) => s.people)
+  // Your own order once you've dragged anyone; until then, by surname.
+  const manual = useStore((s) => !!s.stamps['order:people'])
+  const setOrder = useStore((s) => s.setPeopleOrder)
+  const people = useMemo(() => (manual ? stored : [...stored].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))), [stored, manual])
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Person | 'new' | null>(null)
@@ -39,17 +45,28 @@ export function PeoplePage() {
           !q ||
           [p.firstName, p.lastName, p.nickname, p.notes].some((f) => f.toLowerCase().includes(q)),
       )
-      .sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
   }, [people, filter, query])
 
+  /** Dragging within a filtered or searched list moves people among the places they already hold. */
+  const reorder = (visibleIds: string[]) => {
+    const full = people.map((p) => p.id)
+    const slots = full.map((id, i) => (visibleIds.includes(id) ? i : -1)).filter((i) => i >= 0)
+    const next = [...full]
+    slots.forEach((slot, k) => {
+      next[slot] = visibleIds[k]
+    })
+    setOrder(next)
+  }
+
   return (
-    <div className="page page-fab">
+    <div className="page">
       <PageHeader
         title="Church"
-        subtitle={
-          people.length
-            ? `${counts.Member} members · ${counts.Regular} regulars · ${counts.New} new`
-            : undefined
+        subtitle={people.length ? `${counts.All} people` : undefined}
+        actions={
+          <Button variant="primary" icon={IconPlus} onClick={() => setEditing('new')} className="head-add">
+            Add
+          </Button>
         }
       />
 
@@ -57,22 +74,18 @@ export function PeoplePage() {
         <Empty
           icon={IconPeople}
           title="No one here yet"
-          text="Tap + to add someone, or load your church list with Settings → Import file."
+          text="Tap Add to add someone, or load your church list with Settings → Import file."
         />
       ) : (
         <>
           <SearchField value={query} onChange={setQuery} placeholder="Search names and notes" />
-          <Segmented<Filter>
-            label="Filter by status"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'All', label: `All ${counts.All}` },
-              { value: 'Member', label: 'Members' },
-              { value: 'Regular', label: 'Regulars' },
-              { value: 'New', label: 'New' },
-            ]}
-          />
+          <div className="people-chips"><ChipRow scroll>
+            {(['All', 'Member', 'Regular', 'New'] as Filter[]).map((f) => (
+              <Chip key={f} selected={filter === f} onClick={() => setFilter(f)} count={counts[f]}>
+                {f === 'All' ? 'All' : f === 'New' ? 'New' : `${f}s`}
+              </Chip>
+            ))}
+          </ChipRow></div>
 
           {shown.length === 0 ? (
             <p className="list-note">No one matches “{query}”.</p>
@@ -82,26 +95,30 @@ export function PeoplePage() {
                 <span>Name</span>
                 <span>Status</span>
               </div>
-              {shown.map((p) => {
-                const fullFirst = p.nickname && p.nickname !== p.firstName ? p.firstName : ''
-                const sub = [fullFirst, p.notes].filter(Boolean).join(' · ')
-                return (
-                  <button key={p.id} type="button" className="person" onClick={() => setEditing(p)}>
-                    <span className={cx('avatar', p.status === 'New' && 'avatar-new')}>{initials(p)}</span>
-                    <span className="person-text">
-                      <span className="person-name">{displayName(p)}</span>
-                      {sub && <span className="person-sub">{sub}</span>}
-                    </span>
-                    <span className={cx('pill', `pill-${p.status.toLowerCase()}`)}>{p.status}</span>
-                  </button>
-                )
-              })}
+              <SortableList
+                ids={shown.map((p) => p.id)}
+                onReorder={reorder}
+                renderItem={(id) => {
+                  const p = shown.find((x) => x.id === id)!
+                  const fullFirst = p.nickname && p.nickname !== p.firstName ? p.firstName : ''
+                  const sub = [fullFirst, p.notes].filter(Boolean).join(' · ')
+                  return (
+                    <button type="button" className="person" onClick={() => setEditing(p)}>
+                      <span className={cx('avatar', p.status === 'New' && 'avatar-new')}>{initials(p)}</span>
+                      <span className="person-text">
+                        <span className="person-name">{displayName(p)}</span>
+                        {sub && <span className="person-sub">{sub}</span>}
+                      </span>
+                      <span className={cx('pill', `pill-${p.status.toLowerCase()}`)}>{p.status}</span>
+                    </button>
+                  )
+                }}
+              />
             </div>
           )}
         </>
       )}
 
-      <Fab label="Add person" onClick={() => setEditing('new')} />
       <PersonSheet person={editing} onClose={() => setEditing(null)} />
     </div>
   )

@@ -36,6 +36,7 @@ export function defaultData(): Data {
     schema: 1,
     tabOrder: [...ALL_PAGES],
     hiddenPages: [],
+    barPages: null,
     lists: DEFAULT_LISTS.map((l) => ({ ...l })),
     showToday: true,
     prayerCategories: [{ ...GENERAL }],
@@ -77,6 +78,7 @@ export const MAX_SETS = 8
 interface Actions {
   setTabOrder: (order: PageId[]) => void
   setPageHidden: (page: PageId, hidden: boolean) => void
+  setBarPages: (pages: PageId[] | null) => void
 
   addList: (name: string) => string
   renameList: (id: ListId, name: string) => void
@@ -154,6 +156,8 @@ interface Actions {
   addPerson: (p: PersonInput) => void
   updatePerson: (id: string, p: PersonInput) => void
   deletePerson: (id: string) => void
+  /** Saves the people list in this order (ids not given keep their place). */
+  setPeopleOrder: (ids: string[]) => void
 
   replaceAll: (data: Data) => void
   /** Adds records from an import file, skipping any whose id is already here. Returns counts added. */
@@ -181,6 +185,7 @@ export const useStore = create<Store>()(
       ...defaultData(),
 
       setTabOrder: (order) => setState({ tabOrder: order }),
+      setBarPages: (pages) => setState({ barPages: pages }),
       setPageHidden: (page, hidden) =>
         setState((s) => ({
           hiddenPages: hidden ? [...new Set([...s.hiddenPages, page])] : s.hiddenPages.filter((p) => p !== page),
@@ -557,6 +562,13 @@ export const useStore = create<Store>()(
 
       deletePerson: (id) => setState((s) => ({ people: s.people.filter((p) => p.id !== id) })),
 
+      setPeopleOrder: (ids) =>
+        setState((s) => {
+          const byId = new Map(s.people.map((p) => [p.id, p]))
+          const ordered = ids.map((id) => byId.get(id)).filter((p): p is Person => !!p)
+          return { people: [...ordered, ...s.people.filter((p) => !ids.includes(p.id))] }
+        }),
+
       /* ---------- Whole data ---------- */
 
       replaceAll: (data) => setState(normalize(data)),
@@ -612,6 +624,7 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   })
   d.tabOrder = order
   d.hiddenPages = (Array.isArray(d.hiddenPages) ? d.hiddenPages : []).filter((p) => ALL_PAGES.includes(p))
+  d.barPages = Array.isArray(d.barPages) ? d.barPages.filter((p) => ALL_PAGES.includes(p)).slice(0, 5) : null
 
   // To-do lists: the old "Long term" switch becomes that list's hidden flag.
   if (!Array.isArray(raw.lists) || raw.lists.length === 0) {
@@ -753,4 +766,11 @@ export function applySynced(patch: Partial<Data>) {
   } finally {
     stamping = false
   }
+}
+
+/** The phone's tab bar: chosen pages (in page order) or the first 5 shown pages. */
+export function barPagesOf(s: Pick<Data, 'tabOrder' | 'hiddenPages' | 'barPages'>): PageId[] {
+  const shown = s.tabOrder.filter((p) => !s.hiddenPages.includes(p))
+  if (!s.barPages) return shown.slice(0, 5)
+  return shown.filter((p) => s.barPages!.includes(p)).slice(0, 5)
 }

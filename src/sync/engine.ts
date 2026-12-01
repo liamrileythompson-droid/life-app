@@ -620,8 +620,12 @@ export function mergeDocs(a: DocData, b: DocData): DocData {
   for (const day of new Set([...Object.keys(a.habitLog ?? {}), ...Object.keys(b.habitLog ?? {})])) {
     const ta = a.stamps?.[`day:${day}`] ?? 0
     const tb = b.stamps?.[`day:${day}`] ?? 0
-    const ticks = ta >= tb ? a.habitLog?.[day] : b.habitLog?.[day]
-    if (ticks?.length) habitLog[day] = ticks
+    const da = a.habitLog?.[day] ?? []
+    const db = b.habitLog?.[day] ?? []
+    // The side that changed that day more recently wins (so an untick carries across).
+    // When neither is newer (e.g. ticks made before syncing existed), keep both sets.
+    const ticks = ta > tb ? da : tb > ta ? db : [...new Set([...da, ...db])]
+    if (ticks.length) habitLog[day] = ticks
   }
   out.habitLog = habitLog
   return out

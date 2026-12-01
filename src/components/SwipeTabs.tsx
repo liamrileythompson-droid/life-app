@@ -59,6 +59,10 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
     const width = a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f - inset * 2
     bar.style.transform = `translateX(${left}px)`
     bar.style.width = `${Math.max(width, 12)}px`
+    // Slide the tab row with the pages so the heading you're heading to is always in view.
+    const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2
+    const target = centre(a) + (centre(b) - centre(a)) * f - row.clientWidth / 2
+    row.scrollLeft = Math.max(0, Math.min(target, row.scrollWidth - row.clientWidth))
   }, [])
 
   // Jump (no animation) to the active page on first show, when tabs change, and on resize.
@@ -76,13 +80,6 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
     return () => window.removeEventListener('resize', jump)
   }, [ids, placeBar])
 
-  // Keep the selected tab visible in the tab row.
-  useEffect(() => {
-    const row = rowRef.current
-    const btn = row?.querySelectorAll<HTMLElement>('.stab')[index]
-    if (!row || !btn) return
-    row.scrollTo({ left: Math.max(0, btn.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2), behavior: 'smooth' })
-  }, [index])
 
   const onScroll = () => {
     const pager = pagerRef.current

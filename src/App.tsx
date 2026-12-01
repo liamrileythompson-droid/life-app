@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Group, PageHeader, Row } from './components/ui'
 import { IconMore, IconSettings, IconSidebar, type Icon } from './icons'
 import { useToast } from './lib/toast'
 import { useIsDesktop } from './lib/desktop'
 import { bootSync, syncNow } from './sync/client'
 import { useSync } from './sync/state'
 import { cx } from './lib/util'
-import { BAR_SLOTS, PAGES } from './pages/registry'
+import { PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
-import { startChangeStamps, useStore, type PageId } from './store'
+import { barPagesOf, startChangeStamps, useStore, type PageId } from './store'
+import { Sheet } from './components/overlays'
 
 type TabId = PageId | 'more' | 'settings'
 
@@ -49,7 +49,9 @@ function Shell() {
   const order = allOrder.filter((p) => !hidden.includes(p))
   const [tabPref, setTab] = useState<TabId>(() => readLastTab() ?? order[0])
   // A page that was hidden (or no longer exists) falls back to the first shown page.
-  const tab: TabId = tabPref === 'settings' || tabPref === 'more' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
+  const tab: TabId = tabPref === 'settings' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
+  const barChoice = useStore((s) => s.barPages)
+  const [moreOpen, setMoreOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const desktop = useIsDesktop()
   const [sideOpen, setSideOpen] = useState(() => {
@@ -62,14 +64,18 @@ function Shell() {
     return window.innerWidth >= 1280 // half a monitor starts with it tucked away
   })
 
-  // On a phone the bar holds 5 pages + More; the desktop sidebar has room for all of them.
-  // Phone: up to 5 pages on the bar, then More (bottom right), which holds the
-  // other pages and Settings. Desktop: everything is in the sidebar.
+  // Phone: your chosen pages (up to 5) on the bar, then More (bottom right), a panel
+  // with the other pages and Settings. Desktop: everything is in the sidebar.
   const hasMore = !desktop
-  const onBar = desktop ? order : order.slice(0, BAR_SLOTS)
-  const inMore = desktop ? [] : order.slice(BAR_SLOTS)
+  const onBar = desktop ? order : barPagesOf({ tabOrder: allOrder, hiddenPages: hidden, barPages: barChoice })
+  const inMore = desktop ? [] : order.filter((p) => !onBar.includes(p))
 
   const go = (t: TabId) => {
+    if (t === 'more') {
+      setMoreOpen(true)
+      return
+    }
+    setMoreOpen(false)
     if (t === tab) {
       mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
       return
@@ -84,22 +90,6 @@ function Shell() {
 
   let content
   if (tab === 'settings') content = <SettingsPage />
-  else if (tab === 'more' && !desktop)
-    content = (
-      <div className="page">
-        <PageHeader title="More" />
-        {inMore.length > 0 && (
-          <Group title="Pages">
-            {inMore.map((id) => (
-              <Row key={id} icon={PAGES[id].icon} label={PAGES[id].label} chevron onClick={() => go(id)} />
-            ))}
-          </Group>
-        )}
-        <Group footnote="Choose which pages sit on the bar, and their order, in Settings → Pages.">
-          <Row icon={IconSettings} label="Settings" chevron onClick={() => go('settings')} />
-        </Group>
-      </div>
-    )
   else {
     const P = PAGES[tab as PageId] ?? PAGES[order[0]]
     content = P ? <P.Component /> : <SettingsPage />
@@ -193,6 +183,19 @@ function Shell() {
           </button>
         ))}
       </nav>
+
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+        <div className="more-grid">
+          {[...inMore.map((id) => ({ id: id as TabId, label: PAGES[id].label, icon: PAGES[id].icon })), { id: 'settings' as TabId, label: 'Settings', icon: IconSettings }].map(
+            ({ id, label, icon: I }) => (
+              <button key={id} type="button" className={cx('more-tile', tab === id && 'is-active')} onClick={() => go(id)}>
+                <I size={30} />
+                <span>{label}</span>
+              </button>
+            ),
+          )}
+        </div>
+      </Sheet>
 
       <Toast />
     </div>
