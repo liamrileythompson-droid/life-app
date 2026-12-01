@@ -4305,3 +4305,58 @@ html {
   font-size: 24px;
   margin-bottom: 2px;
 }
+
+/* Gym: skipped exercises, one-offs, exercise picker */
+.exercise.is-skipped {
+  background: var(--bg);
+  border-style: dashed;
+}
+
+.exercise.is-skipped .card-title,
+.exercise.is-skipped .exercise-tag {
+  color: var(--text-3);
+}
+
+.exercise.is-skipped .exercise-head {
+  margin-bottom: 8px;
+}
+
+.exercise-skip-note {
+  align-self: center;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.exercise-tag {
+  margin-left: 8px;
+  height: 20px;
+  padding: 0 7px;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+
+.set-action-mid {
+  color: var(--text-2);
+}
+
+.pick-list {
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.pick-row {
+  width: 100%;
+  text-align: left;
+}
+
+.pick-row.is-new .row-label,
+.pick-row.is-new .row-icon {
+  color: var(--accent);
+}
+
+.pick-empty {
+  padding: 14px 16px;
+}

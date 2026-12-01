@@ -112,7 +112,11 @@ export interface GymSession {
   id: string
   workoutId: string
   date: string // YYYY-MM-DD
-  sets: Record<string, SetEntry[]> // exerciseId -> 4 sets
+  sets: Record<string, SetEntry[]> // exerciseId (or one-off id) -> sets
+  /** Workout exercises skipped in this session. */
+  skipped?: string[]
+  /** One-off exercises added to this session only; linked across sessions by name. */
+  extras?: Exercise[]
   createdAt: number
   updatedAt: number
 }

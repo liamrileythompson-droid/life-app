@@ -145,6 +145,9 @@ interface Actions {
   removeSet: (sessionId: string, exerciseId: string, index: number) => void
   setGymDefaultSets: (n: number) => void
   deleteSession: (id: string) => void
+  toggleSkip: (sessionId: string, exerciseId: string) => void
+  addExtra: (sessionId: string, name: string) => string
+  removeExtra: (sessionId: string, extraId: string) => void
   addWorkout: (name: string) => string
   renameWorkout: (id: string, name: string) => void
   deleteWorkout: (id: string) => void
@@ -506,6 +509,38 @@ export const useStore = create<Store>()(
 
       deleteSession: (id) => setState((s) => ({ gymSessions: s.gymSessions.filter((g) => g.id !== id) })),
 
+      toggleSkip: (sessionId, exerciseId) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) => {
+            if (g.id !== sessionId) return g
+            const skipped = g.skipped ?? []
+            return {
+              ...g,
+              skipped: skipped.includes(exerciseId) ? skipped.filter((x) => x !== exerciseId) : [...skipped, exerciseId],
+              updatedAt: now(),
+            }
+          }),
+        })),
+
+      addExtra: (sessionId, name) => {
+        const id = uid()
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) =>
+            g.id === sessionId ? { ...g, extras: [...(g.extras ?? []), { id, name: name.trim() }], updatedAt: now() } : g,
+          ),
+        }))
+        return id
+      },
+
+      removeExtra: (sessionId, extraId) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) => {
+            if (g.id !== sessionId) return g
+            const { [extraId]: _gone, ...sets } = g.sets
+            return { ...g, sets, extras: (g.extras ?? []).filter((x) => x.id !== extraId), updatedAt: now() }
+          }),
+        })),
+
       addWorkout: (name) => {
         const w = workout(name.trim(), [])
         setState((s) => ({ workouts: [...s.workouts, w] }))
@@ -661,7 +696,7 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
       while (end > 0 && isEmpty(list[end - 1])) end--
       sets[ex] = list.slice(0, end)
     }
-    return { ...g, sets }
+    return { ...g, sets, skipped: Array.isArray(g.skipped) ? g.skipped : [], extras: Array.isArray(g.extras) ? g.extras : [] }
   })
   d.schema = 1
   return d

@@ -670,6 +670,7 @@ function adoptTwins(local: DocData, remote: DocData): DocData {
             ...g,
             workoutId: workoutIds.get(g.workoutId)!,
             sets: Object.fromEntries(Object.entries(g.sets).map(([ex, sets]) => [exerciseIds.get(ex) ?? ex, sets])),
+            skipped: (g.skipped ?? []).map((ex) => exerciseIds.get(ex) ?? ex),
             updatedAt: Date.now(),
           }
         : g,

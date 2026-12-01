@@ -5,6 +5,10 @@ import { Screen } from '../../components/overlays'
 import { fmtDayShort, parseKey } from '../../lib/date'
 import { useStore, type GymSession, type SetEntry, type Workout } from '../../store'
 import { fmtSet } from './Session'
+import { exKey, setsByName } from './exercises'
+
+const ONE_OFF = '__oneoff'
+const byDate = (a: GymSession, b: GymSession) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt)
 
 type Metric = 'top' | 'e1rm' | 'volume'
 const METRIC_LABEL: Record<Metric, string> = { top: 'Top weight', e1rm: 'Est. 1RM', volume: 'Volume' }
@@ -24,10 +28,12 @@ interface Row {
   reps: number
 }
 
-function exerciseRows(sessions: GymSession[], exId: string): Row[] {
+/** Every session that logged this exercise, in any workout or as a one-off (matched by name). */
+function exerciseRows(sessions: GymSession[], workouts: Workout[], name: string): Row[] {
+  const key = exKey(name)
   return sessions
     .map((s) => {
-      const sets = logged(s.sets[exId])
+      const sets = setsByName(s, workouts, key)
       if (!sets.length) return null
       return {
         date: s.date,
@@ -46,7 +52,17 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
   const allSessions = useStore((s) => s.gymSessions)
   const [pick, setPick] = useState<string | null>(null)
   const [metric, setMetric] = useState<Metric>('top')
-  const workout: Workout | undefined = workouts.find((w) => w.id === pick) ?? workouts[0]
+  const workout: Workout | undefined = pick === ONE_OFF ? undefined : workouts.find((w) => w.id === pick) ?? workouts[0]
+  const everything = useMemo(() => [...allSessions].sort(byDate), [allSessions])
+
+  /** One-off exercises that aren't part of any workout, linked by name. */
+  const oneOffs = useMemo(() => {
+    const regular = new Set(workouts.flatMap((w) => w.exercises.map((e) => exKey(e.name))))
+    const names = new Map<string, string>()
+    for (const s of everything) for (const x of s.extras ?? []) if (!regular.has(exKey(x.name)) && logged(s.sets[x.id]).length) names.set(exKey(x.name), x.name)
+    return [...names.values()].sort((a, b) => a.localeCompare(b))
+  }, [everything, workouts])
+  const showOneOffs = pick === ONE_OFF && oneOffs.length > 0
 
   const sessions = useMemo(
     () =>
@@ -75,11 +91,29 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
   return (
     <Screen open={open} onClose={onClose} title="Statistics" wide>
       <div className="stack stats">
-        {workouts.length > 1 && (
-          <Segmented<string> label="Workout" value={workout?.id ?? ''} onChange={setPick} options={workouts.map((w) => ({ value: w.id, label: w.name }))} />
+        {(workouts.length > 1 || oneOffs.length > 0) && (
+          <Segmented<string>
+            label="Workout"
+            value={showOneOffs ? ONE_OFF : workout?.id ?? ''}
+            onChange={setPick}
+            options={[...workouts.map((w) => ({ value: w.id, label: w.name })), ...(oneOffs.length ? [{ value: ONE_OFF, label: 'One-offs' }] : [])]}
+          />
         )}
 
-        {!workout || sessions.length === 0 ? (
+        {showOneOffs ? (
+          <>
+            <p className="stats-note">Exercises added to a session as a one-off, from any workout, joined up by name.</p>
+            <Segmented<Metric>
+              label="Chart"
+              value={metric}
+              onChange={setMetric}
+              options={(['top', 'e1rm', 'volume'] as Metric[]).map((m) => ({ value: m, label: METRIC_LABEL[m] }))}
+            />
+            {oneOffs.map((name) => (
+              <ExerciseCard key={name} name={name} rows={exerciseRows(everything, workouts, name)} metric={metric} />
+            ))}
+          </>
+        ) : !workout || sessions.length === 0 ? (
           <p className="list-note">No {workout?.name ?? ''} sessions logged yet. Finish a workout and its numbers will show here.</p>
         ) : (
           <>
@@ -109,7 +143,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
             </p>
 
             {workout.exercises.map((ex) => (
-              <ExerciseCard key={ex.id} name={ex.name} rows={exerciseRows(sessions, ex.id)} metric={metric} />
+              <ExerciseCard key={ex.id} name={ex.name} rows={exerciseRows(everything, workouts, ex.name)} metric={metric} />
             ))}
           </>
         )}
