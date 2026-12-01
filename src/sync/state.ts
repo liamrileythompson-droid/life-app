@@ -33,6 +33,8 @@ interface SyncState {
   /** Life task id -> link. */
   links: Record<string, Link>
   lastSync: number | null
+  /** This device has merged with the OneDrive file at least once. */
+  docSynced: boolean
   status: SyncStatus
   error: string | null
 }
@@ -49,6 +51,7 @@ export const emptySync = (): SyncState => ({
   lists: {},
   links: {},
   lastSync: null,
+  docSynced: false,
   status: 'off',
   error: null,
 })

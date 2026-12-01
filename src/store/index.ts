@@ -3,11 +3,13 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Data, Exercise, Habit, ListId, PageId, Person, Prayer, PrayerCategory, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { Book, Data, Exercise, Habit, ListId, PageId, Person, Prayer, PrayerCategory, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'gym', 'people']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people']
+/** Pages added in later versions: appended to an existing bar rather than inserted. */
+const LATER_PAGES: PageId[] = ['reading']
 
 export const DEFAULT_LISTS: TodoList[] = [
   { id: 'personal', name: 'Personal', hidden: false },
@@ -57,12 +59,16 @@ export function defaultData(): Data {
     gymSessions: [],
     gymDefaultSets: DEFAULT_SETS,
     people: [],
+    books: [],
+    deleted: {},
+    stamps: {},
   }
 }
 
 type TaskPatch = Partial<Pick<Task, 'title' | 'notes' | 'due' | 'repeat' | 'list'>>
 type PersonInput = Pick<Person, 'status' | 'nickname' | 'firstName' | 'lastName' | 'notes'>
 export type StoryInput = Pick<Story, 'title' | 'who' | 'what' | 'where' | 'when'>
+export type BookInput = Omit<Book, 'id' | 'createdAt' | 'updatedAt'>
 
 /** Sets each exercise starts with, unless changed in Settings → Gym workouts. */
 export const DEFAULT_SETS = 3
@@ -90,6 +96,12 @@ interface Actions {
   renameHabit: (id: string, name: string) => void
   deleteHabit: (id: string) => void
   reorderHabits: (ids: string[]) => void
+  setHabitArchived: (id: string, archived: boolean) => void
+
+  addBook: (b: BookInput) => string
+  updateBook: (id: string, b: Partial<BookInput>) => void
+  deleteBook: (id: string) => void
+  restoreBook: (b: Book) => void
   toggleHabit: (date: string, id: string) => void
 
   addTask: (input: { list: ListId; title: string; due?: string | null }) => string
@@ -225,6 +237,20 @@ export const useStore = create<Store>()(
         setState((s) => ({
           habits: ids.map((id) => s.habits.find((h) => h.id === id)).filter((h): h is Habit => !!h),
         })),
+
+      setHabitArchived: (id, archived) =>
+        setState((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, archived, updatedAt: now() } : h)) })),
+
+      /* ---------- Reading ---------- */
+
+      addBook: (b) => {
+        const id = uid()
+        setState((s) => ({ books: [{ ...b, id, createdAt: now(), updatedAt: now() }, ...s.books] }))
+        return id
+      },
+      updateBook: (id, b) => setState((s) => ({ books: s.books.map((x) => (x.id === id ? { ...x, ...b, updatedAt: now() } : x)) })),
+      deleteBook: (id) => setState((s) => ({ books: s.books.filter((x) => x.id !== id) })),
+      restoreBook: (b) => setState((s) => ({ books: [b, ...s.books.filter((x) => x.id !== b.id)] })),
 
       toggleHabit: (date, id) =>
         setState((s) => {
@@ -557,8 +583,14 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
 
   // Pages: keep the saved order, slot in pages added since, in their natural place.
   const order = (Array.isArray(d.tabOrder) ? d.tabOrder : []).filter((p) => ALL_PAGES.includes(p))
+  // Pages added after someone started using the app go at the end, so their bar doesn't shuffle.
+  const hadOrder = order.length > 0
   ALL_PAGES.forEach((p, i) => {
     if (order.includes(p)) return
+    if (hadOrder && LATER_PAGES.includes(p)) {
+      order.push(p)
+      return
+    }
     const before = ALL_PAGES.slice(0, i).reverse().find((x) => order.includes(x))
     order.splice(before ? order.indexOf(before) + 1 : 0, 0, p)
   })
@@ -584,6 +616,9 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
 
   d.showToday = d.showToday !== false
+  if (!Array.isArray(d.books)) d.books = []
+  if (!d.deleted || typeof d.deleted !== 'object') d.deleted = {}
+  if (!d.stamps || typeof d.stamps !== 'object') d.stamps = {}
 
   // Gym: a sensible default set count, and no empty padding rows left over from
   // the old fixed-4-sets layout (so a logged 3-set exercise shows 3 rows).
@@ -630,3 +665,76 @@ function trimPerson(p: PersonInput): PersonInput {
 
 /** Used by Today view: is a due date within the next week? */
 export const withinDays = (due: string, days: number) => due <= dateKey(addDays(new Date(), days))
+
+/* ===================== Change stamps (for syncing between devices) ===================== */
+
+/** Collections synced between devices by record id (tasks sync through Microsoft To Do instead). */
+export const SYNCED_COLLECTIONS = ['habits', 'prayers', 'stories', 'people', 'gymSessions', 'workouts', 'prayerCategories', 'lists', 'books'] as const
+type Rec = { id: string; updatedAt?: number }
+
+let stamping = false
+
+/**
+ * Watches every change and keeps sync bookkeeping right without each action
+ * having to: bumps updatedAt on edited records, records deletions, and notes
+ * when a day's habit ticks or a collection's order changed.
+ */
+let stampsStarted = false
+export function startChangeStamps() {
+  if (stampsStarted) return
+  stampsStarted = true
+  useStore.subscribe((s, prev) => {
+    if (stamping) return
+    const t = Date.now()
+    const patch: Partial<Data> = {}
+    let deleted = s.deleted
+    let stamps = s.stamps
+    for (const key of SYNCED_COLLECTIONS) {
+      const cur = s[key] as unknown as Rec[]
+      const old = prev[key] as unknown as Rec[]
+      if (cur === old) continue
+      const oldById = new Map(old.map((r) => [r.id, r]))
+      let touched = false
+      const next = cur.map((r) => {
+        const o = oldById.get(r.id)
+        oldById.delete(r.id)
+        if (o === r) return r
+        if (o ? (r.updatedAt ?? 0) > (o.updatedAt ?? 0) : r.updatedAt) return r
+        touched = true
+        return { ...r, updatedAt: Math.max(t, (o?.updatedAt ?? 0) + 1) }
+      })
+      if (touched) (patch as Record<string, unknown>)[key] = next
+      if (oldById.size) {
+        deleted = { ...deleted }
+        for (const id of oldById.keys()) deleted[id] = t
+      }
+      const order = (xs: Rec[]) => xs.map((r) => r.id).join('|')
+      const kept = new Set(cur.map((r) => r.id))
+      if (order(old.filter((r) => kept.has(r.id))) !== order(cur.filter((r) => old.some((o) => o.id === r.id)))) {
+        stamps = { ...stamps, [`order:${key}`]: t }
+      }
+    }
+    if (s.habitLog !== prev.habitLog) {
+      for (const d of new Set([...Object.keys(s.habitLog), ...Object.keys(prev.habitLog)])) {
+        if (s.habitLog[d] !== prev.habitLog[d]) stamps = { ...stamps, [`day:${d}`]: t }
+      }
+    }
+    if (deleted !== s.deleted) patch.deleted = deleted
+    if (stamps !== s.stamps) patch.stamps = stamps
+    if (Object.keys(patch).length) {
+      stamping = true
+      useStore.setState(patch)
+      stamping = false
+    }
+  })
+}
+
+/** Apply changes that came from another device without re-stamping them as local edits. */
+export function applySynced(patch: Partial<Data>) {
+  stamping = true
+  try {
+    useStore.setState(patch)
+  } finally {
+    stamping = false
+  }
+}

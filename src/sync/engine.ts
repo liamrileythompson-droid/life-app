@@ -1,7 +1,7 @@
 import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from '@azure/msal-browser'
 import { dateKey } from '../lib/date'
 import { uid } from '../lib/util'
-import { useStore, type Subtask, type Task } from '../store'
+import { SYNCED_COLLECTIONS, applySynced, useStore, type Data, type Subtask, type Task } from '../store'
 import { SYNCED_LISTS, emptySync, hasAuthResponse, useSync, type Link } from './state'
 
 /*
@@ -14,7 +14,8 @@ import { SYNCED_LISTS, emptySync, hasAuthResponse, useSync, type Link } from './
  */
 
 const CLIENT_ID = 'a6be2721-6cd7-4c90-bac2-5b64a96e7cb2'
-const SCOPES = ['Tasks.ReadWrite']
+// Tasks for Microsoft To Do; the app's own OneDrive folder for everything else (it can't see your other files).
+const SCOPES = ['Tasks.ReadWrite', 'Files.ReadWrite.AppFolder']
 const GRAPH = 'https://graph.microsoft.com/v1.0'
 
 /* ===================== Sign-in ===================== */
@@ -91,12 +92,12 @@ class GraphError extends Error {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function graph<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function graph<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const token = await getToken()
     const res = await fetch(path.startsWith('http') ? path : GRAPH + path, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
@@ -484,7 +485,11 @@ export function runSync(): Promise<void> {
       again = false
       useSync.setState({ status: 'syncing', error: null })
       try {
-        await syncAll()
+        // Tasks (Microsoft To Do) and everything else (OneDrive) sync independently,
+        // so a problem with one doesn't hold up the other.
+        const results = await Promise.allSettled([syncAll(), syncDoc()])
+        const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
+        if (failed) throw failed.reason
         useSync.setState({ status: 'idle', lastSync: Date.now(), error: null })
       } catch (e) {
         if (e instanceof NeedsSignIn) useSync.setState({ status: 'signin', error: null })
@@ -514,7 +519,8 @@ function listen() {
   listening = true
   // Changes in Life go up shortly after you make them.
   useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.lists !== prev.lists) syncSoon(2500)
+    if (s.tasks !== prev.tasks || s.lists !== prev.lists || s.habitLog !== prev.habitLog || SYNCED_COLLECTIONS.some((k) => s[k] !== prev[k]))
+      syncSoon(2500)
   })
   // Changes made in the widget come down whenever the app is opened.
   document.addEventListener('visibilitychange', () => {
@@ -543,4 +549,200 @@ export async function boot() {
   if (!useSync.getState().connected) return
   listen()
   await runSync()
+}
+
+/* ===================== Everything else: one merged file in OneDrive ===================== */
+
+/*
+ * Prayer, habits, stories, reading, gym, church people, lists and categories
+ * live in Apps/<app>/life-data.json in your OneDrive. Each device merges its
+ * copy with that file record by record (newest edit wins, deletions carry
+ * across), then writes the result back.
+ */
+
+const DOC_PATH = '/me/drive/special/approot:/life-data.json'
+type Rec = { id: string; updatedAt?: number; name?: string }
+type DocData = Pick<Data, (typeof SYNCED_COLLECTIONS)[number] | 'habitLog' | 'deleted' | 'stamps'>
+interface Doc {
+  app: 'life-app'
+  v: 1
+  savedAt: number
+  data: DocData
+}
+
+const TOMBSTONE_DAYS = 180
+
+function pickDoc(d: Data): DocData {
+  const out = { habitLog: d.habitLog, deleted: d.deleted, stamps: d.stamps } as DocData
+  for (const k of SYNCED_COLLECTIONS) (out as Record<string, unknown>)[k] = d[k]
+  return out
+}
+
+/** Merge two copies. `a` wins ties (pass the local copy as `a`). */
+export function mergeDocs(a: DocData, b: DocData): DocData {
+  const deleted: Record<string, number> = { ...b.deleted }
+  for (const [id, t] of Object.entries(a.deleted ?? {})) deleted[id] = Math.max(deleted[id] ?? 0, t)
+  const cutoff = Date.now() - TOMBSTONE_DAYS * 86_400_000
+  for (const [id, t] of Object.entries(deleted)) if (t < cutoff) delete deleted[id]
+
+  const stamps: Record<string, number> = { ...b.stamps }
+  for (const [k, t] of Object.entries(a.stamps ?? {})) stamps[k] = Math.max(stamps[k] ?? 0, t)
+
+  const out = { deleted, stamps } as DocData
+  for (const key of SYNCED_COLLECTIONS) {
+    const listA = (a[key] ?? []) as unknown as Rec[]
+    const listB = (b[key] ?? []) as unknown as Rec[]
+    const best = new Map<string, Rec>()
+    for (const r of [...listB, ...listA]) {
+      const have = best.get(r.id)
+      if (!have || (r.updatedAt ?? 0) >= (have.updatedAt ?? 0)) best.set(r.id, r)
+    }
+    // A deletion newer than the last edit wins.
+    for (const [id, r] of best) if (deleted[id] !== undefined && deleted[id] >= (r.updatedAt ?? 0)) best.delete(id)
+    // Order: from whichever side reordered most recently; anything new goes on the end.
+    const orderA = (a.stamps?.[`order:${key}`] ?? 0) >= (b.stamps?.[`order:${key}`] ?? 0)
+    const base = orderA ? [...listA, ...listB] : [...listB, ...listA]
+    const seen = new Set<string>()
+    const merged: Rec[] = []
+    for (const r of base) {
+      if (seen.has(r.id) || !best.has(r.id)) continue
+      seen.add(r.id)
+      merged.push(best.get(r.id)!)
+    }
+    ;(out as Record<string, unknown>)[key] = merged
+  }
+
+  const habitLog: Record<string, string[]> = {}
+  for (const day of new Set([...Object.keys(a.habitLog ?? {}), ...Object.keys(b.habitLog ?? {})])) {
+    const ta = a.stamps?.[`day:${day}`] ?? 0
+    const tb = b.stamps?.[`day:${day}`] ?? 0
+    const ticks = ta >= tb ? a.habitLog?.[day] : b.habitLog?.[day]
+    if (ticks?.length) habitLog[day] = ticks
+  }
+  out.habitLog = habitLog
+  return out
+}
+
+/**
+ * First sync on a device whose file already exists: the default habits, workouts
+ * and prayer categories were created separately on each device, with different
+ * ids. Match them up by name so they don't appear twice, keeping this device's
+ * ticks and logged sessions.
+ */
+function adoptTwins(local: DocData, remote: DocData): DocData {
+  const norm = (x?: string) => (x ?? '').trim().toLowerCase()
+  const out = { ...local, habitLog: { ...local.habitLog } } as DocData
+
+  const habitIds = new Map<string, string>()
+  out.habits = local.habits.filter((h) => {
+    const twin = remote.habits.find((r) => r.id !== h.id && norm(r.name) === norm(h.name))
+    if (twin) habitIds.set(h.id, twin.id)
+    return !twin
+  })
+  if (habitIds.size) {
+    for (const [day, ids] of Object.entries(out.habitLog)) out.habitLog[day] = [...new Set(ids.map((id) => habitIds.get(id) ?? id))]
+  }
+
+  const workoutIds = new Map<string, string>()
+  const exerciseIds = new Map<string, string>()
+  out.workouts = local.workouts.filter((w) => {
+    const twin = remote.workouts.find((r) => r.id !== w.id && norm(r.name) === norm(w.name))
+    if (!twin) return true
+    workoutIds.set(w.id, twin.id)
+    for (const ex of w.exercises) {
+      const exTwin = twin.exercises.find((e) => norm(e.name) === norm(ex.name))
+      if (exTwin) exerciseIds.set(ex.id, exTwin.id)
+    }
+    return false
+  })
+  if (workoutIds.size) {
+    out.gymSessions = local.gymSessions.map((g) =>
+      workoutIds.has(g.workoutId)
+        ? {
+            ...g,
+            workoutId: workoutIds.get(g.workoutId)!,
+            sets: Object.fromEntries(Object.entries(g.sets).map(([ex, sets]) => [exerciseIds.get(ex) ?? ex, sets])),
+            updatedAt: Date.now(),
+          }
+        : g,
+    )
+  }
+
+  out.prayerCategories = local.prayerCategories.filter(
+    (c) => c.id === 'general' || !remote.prayerCategories.some((r) => r.id !== c.id && norm(r.name) === norm(c.name)),
+  )
+  const catIds = new Map(
+    local.prayerCategories
+      .filter((c) => !out.prayerCategories.includes(c))
+      .map((c) => [c.id, remote.prayerCategories.find((r) => norm(r.name) === norm(c.name))!.id]),
+  )
+  if (catIds.size) out.prayers = local.prayers.map((p) => (catIds.has(p.categoryId) ? { ...p, categoryId: catIds.get(p.categoryId)!, updatedAt: Date.now() } : p))
+  return out
+}
+
+async function readDoc(): Promise<{ doc: Doc | null; etag: string | null }> {
+  let meta: { eTag?: string; '@microsoft.graph.downloadUrl'?: string }
+  try {
+    meta = await graph('GET', DOC_PATH)
+  } catch (e) {
+    if (e instanceof GraphError && e.status === 404) return { doc: null, etag: null }
+    throw e
+  }
+  const url = meta['@microsoft.graph.downloadUrl']
+  if (!url) return { doc: null, etag: meta.eTag ?? null }
+  const res = await fetch(url)
+  if (!res.ok) throw new GraphError(res.status, 'could not download life-data.json')
+  const doc = (await res.json()) as Doc
+  return { doc: doc?.app === 'life-app' ? doc : null, etag: meta.eTag ?? null }
+}
+
+/** Compare by content, ignoring the order of object keys (arrays keep their order). */
+function canon(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canon)
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(
+      Object.keys(v as Record<string, unknown>)
+        .sort()
+        .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+        .map((k) => [k, canon((v as Record<string, unknown>)[k])]),
+    )
+  }
+  return v
+}
+const sameData = (x: unknown, y: unknown) => JSON.stringify(canon(x)) === JSON.stringify(canon(y))
+
+async function syncDoc() {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { doc, etag } = await readDoc()
+    let local = pickDoc(useStore.getState())
+    if (doc && !useSync.getState().docSynced) local = adoptTwins(local, doc.data)
+    const merged = doc ? mergeDocs(local, doc.data) : local
+
+    // Bring this device up to date
+    const now = pickDoc(useStore.getState())
+    if (!sameData(merged, now)) {
+      const patch = { ...merged } as Partial<Data>
+      // Tasks in a list that was deleted on another device go with it.
+      const listIds = new Set(merged.lists.map((l) => l.id))
+      const tasks = useStore.getState().tasks.filter((t) => listIds.has(t.list) || merged.deleted[t.list] === undefined)
+      if (tasks.length !== useStore.getState().tasks.length) patch.tasks = tasks
+      applySynced(patch)
+    }
+
+    // And the file up to date
+    if (doc && sameData(merged, doc.data)) {
+      useSync.setState({ docSynced: true })
+      return
+    }
+    const body: Doc = { app: 'life-app', v: 1, savedAt: Date.now(), data: merged }
+    try {
+      await graph('PUT', `${DOC_PATH}:/content`, body, etag ? { 'If-Match': etag } : { 'If-None-Match': '*' })
+      useSync.setState({ docSynced: true })
+      return
+    } catch (e) {
+      // Another device saved in between: read again and merge with that.
+      if (e instanceof GraphError && (e.status === 412 || e.status === 409) && attempt < 2) continue
+      throw e
+    }
+  }
 }

@@ -13,6 +13,12 @@ import {
 } from '../lib/date'
 import { cx } from '../lib/util'
 import { useStore, type Habit } from '../store'
+
+/** Habits that aren't archived (archived ones keep their history but don't show or count). */
+function useActiveHabits() {
+  const all = useStore((s) => s.habits)
+  return useMemo(() => all.filter((h) => !h.archived), [all])
+}
 import { HabitsEditor } from './HabitsEditor'
 
 type Log = Record<string, string[]>
@@ -36,7 +42,7 @@ function doneCount(log: Log, habits: Habit[], d: Date) {
 }
 
 export function HabitsPage() {
-  const habits = useStore((s) => s.habits)
+  const habits = useActiveHabits()
   const log = useStore((s) => s.habitLog)
   const toggle = useStore((s) => s.toggleHabit)
   const today = useToday()
@@ -227,7 +233,7 @@ function MonthView({ habits, log, today, onPick }: { habits: Habit[]; log: Log; 
 /* ---------- One day, editable ---------- */
 
 function DaySheet({ dayKey, onClose }: { dayKey: string | null; onClose: () => void }) {
-  const habits = useStore((s) => s.habits)
+  const habits = useActiveHabits()
   const log = useStore((s) => s.habitLog)
   const toggle = useStore((s) => s.toggleHabit)
   const [lastKey, setLastKey] = useState(dayKey)

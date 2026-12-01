@@ -41,6 +41,8 @@ export default defineConfig({
         theme_color: '#0A0A0C',
         background_color: '#0A0A0C',
         display: 'standalone',
+        // Desktop app window: Life draws its own top bar instead of Chrome's.
+        display_override: ['window-controls-overlay', 'standalone'],
         start_url: '/life-app/',
         scope: '/life-app/',
         icons: [

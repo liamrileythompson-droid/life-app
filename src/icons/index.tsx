@@ -237,3 +237,34 @@ export const IconNote: Icon = (p) => (
     <path d="M5 16.5h8" />
   </Svg>
 )
+
+/** An open book. */
+export const IconBook: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M12 6.5c-1.8-1.3-4.3-2-7.5-2v13c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2v-13c-3.2 0-5.7.7-7.5 2Z" />
+    <path d="M12 6.5v13" />
+  </Svg>
+)
+
+export const IconStar: Icon = (p) => (
+  <Svg {...p}>
+    <path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8L12 3.8Z" />
+  </Svg>
+)
+
+/** A rising line with a dot: statistics. */
+export const IconStats: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M4 19.5h16" />
+    <path d="m5 15 4.5-4.5 3.5 3 6-6.5" />
+    <circle cx="19" cy="7" r="1.2" />
+  </Svg>
+)
+
+/** Sidebar toggle. */
+export const IconSidebar: Icon = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <path d="M9.5 4.5v15" />
+  </Svg>
+)

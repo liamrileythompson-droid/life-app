@@ -1,8 +1,10 @@
-export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'gym' | 'people'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people'
 
 export interface Habit {
   id: string
   name: string
+  /** Archived habits are hidden and don't count towards streaks or scores; their history is kept. */
+  archived?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -16,6 +18,7 @@ export interface TodoList {
   id: ListId
   name: string
   hidden: boolean
+  updatedAt?: number
 }
 export type Repeat = 'daily' | 'weekly' | 'monthly'
 
@@ -43,6 +46,24 @@ export interface Task {
 export interface PrayerCategory {
   id: string
   name: string
+  updatedAt?: number
+}
+
+export type BookStatus = 'reading' | 'finished' | 'want'
+
+export interface Book {
+  id: string
+  title: string
+  author: string
+  pages: number | null
+  status: BookStatus
+  currentPage: number | null
+  started: string | null // YYYY-MM-DD
+  finished: string | null // YYYY-MM-DD
+  rating: number | null // 1-5
+  notes: string
+  createdAt: number
+  updatedAt: number
 }
 
 export interface Prayer {
@@ -126,6 +147,11 @@ export interface Data {
   stories: Story[]
   workouts: Workout[]
   gymSessions: GymSession[]
+  books: Book[]
+  /** id -> when it was deleted, so other devices remove it too. */
+  deleted: Record<string, number>
+  /** Sync timestamps: 'day:YYYY-MM-DD' for habit ticks, 'order:<collection>' for reordering. */
+  stamps: Record<string, number>
   /** How many sets each exercise starts with in a workout (more can be added on the day). */
   gymDefaultSets: number
   people: Person[]

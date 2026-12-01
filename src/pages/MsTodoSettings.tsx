@@ -23,14 +23,14 @@ export function MsTodoSettings() {
   const [busy, setBusy] = useState(false)
 
   const footnote = connected
-    ? 'Personal, Ministry, Work and Long term stay in step with the same lists in Microsoft To Do, on every phone or computer you connect. Changes made elsewhere show up here when you open Life. Repeat settings stay in Life.'
-    : 'Keep your to-do lists in step with Microsoft To Do: use its home-screen widget, and see the same tasks on your computer. Only affects this device.'
+    ? 'Everything in Life stays in step on every phone or computer you connect. To-do lists sync through Microsoft To Do (so its widget works); Prayer, Habits, Stories, Reading, Gym and Church sync through a private Life folder in your OneDrive. Changes made elsewhere show up here when you open Life.'
+    : 'Keep all of Life in step across your phone and computer, and use the Microsoft To Do widget. Free with your Microsoft account. Only affects this device.'
 
   return (
     <>
-      <Group title="Microsoft To Do" footnote={error && status === 'error' ? `${footnote}\n\nLast problem: ${error}` : footnote}>
+      <Group title="Sync with Microsoft" footnote={error && status === 'error' ? `${footnote}\n\nLast problem: ${error}` : footnote}>
         {!connected ? (
-          <Row icon={IconCloud} label="Connect Microsoft To Do" chevron onClick={() => setAsking('connect')} />
+          <Row icon={IconCloud} label="Connect Microsoft account" chevron onClick={() => setAsking('connect')} />
         ) : (
           <>
             <Row icon={IconCloud} label="Connected" detail={account ?? ''} />
@@ -58,7 +58,7 @@ export function MsTodoSettings() {
                   await syncNow()
                   setBusy(false)
                   const s = useSync.getState()
-                  toast(s.status === 'idle' ? 'Synced with Microsoft To Do' : s.status === 'signin' ? 'Please sign in again' : "Couldn't sync. Try again soon")
+                  toast(s.status === 'idle' ? 'Everything is synced' : s.status === 'signin' ? 'Please sign in again' : "Couldn't sync. Try again soon")
                 }}
               />
             )}
@@ -70,8 +70,8 @@ export function MsTodoSettings() {
       <Confirm
         open={asking === 'connect'}
         onClose={() => setAsking(null)}
-        title="Connect Microsoft To Do?"
-        message="You'll sign in with your Microsoft account. Personal, Ministry, Work and Long term will then be kept in step with lists of the same name in Microsoft To Do, and anything already in those lists there will be added here."
+        title="Connect your Microsoft account?"
+        message="You'll sign in with your Microsoft account. Your to-do lists sync with Microsoft To Do, and everything else syncs through a Life folder in your OneDrive (Life can only see that folder). Anything already there is merged with what's on this device."
         confirmLabel="Sign in"
         onConfirm={() => {
           connect().catch(() => toast("Couldn't open Microsoft sign-in"))
@@ -80,8 +80,8 @@ export function MsTodoSettings() {
       <Confirm
         open={asking === 'disconnect'}
         onClose={() => setAsking(null)}
-        title="Disconnect Microsoft To Do?"
-        message="Syncing stops. Your tasks stay in Life, and the copies in Microsoft To Do stay there too."
+        title="Disconnect Microsoft?"
+        message="Syncing stops on this device. Everything stays in Life here, and the copies in Microsoft To Do and OneDrive stay there too."
         confirmLabel="Disconnect"
         destructive
         onConfirm={() => {
@@ -100,7 +100,7 @@ export function MsTodoBanner() {
   return (
     <div className="banner">
       <IconCloud size={20} />
-      <span>Microsoft To Do needs you to sign in again.</span>
+      <span>Sync needs you to sign in to Microsoft again.</span>
       <button type="button" className="banner-btn" onClick={() => connect()}>
         Sign in
       </button>

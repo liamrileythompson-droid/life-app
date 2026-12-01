@@ -91,6 +91,8 @@ export function Confirm({ open, title, message, confirmLabel, destructive, onCon
 /* ---------- Full screen (detail pages) ---------- */
 
 interface ScreenProps {
+  /** Desktop: a wider side panel (e.g. statistics). */
+  wide?: boolean
   open: boolean
   onClose: () => void
   title: string
@@ -99,12 +101,15 @@ interface ScreenProps {
   footer?: ReactNode
 }
 
-export function Screen({ open, onClose, title, actions, children, footer }: ScreenProps) {
+export function Screen({ open, onClose, title, actions, children, footer, wide }: ScreenProps) {
   useBackHandler(open, onClose)
   const { render, shown } = usePresence(open, 280)
   if (!render) return null
   return createPortal(
-    <div className={cx('screen', shown && 'is-open')} role="dialog" aria-modal="true" aria-label={title}>
+    <>
+    {/* Desktop: clicking outside the side panel closes it (changes are already saved). */}
+    <div className={cx('screen-backdrop', shown && 'is-open')} onClick={onClose} aria-hidden="true" />
+    <div className={cx('screen', shown && 'is-open', wide && 'screen-wide')} role="dialog" aria-modal="true" aria-label={title}>
       <div className="screen-bar">
         <IconButton label="Back" icon={IconBack} onClick={onClose} />
         <h1 className="screen-title">{title}</h1>
@@ -112,7 +117,8 @@ export function Screen({ open, onClose, title, actions, children, footer }: Scre
       </div>
       <div className="screen-body">{children}</div>
       {footer && <div className="screen-footer">{footer}</div>}
-    </div>,
+    </div>
+    </>,
     document.body,
   )
 }

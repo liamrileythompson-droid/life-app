@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Disclosure } from '../../components/controls'
 import { Empty, IconButton, PageHeader } from '../../components/ui'
-import { IconChevron, IconEdit, IconGym } from '../../icons'
+import { IconChevron, IconEdit, IconGym, IconStats } from '../../icons'
 import { dateKey, fmtDue, parseKey, useToday } from '../../lib/date'
 import { useStore, type GymSession } from '../../store'
+import { GymStats } from './GymStats'
 import { SessionScreen, type SessionTarget } from './Session'
 import { WorkoutsEditor } from './WorkoutsEditor'
 
@@ -26,6 +27,7 @@ export function GymPage() {
   const [target, setTarget] = useState<SessionTarget | null>(null)
   const [editing, setEditing] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
 
   const logged = useMemo(
     () =>
@@ -82,6 +84,20 @@ export function GymPage() {
         </section>
       )}
 
+      <section className="group">
+        <h2 className="group-title">Progress</h2>
+        <button type="button" className="workout stats-entry" onClick={() => setStatsOpen(true)}>
+          <span className="workout-mark">
+            <IconStats size={24} />
+          </span>
+          <span className="workout-text">
+            <span className="workout-name">Statistics</span>
+            <span className="workout-sub">Weights, reps and volume over time, per exercise</span>
+          </span>
+          <IconChevron size={20} className="row-chevron" />
+        </button>
+      </section>
+
       {logged.length > 0 && (
         <section className="group">
           <h2 className="group-title">History</h2>
@@ -116,6 +132,7 @@ export function GymPage() {
 
       <SessionScreen target={target} onClose={() => setTarget(null)} />
       <WorkoutsEditor open={editing} onClose={() => setEditing(false)} />
+      <GymStats open={statsOpen} onClose={() => setStatsOpen(false)} />
     </div>
   )
 }

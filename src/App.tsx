@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Group, PageHeader, Row } from './components/ui'
-import { IconMore, IconSettings, type Icon } from './icons'
+import { IconMore, IconSettings, IconSidebar, type Icon } from './icons'
 import { useToast } from './lib/toast'
 import { useIsDesktop } from './lib/desktop'
 import { bootSync, syncNow } from './sync/client'
@@ -8,11 +8,12 @@ import { useSync } from './sync/state'
 import { cx } from './lib/util'
 import { BAR_SLOTS, PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
-import { useStore, type PageId } from './store'
+import { startChangeStamps, useStore, type PageId } from './store'
 
 type TabId = PageId | 'more' | 'settings'
 
 const LAST_TAB = 'life.lastTab'
+const SIDE_KEY = 'life.sidebar'
 const readLastTab = (): TabId | null => {
   try {
     return localStorage.getItem(LAST_TAB) as TabId | null
@@ -29,7 +30,9 @@ export default function App() {
   }, [])
   useEffect(() => {
     // Save the starting data on first launch so its ids stay fixed from then on.
-    if (ready) useStore.setState((s) => ({ schema: s.schema }))
+    if (!ready) return
+    startChangeStamps()
+    useStore.setState((s) => ({ schema: s.schema }))
   }, [ready])
   useEffect(() => {
     // Microsoft To Do: only does anything on a phone that has connected it.
@@ -49,6 +52,15 @@ function Shell() {
   const tab: TabId = tabPref === 'settings' || tabPref === 'more' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
   const mainRef = useRef<HTMLElement>(null)
   const desktop = useIsDesktop()
+  const [sideOpen, setSideOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SIDE_KEY)
+      if (saved) return saved === 'open'
+    } catch {
+      /* private mode */
+    }
+    return window.innerWidth >= 1280 // half a monitor starts with it tucked away
+  })
 
   // On a phone the bar holds 5 pages + More; the desktop sidebar has room for all of them.
   const hasMore = !desktop && order.length > BAR_SLOTS
@@ -96,6 +108,15 @@ function Shell() {
 
   if (desktop) {
     const pages = order.map((id) => ({ id: id as TabId, label: PAGES[id].label, icon: PAGES[id].icon }))
+    const toggleSide = () => {
+      const next = !sideOpen
+      setSideOpen(next)
+      try {
+        localStorage.setItem(SIDE_KEY, next ? 'open' : 'closed')
+      } catch {
+        /* private mode */
+      }
+    }
     const current: TabId = tab === 'more' ? order[0] : tab
     const NavItem = ({ id, label, icon: I }: { id: TabId; label: string; icon: Icon }) => (
       <button
@@ -103,17 +124,28 @@ function Shell() {
         className={cx('side-item', current === id && 'is-active')}
         aria-current={current === id ? 'page' : undefined}
         onClick={() => go(id)}
+        title={sideOpen ? undefined : label}
       >
         <I size={22} />
         <span>{label}</span>
       </button>
     )
     return (
-      <div className="app app-desktop">
+      <div className={cx('app app-desktop', !sideOpen && 'side-closed')}>
+        <div className="titlebar" />
         <nav className="sidebar" aria-label="Pages">
           <div className="side-brand">
             <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={28} height={28} />
             <span>Life</span>
+            <button
+              type="button"
+              className="side-toggle"
+              onClick={toggleSide}
+              aria-label={sideOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              title={sideOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            >
+              <IconSidebar size={20} />
+            </button>
           </div>
           <div className="side-items">
             {pages.map((p) => (
