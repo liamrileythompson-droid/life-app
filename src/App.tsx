@@ -135,7 +135,7 @@ function Shell() {
         <div className="titlebar" />
         <nav className="sidebar" aria-label="Pages">
           <div className="side-brand">
-            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={28} height={28} />
+            <img src={`${import.meta.env.BASE_URL}icons/life-person.svg`} alt="" width={28} height={28} />
             <span>Life</span>
             <button
               type="button"
