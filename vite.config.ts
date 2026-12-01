@@ -32,7 +32,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // registered in src/lib/pwa.ts, which also checks for updates on resume
-      includeAssets: ['icons/life-person.svg', 'icons/life-person-180.png'],
+      includeAssets: ['icons/life-v3.svg', 'icons/life-v3-180.png'],
       manifest: {
         id: '/life-app/',
         name: 'Life',
@@ -46,10 +46,10 @@ export default defineConfig({
         start_url: '/life-app/',
         scope: '/life-app/',
         icons: [
-          { src: 'icons/life-person-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/life-person-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icons/life-person.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'icons/life-person-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/life-v3-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/life-v3-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/life-v3.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: 'icons/life-v3-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
