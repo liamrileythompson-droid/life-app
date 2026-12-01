@@ -5,16 +5,18 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0a0a0c;
-  --surface-1: #141418;
-  --surface-2: #1c1c21;
-  --surface-3: #26262d;
-  --hairline: rgba(255, 255, 255, 0.07);
-  --border: rgba(255, 255, 255, 0.11);
+  /* Neutral charcoal, no tint: page, panels, raised controls */
+  --bg: #0e0e0e;
+  --surface-1: #161616;
+  --surface-2: #1e1e1e;
+  --surface-3: #282828;
+  --hairline: #232323;
+  --border: #2c2c2c;
+  --border-strong: #3a3a3a;
 
-  --text: #f4f4f5;
-  --text-2: #a3a3ad;
-  --text-3: #6c6c77;
+  --text: #ececec;
+  --text-2: #a6a6a6;
+  --text-3: #6e6e6e;
 
   --accent: #ffc629;
   --accent-press: #e9b11c;
@@ -22,11 +24,12 @@
   --accent-mid: rgba(255, 198, 41, 0.42);
   --on-accent: #1a1405;
 
-  --danger: #f2675c;
+  /* No extra colours: destructive actions are worded and outlined, not red. */
+  --danger: #ececec;
 
-  --r-s: 10px;
-  --r-m: 13px;
-  --r-l: 20px;
+  --r-s: 7px;
+  --r-m: 9px;
+  --r-l: 12px;
 
   --control: 44px; /* every button and field */
   --gutter: 16px;
@@ -165,7 +168,7 @@ p {
 /* ---------- Tab bar ---------- */
 .tabbar {
   display: flex;
-  background: rgba(14, 14, 17, 0.96);
+  background: #121212;
   border-top: 1px solid var(--hairline);
   padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
   min-height: var(--tabbar);
@@ -335,7 +338,7 @@ p {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  border: 2px solid #3b3b44;
+  border: 2px solid #4a4a4a;
   display: grid;
   place-items: center;
   color: transparent;
@@ -1238,7 +1241,7 @@ button.row:active:not(:disabled) {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #4a4a54;
+  border: 2px solid #555555;
   display: grid;
   place-items: center;
   color: transparent;
@@ -2870,7 +2873,7 @@ input[type='month'].field-input {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #5bbf73;
+    background: var(--accent);
     flex: none;
   }
 
@@ -2967,7 +2970,7 @@ input[type='month'].field-input {
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background: #2f2f37;
+    background: #303030;
   }
 
   .stab:hover {
@@ -3628,5 +3631,309 @@ button.star {
 
 .sheet .seg-btn.is-on,
 .row-stack .seg-btn.is-on {
-  background: #383841;
+  background: #333333;
+}
+
+
+/* =====================================================================
+   Theme layer: bordered charcoal panels, outlined compact controls
+   (matches the reference dark UI; yellow stays the only accent)
+   ===================================================================== */
+body {
+  background: var(--bg);
+}
+
+/* Panels: flat charcoal with a thin border */
+.card,
+.group-card,
+.workout,
+.tile,
+.book-now,
+.story-part,
+.board-col,
+.exercise,
+.today-card,
+.habit-grid,
+.month,
+.answer-box,
+.lines,
+.banner {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.group-card .group-card {
+  border: 0;
+}
+
+.sheet {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.screen {
+  background: var(--bg);
+}
+
+.screen-bar,
+.screen-footer {
+  border-color: var(--hairline);
+}
+
+.screen-bar {
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Section labels: small, uppercase, grey */
+.group-title,
+.eyebrow,
+.mini-label,
+.set-row-head,
+.people-head,
+.stats-table th {
+  letter-spacing: 0.08em;
+}
+
+.group-title {
+  font-size: 12px;
+}
+
+/* Buttons: compact, outlined */
+.btn {
+  border: 1px solid transparent;
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  border-color: var(--border);
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.btn-danger:active:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.row-danger .row-label {
+  color: var(--text-2);
+}
+
+.icon-btn {
+  border-radius: var(--r-m);
+}
+
+/* Chips, tags, counts: outlined pills */
+.chip {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  border-radius: var(--r-m);
+}
+
+.chip.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chip.is-on .chip-count {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tag-accent {
+  border-color: rgba(255, 198, 41, 0.35);
+}
+
+.tag-strong {
+  border-color: var(--accent);
+}
+
+.stab-count,
+.chip-count {
+  background: var(--surface-3);
+  border-radius: 6px;
+}
+
+/* Inputs */
+.field-input,
+.search,
+.set-input,
+.field-input.autotext {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+
+.field-input:focus,
+.search:focus-within,
+.set-input:focus,
+.field-input.autotext:focus {
+  border-color: var(--accent);
+}
+
+.seg {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.seg-btn.is-on,
+.sheet .seg-btn.is-on,
+.row-stack .seg-btn.is-on {
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* Tab bar (phone) and swipe tabs */
+.tabbar {
+  background: #121212;
+  border-top: 1px solid var(--border);
+}
+
+.tab.is-active .tab-pill {
+  background: var(--accent-soft);
+}
+
+.stabs {
+  border-bottom-color: var(--border);
+}
+
+/* Toast */
+.toast {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.fab {
+  border-radius: var(--r-l);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* Desktop: denser, like a work app */
+@media (min-width: 900px) {
+  body {
+    font-size: 14px;
+  }
+
+  .sidebar {
+    background: #121212;
+    border-right: 1px solid var(--border);
+  }
+
+  .titlebar {
+    background: #121212;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .side-item {
+    height: 38px;
+    font-size: 14px;
+    border-radius: var(--r-m);
+  }
+
+  .side-item.is-active {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px rgba(255, 198, 41, 0.28);
+  }
+
+  .app-desktop .page-header h1,
+  .board-head h1 {
+    font-size: 26px;
+  }
+
+  .page-header p,
+  .board-head p {
+    font-size: 14px;
+  }
+
+  .btn {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .row {
+    min-height: 44px;
+  }
+
+  .row-label,
+  .sortable-label,
+  .task-title,
+  .person-name,
+  .story-title,
+  .book-title,
+  .prayer-person {
+    font-size: 14.5px;
+  }
+
+  .row-detail,
+  .task-notes,
+  .person-sub,
+  .prayer-request,
+  .book-author {
+    font-size: 13.5px;
+  }
+
+  .sortable-row,
+  .sortable-label,
+  .grip {
+    min-height: 44px;
+  }
+
+  .field-input,
+  .search {
+    height: 38px;
+    font-size: 14px;
+  }
+
+  .search input {
+    font-size: 14px;
+  }
+
+  .field-input.autotext {
+    height: auto;
+  }
+
+  .chip,
+  .seg-btn {
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .board-col {
+    background: var(--surface-1);
+    border-radius: var(--r-l);
+  }
+
+  .col-head h2 {
+    font-size: 15px;
+  }
+
+  .task-body {
+    padding: 10px 0 9px 2px;
+  }
+
+  .tag {
+    height: 22px;
+    font-size: 12px;
+  }
+
+  .sheet {
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+
+  .screen {
+    border-left: 1px solid var(--border);
+  }
 }

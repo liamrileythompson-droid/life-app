@@ -38,8 +38,8 @@ export default defineConfig({
         name: 'Life',
         short_name: 'Life',
         description: 'Tasks, habits, gym, stories and people in one place.',
-        theme_color: '#0A0A0C',
-        background_color: '#0A0A0C',
+        theme_color: '#121212',
+        background_color: '#0e0e0e',
         display: 'standalone',
         // Desktop app window: Life draws its own top bar instead of Chrome's.
         display_override: ['window-controls-overlay', 'standalone'],
