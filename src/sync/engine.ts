@@ -527,6 +527,10 @@ function listen() {
     if (document.visibilityState === 'visible') syncSoon(300)
   })
   window.addEventListener('online', () => syncSoon(500))
+  // Keep in step while the app is open, too.
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') syncSoon(0)
+  }, 3 * 60 * 1000)
 }
 
 let booted = false
@@ -731,13 +735,13 @@ async function syncDoc() {
 
     // And the file up to date
     if (doc && sameData(merged, doc.data)) {
-      useSync.setState({ docSynced: true })
+      useSync.setState({ docSynced: true, lastDocSync: Date.now() })
       return
     }
     const body: Doc = { app: 'life-app', v: 1, savedAt: Date.now(), data: merged }
     try {
       await graph('PUT', `${DOC_PATH}:/content`, body, etag ? { 'If-Match': etag } : { 'If-None-Match': '*' })
-      useSync.setState({ docSynced: true })
+      useSync.setState({ docSynced: true, lastDocSync: Date.now() })
       return
     } catch (e) {
       // Another device saved in between: read again and merge with that.

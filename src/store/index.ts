@@ -119,7 +119,9 @@ interface Actions {
   deleteSubtask: (taskId: string, subId: string) => void
   reorderSubtasks: (taskId: string, ids: string[]) => void
 
-  addPrayer: (input: { categoryId: string; person: string; request: string }) => void
+  addPrayer: (input: { categoryId: string; person: string; request: string; answered?: { date: string; note: string } | null }) => void
+  togglePrayed: (id: string, date: string) => void
+  setAnswer: (id: string, answered: { date: string; note: string } | null) => void
   updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request' | 'categoryId'>>) => void
   answerPrayer: (id: string, note?: string) => void
   setAnswerNote: (id: string, note: string) => void
@@ -382,7 +384,7 @@ export const useStore = create<Store>()(
 
       /* ---------- Prayer ---------- */
 
-      addPrayer: ({ categoryId, person, request }) =>
+      addPrayer: ({ categoryId, person, request, answered = null }) =>
         setState((s) => ({
           prayers: [
             {
@@ -390,7 +392,8 @@ export const useStore = create<Store>()(
               categoryId,
               person: person.trim(),
               request: request.trim(),
-              answered: null,
+              answered: answered ? { date: answered.date, note: answered.note.trim() } : null,
+              prayedOn: [],
               createdAt: now(),
               updatedAt: now(),
             },
@@ -407,6 +410,19 @@ export const useStore = create<Store>()(
             p.id === id ? { ...p, answered: { date: dateKey(new Date()), note: note.trim() }, updatedAt: now() } : p,
           ),
         })),
+
+      togglePrayed: (id, date) =>
+        setState((s) => ({
+          prayers: s.prayers.map((p) => {
+            if (p.id !== id) return p
+            const days = p.prayedOn ?? []
+            const prayedOn = days.includes(date) ? days.filter((d) => d !== date) : [...days, date].slice(-366)
+            return { ...p, prayedOn, updatedAt: now() }
+          }),
+        })),
+
+      setAnswer: (id, answered) =>
+        setState((s) => ({ prayers: s.prayers.map((p) => (p.id === id ? { ...p, answered, updatedAt: now() } : p)) })),
 
       setAnswerNote: (id, note) =>
         setState((s) => ({

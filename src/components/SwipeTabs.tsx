@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cx } from '../lib/util'
 
 export interface SwipeTab {
@@ -33,6 +33,13 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
   })
 
   const index = Math.max(0, tabs.findIndex((t) => t.id === active))
+  // The tab highlighted right now: follows the swipe live (whichever page is mostly on screen).
+  const [liveIndex, setLiveIndex] = useState(index)
+  const lastLive = useRef(index)
+  useEffect(() => {
+    lastLive.current = index
+    setLiveIndex(index)
+  }, [index])
   const ids = tabs.map((t) => t.id).join('|')
 
   /** Put the underline at a fractional page position (e.g. 1.4 = 40% of the way from tab 1 to tab 2). */
@@ -80,7 +87,13 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
   const onScroll = () => {
     const pager = pagerRef.current
     if (!pager || !pager.clientWidth) return
-    placeBar(pager.scrollLeft / pager.clientWidth)
+    const pos = pager.scrollLeft / pager.clientWidth
+    placeBar(pos)
+    const nearest = Math.round(pos)
+    if (nearest !== lastLive.current) {
+      lastLive.current = nearest
+      setLiveIndex(nearest)
+    }
     window.clearTimeout(settle.current)
     settle.current = window.setTimeout(() => {
       const i = Math.round(pager.scrollLeft / pager.clientWidth)
@@ -93,6 +106,8 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
     const pager = pagerRef.current
     const i = tabs.findIndex((t) => t.id === id)
     if (!pager || i < 0) return
+    lastLive.current = i
+    setLiveIndex(i)
     onChange(id)
     pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' })
   }
@@ -100,13 +115,13 @@ export function SwipeTabs({ tabs, active, onChange, renderPane, label }: Props) 
   return (
     <div className="swipe">
       <div className="stabs" role="tablist" aria-label={label} ref={rowRef}>
-        {tabs.map((t) => (
+        {tabs.map((t, i) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={t.id === active}
-            className={cx('stab', t.id === active && 'is-on')}
+            className={cx('stab', i === liveIndex && 'is-on')}
             onClick={() => select(t.id)}
           >
             {t.label}

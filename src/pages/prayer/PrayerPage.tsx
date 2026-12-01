@@ -1,15 +1,21 @@
 import { useState } from 'react'
-import { AutoTextarea, Chip, ChipRow, CircleCheck, Disclosure, Fab } from '../../components/controls'
+import { AutoTextarea, Chip, ChipRow, CircleCheck, Fab, Segmented } from '../../components/controls'
 import { NamedListEditor } from '../../components/NamedListEditor'
 import { Confirm, Sheet } from '../../components/overlays'
 import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader, TextField } from '../../components/ui'
 import { IconEdit, IconPrayer } from '../../icons'
-import { fmtShortDate, parseKey } from '../../lib/date'
+import { dateKey, fmtShortDate, parseKey, useToday } from '../../lib/date'
 import { toast } from '../../lib/toast'
-import { cx } from '../../lib/util'
+import { cx, haptic } from '../../lib/util'
 import { GENERAL, useStore, type Prayer } from '../../store'
 
+/*
+ * Prayer: ticking a prayer means "prayed for today" (it resets each day).
+ * Answered prayers live in their own tab, kept as a record for encouragement.
+ */
+
+const ANSWERED = '__answered'
 type View = 'all' | string
 const VIEW_KEY = 'life.prayerView'
 
@@ -24,16 +30,15 @@ const readView = (): View => {
 export function PrayerPage() {
   const prayers = useStore((s) => s.prayers)
   const categories = useStore((s) => s.prayerCategories)
-  const answer = useStore((s) => s.answerPrayer)
-  const unanswer = useStore((s) => s.unanswerPrayer)
+  const togglePrayed = useStore((s) => s.togglePrayed)
+  const today = useToday()
+  const todayK = dateKey(today)
 
-  const views: View[] = ['all', ...categories.map((c) => c.id)]
+  const views: View[] = ['all', ...categories.map((c) => c.id), ANSWERED]
   const [viewPref, setViewPref] = useState<View>(readView)
   const view = views.includes(viewPref) ? viewPref : 'all'
-  const [editing, setEditing] = useState<Prayer | 'new' | null>(null)
-  const [showAnswered, setShowAnswered] = useState(false)
+  const [editing, setEditing] = useState<Prayer | 'new' | 'new-answered' | null>(null)
   const [editingCats, setEditingCats] = useState(false)
-  const [ticking, setTicking] = useState<string[]>([])
 
   const choose = (v: View) => {
     setViewPref(v)
@@ -44,27 +49,20 @@ export function PrayerPage() {
     }
   }
 
-  const openCount = (catId: string) => prayers.filter((p) => !p.answered && p.categoryId === catId).length
-  const totalOpen = prayers.filter((p) => !p.answered).length
-  const totalAnswered = prayers.length - totalOpen
+  const open = prayers.filter((p) => !p.answered)
+  const answered = prayers.filter((p) => p.answered).sort((a, b) => (b.answered!.date > a.answered!.date ? 1 : b.answered!.date < a.answered!.date ? -1 : b.updatedAt - a.updatedAt))
+  const prayedToday = open.filter((p) => p.prayedOn?.includes(todayK)).length
+  const openCount = (catId: string) => open.filter((p) => p.categoryId === catId).length
   const catName = (id: string) => categories.find((c) => c.id === id)?.name ?? GENERAL.name
 
-  const tick = (p: Prayer) => {
-    setTicking((t) => [...t, p.id])
-    window.setTimeout(() => {
-      answer(p.id)
-      setTicking((t) => t.filter((x) => x !== p.id))
-      toast('Marked as answered', { label: 'Undo', run: () => unanswer(p.id) })
-    }, 320)
-  }
-
-  const addCategory = view === 'all' ? GENERAL.id : view
+  const onAdd = () => setEditing(view === ANSWERED ? 'new-answered' : 'new')
+  const addCategory = view === 'all' || view === ANSWERED ? GENERAL.id : view
 
   return (
     <div className="page page-fill">
       <PageHeader
         title="Prayer"
-        subtitle={`${totalOpen} to pray for${totalAnswered ? ` · ${totalAnswered} answered` : ''}`}
+        subtitle={`${open.length} to pray for${open.length ? ` · ${prayedToday} prayed for today` : ''}`}
         actions={<IconButton label="Edit categories" icon={IconEdit} onClick={() => setEditingCats(true)} />}
       />
 
@@ -73,71 +71,99 @@ export function PrayerPage() {
         active={view}
         onChange={choose}
         tabs={[
-          { id: 'all', label: 'All', count: totalOpen },
+          { id: 'all', label: 'All', count: open.length },
           ...categories.map((c) => ({ id: c.id, label: c.name, count: openCount(c.id) })),
+          { id: ANSWERED, label: 'Answered', count: answered.length },
         ]}
         renderPane={(paneId) => {
-          const inView = prayers.filter((p) => paneId === 'all' || p.categoryId === paneId)
-          const praying = inView.filter((p) => !p.answered).sort((a, b) => b.createdAt - a.createdAt)
-          const answered = inView.filter((p) => p.answered).sort((a, b) => (b.answered!.date > a.answered!.date ? 1 : -1))
+          if (paneId === ANSWERED) return <AnsweredList answered={answered} catName={catName} onOpen={setEditing} />
+          const items = open
+            .filter((p) => paneId === 'all' || p.categoryId === paneId)
+            .sort((a, b) => b.createdAt - a.createdAt)
+          if (!items.length) {
+            return (
+              <Empty
+                icon={IconPrayer}
+                title="Nothing here yet"
+                text="Tap + to add a prayer point. Tick it each day you pray for it. When God answers, mark it answered and it moves to Answered."
+              />
+            )
+          }
           return (
             <div className="stack">
-              {praying.length === 0 && answered.length === 0 ? (
-                <Empty
-                  icon={IconPrayer}
-                  title="Nothing here yet"
-                  text="Tap + to add someone or something to pray for. Tick it off when it's answered."
-                />
-              ) : praying.length === 0 ? (
-                <p className="list-note">Nothing waiting here right now.</p>
-              ) : (
-                <div className="group-card">
-                  {praying.map((p) => (
-                    <div key={p.id} className={cx('prayer-row', ticking.includes(p.id) && 'is-completing')}>
-                      <CircleCheck checked={ticking.includes(p.id)} onChange={() => tick(p)} label={`Answered: ${p.person || p.request}`} />
+              <div className="group-card">
+                {items.map((p) => {
+                  const done = !!p.prayedOn?.includes(todayK)
+                  const times = p.prayedOn?.length ?? 0
+                  const last = p.prayedOn?.filter((d) => d !== todayK).slice(-1)[0]
+                  return (
+                    <div key={p.id} className={cx('prayer-row', done && 'is-prayed')}>
+                      <CircleCheck
+                        checked={done}
+                        onChange={() => {
+                          if (!done) haptic()
+                          togglePrayed(p.id, todayK)
+                        }}
+                        label={`Prayed for today: ${p.person || p.request}`}
+                      />
                       <button type="button" className="prayer" onClick={() => setEditing(p)}>
                         <PrayerText p={p} />
                         <span className="prayer-date">
                           {paneId === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
-                          Since {fmtShortDate(new Date(p.createdAt))}
+                          {done ? 'Prayed for today' : last ? `Last prayed ${fmtShortDate(parseKey(last))}` : `Added ${fmtShortDate(new Date(p.createdAt))}`}
+                          {times > 1 ? ` · ${times} times` : ''}
                         </span>
                       </button>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {answered.length > 0 && (
-                <>
-                  <Disclosure open={showAnswered} onToggle={() => setShowAnswered((v) => !v)}>
-                    Answered ({answered.length})
-                  </Disclosure>
-                  {showAnswered && (
-                    <div className="group-card">
-                      {answered.map((p) => (
-                        <div key={p.id} className="prayer-row is-answered">
-                          <CircleCheck checked onChange={() => unanswer(p.id)} label={`Move back to praying: ${p.person || p.request}`} />
-                          <button type="button" className="prayer" onClick={() => setEditing(p)}>
-                            <PrayerText p={p} />
-                            <span className="prayer-answer">
-                              <span className="prayer-answer-date">Answered {fmtShortDate(parseKey(p.answered!.date))}</span>
-                              {p.answered!.note && <span>{p.answered!.note}</span>}
-                            </span>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
+                  )
+                })}
+              </div>
+              <p className="list-hint">Tick a prayer when you've prayed for it today. Ticks reset each morning.</p>
             </div>
           )
         }}
       />
 
-      <Fab label="Add prayer" onClick={() => setEditing('new')} />
+      <Fab label={view === ANSWERED ? 'Add answered prayer' : 'Add prayer'} onClick={onAdd} />
       <PrayerSheet target={editing} defaultCategory={addCategory} onClose={() => setEditing(null)} />
       <CategoriesEditor open={editingCats} onClose={() => setEditingCats(false)} />
+    </div>
+  )
+}
+
+function AnsweredList({ answered, catName, onOpen }: { answered: Prayer[]; catName: (id: string) => string; onOpen: (p: Prayer) => void }) {
+  if (!answered.length) {
+    return (
+      <Empty
+        icon={IconPrayer}
+        title="No answered prayers yet"
+        text="When God answers a prayer, open it and mark it answered, or tap + to record one. They're kept here to look back on."
+      />
+    )
+  }
+  const thisYear = String(new Date().getFullYear())
+  const yearCount = answered.filter((p) => p.answered!.date.startsWith(thisYear)).length
+  return (
+    <div className="stack">
+      <div className="answered-hero">
+        <span className="answered-num num">{answered.length}</span>
+        <span>
+          answered prayer{answered.length === 1 ? '' : 's'}
+          {yearCount ? ` · ${yearCount} this year` : ''}
+        </span>
+      </div>
+      <div className="group-card">
+        {answered.map((p) => (
+          <button key={p.id} type="button" className="prayer answered-item" onClick={() => onOpen(p)}>
+            <span className="prayer-answer-date">
+              {fmtShortDate(parseKey(p.answered!.date))} {p.answered!.date.slice(0, 4)}
+              {p.categoryId !== GENERAL.id ? ` · ${catName(p.categoryId)}` : ''}
+            </span>
+            <PrayerText p={p} />
+            {p.answered!.note && <span className="answered-note">{p.answered!.note}</span>}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -155,48 +181,70 @@ function PrayerText({ p }: { p: Prayer }) {
 
 /* ---------- Add / edit ---------- */
 
-function PrayerSheet({ target, defaultCategory, onClose }: { target: Prayer | 'new' | null; defaultCategory: string; onClose: () => void }) {
+type Kind = 'point' | 'answered'
+
+function PrayerSheet({
+  target,
+  defaultCategory,
+  onClose,
+}: {
+  target: Prayer | 'new' | 'new-answered' | null
+  defaultCategory: string
+  onClose: () => void
+}) {
   const categories = useStore((s) => s.prayerCategories)
-  const live = useStore((s) => (target && target !== 'new' ? s.prayers.find((p) => p.id === target.id) : undefined))
+  const live = useStore((s) => (target && typeof target === 'object' ? s.prayers.find((p) => p.id === target.id) : undefined))
   const add = useStore((s) => s.addPrayer)
   const update = useStore((s) => s.updatePrayer)
+  const setAnswer = useStore((s) => s.setAnswer)
   const remove = useStore((s) => s.deletePrayer)
   const restore = useStore((s) => s.restorePrayer)
-  const answer = useStore((s) => s.answerPrayer)
-  const unanswer = useStore((s) => s.unanswerPrayer)
-  const setNote = useStore((s) => s.setAnswerNote)
 
   const [person, setPerson] = useState('')
   const [request, setRequest] = useState('')
   const [category, setCategory] = useState(defaultCategory)
-  const [note, setNoteText] = useState('')
+  const [kind, setKind] = useState<Kind>('point')
+  const [answeredOn, setAnsweredOn] = useState(dateKey(new Date()))
+  const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [seenFor, setSeenFor] = useState<string | null>(null)
 
-  const key = target === null ? null : target === 'new' ? 'new' : target.id
+  const key = target === null ? null : typeof target === 'string' ? target : target.id
   if (key !== seenFor) {
     setSeenFor(key)
-    if (target === 'new') {
+    if (target === 'new' || target === 'new-answered') {
       setPerson('')
       setRequest('')
       setCategory(defaultCategory)
+      setKind(target === 'new-answered' ? 'answered' : 'point')
+      setAnsweredOn(dateKey(new Date()))
+      setNote('')
     } else if (target) {
       setPerson(target.person)
       setRequest(target.request)
       setCategory(target.categoryId)
-      setNoteText(target.answered?.note ?? '')
+      setKind(target.answered ? 'answered' : 'point')
+      setAnsweredOn(target.answered?.date ?? dateKey(new Date()))
+      setNote(target.answered?.note ?? '')
     }
   }
 
   const existing = live
   const valid = !!(person.trim() || request.trim())
+  const answer = kind === 'answered' ? { date: answeredOn || dateKey(new Date()), note: note.trim() } : null
 
   const save = () => {
     if (!valid) return
     if (existing) {
       update(existing.id, { person: person.trim(), request: request.trim(), categoryId: category })
-      if (existing.answered && note !== existing.answered.note) setNote(existing.id, note.trim())
-    } else add({ categoryId: category, person, request })
+      const was = existing.answered
+      if (JSON.stringify(was) !== JSON.stringify(answer)) setAnswer(existing.id, answer)
+      if (!was && answer) toast('Moved to Answered. Praise God!')
+      else if (was && !answer) toast('Moved back to praying')
+    } else {
+      add({ categoryId: category, person, request, answered: answer })
+      toast(answer ? 'Added to Answered' : 'Prayer added')
+    }
     onClose()
   }
 
@@ -205,7 +253,7 @@ function PrayerSheet({ target, defaultCategory, onClose }: { target: Prayer | 'n
       <Sheet
         open={target !== null}
         onClose={onClose}
-        title={existing ? (existing.answered ? 'Answered prayer' : 'Prayer') : 'New prayer'}
+        title={existing ? (existing.answered ? 'Answered prayer' : 'Prayer') : kind === 'answered' ? 'New answered prayer' : 'New prayer'}
         footer={
           <div className="btn-pair">
             {existing ? (
@@ -222,17 +270,38 @@ function PrayerSheet({ target, defaultCategory, onClose }: { target: Prayer | 'n
         }
       >
         <div className="stack">
+          <Segmented<Kind>
+            label="Type"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: 'point', label: 'Prayer point' },
+              { value: 'answered', label: 'Answered prayer' },
+            ]}
+          />
           <TextField label="For (optional)" value={person} onChange={(e) => setPerson(e.target.value)} placeholder="Who is it for?" />
           <label className="field">
-            <span className="field-label">Prayer</span>
+            <span className="field-label">{kind === 'answered' ? 'What was prayed for' : 'Pray for'}</span>
             <AutoTextarea
               className="field-input field-area"
               value={request}
               onChange={(e) => setRequest(e.target.value)}
-              placeholder="What to pray for"
+              placeholder={kind === 'answered' ? 'The request' : 'What to pray for'}
               autoFocus={!existing}
             />
           </label>
+          {kind === 'answered' && (
+            <>
+              <label className="field">
+                <span className="field-label">Answered on</span>
+                <input type="date" className="field-input date-field-input" value={answeredOn} onChange={(e) => setAnsweredOn(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">How God answered (optional)</span>
+                <AutoTextarea className="field-input field-area" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened" />
+              </label>
+            </>
+          )}
           {categories.length > 1 && (
             <div>
               <span className="mini-label">Category</span>
@@ -245,42 +314,17 @@ function PrayerSheet({ target, defaultCategory, onClose }: { target: Prayer | 'n
               </ChipRow>
             </div>
           )}
-          {existing?.answered && (
-            <label className="field">
-              <span className="field-label">Answered {fmtShortDate(parseKey(existing.answered.date))}: how?</span>
-              <AutoTextarea
-                className="field-input field-area"
-                value={note}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="What happened (optional)"
-              />
-            </label>
+          {existing && !existing.answered && kind === 'point' && (
+            <Button block onClick={() => setKind('answered')}>
+              Mark as answered
+            </Button>
           )}
-          {existing &&
-            (existing.answered ? (
-              <Button
-                block
-                onClick={() => {
-                  unanswer(existing.id)
-                  onClose()
-                  toast('Moved back to praying')
-                }}
-              >
-                Move back to praying
-              </Button>
-            ) : (
-              <Button
-                block
-                onClick={() => {
-                  update(existing.id, { person: person.trim(), request: request.trim(), categoryId: category })
-                  answer(existing.id)
-                  onClose()
-                  toast('Marked as answered')
-                }}
-              >
-                Mark as answered
-              </Button>
-            ))}
+          {existing && (existing.prayedOn?.length ?? 0) > 0 && (
+            <p className="fine-print">
+              Prayed for {existing.prayedOn!.length} time{existing.prayedOn!.length === 1 ? '' : 's'}, most recently{' '}
+              {fmtShortDate(parseKey(existing.prayedOn![existing.prayedOn!.length - 1]))}.
+            </p>
+          )}
         </div>
       </Sheet>
       <Confirm
@@ -317,7 +361,7 @@ export function CategoriesEditor({ open, onClose }: { open: boolean; onClose: ()
       onClose={onClose}
       title="Prayer categories"
       noun="category"
-      hint="Drag to change the order. Tap a name to rename or delete it. Prayers in a deleted category move to General."
+      hint="Drag to change the order. Tap a name to rename or delete it. Prayers in a deleted category move to General. Answered always stays last."
       items={categories}
       onReorder={reorder}
       onRename={rename}

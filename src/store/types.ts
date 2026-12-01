@@ -72,6 +72,8 @@ export interface Prayer {
   person: string
   request: string
   answered: { date: string; note: string } | null
+  /** Days it was ticked as prayed for (YYYY-MM-DD), newest last. */
+  prayedOn?: string[]
   createdAt: number
   updatedAt: number
 }

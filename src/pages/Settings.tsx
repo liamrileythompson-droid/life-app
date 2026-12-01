@@ -3,7 +3,7 @@ import { Switch } from '../components/controls'
 import { Confirm } from '../components/overlays'
 import { SortableList } from '../components/SortableList'
 import { Group, PageHeader, Row } from '../components/ui'
-import { IconCloud, IconExport, IconGym, IconHabits, IconImport, IconPrayer, IconTasks } from '../icons'
+import { IconExport, IconGym, IconHabits, IconImport, IconPrayer, IconTasks } from '../icons'
 import { dateKey } from '../lib/date'
 import { checkForUpdate } from '../lib/pwa'
 import { toast } from '../lib/toast'
@@ -16,7 +16,7 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.8.0'
+const APP_VERSION = '0.9.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
@@ -162,10 +162,9 @@ export function SettingsPage() {
       <MsTodoSettings />
 
       <Group
-        title="Sync & backup"
-        footnote="Everything is saved on this phone and works offline. Export a backup now and then and save it to OneDrive. To restore, use Import file and pick it from OneDrive."
+        title="Backup"
+        footnote="Everything is saved on this device and works offline. A backup file is a snapshot you can keep anywhere; Import file adds or restores from one."
       >
-        <Row icon={IconCloud} label="OneDrive sync" detail="Not set up" disabled />
         <Row icon={IconExport} label="Export backup" chevron onClick={exportBackup} />
         <Row icon={IconImport} label="Import file" chevron onClick={() => fileRef.current?.click()} />
       </Group>

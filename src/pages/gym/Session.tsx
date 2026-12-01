@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Confirm, Screen } from '../../components/overlays'
-import { Button, IconButton } from '../../components/ui'
+import { IconButton } from '../../components/ui'
 import { IconMinus, IconPlus, IconTrash } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
@@ -85,15 +85,10 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
   return (
     <Screen
       open={!!target}
-      onClose={() => close(false)}
+      onClose={() => close(true)}
       title={workout.name}
       actions={
         hasValues(session) ? <IconButton label="Delete this workout log" icon={IconTrash} onClick={() => setConfirm(true)} /> : undefined
-      }
-      footer={
-        <Button variant="primary" block onClick={() => close(true)}>
-          {hasValues(session) ? 'Finish workout' : 'Close'}
-        </Button>
       }
     >
       <p className="session-date">{isToday ? `Today · ${fmtLongDate(parseKey(t.date))}` : fmtLongDate(parseKey(t.date))}</p>

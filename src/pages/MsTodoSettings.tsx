@@ -1,54 +1,49 @@
 import { useState } from 'react'
 import { Confirm } from '../components/overlays'
-import { Group, Row } from '../components/ui'
-import { IconCloud } from '../icons'
+import { Button, Group, Row } from '../components/ui'
+import { IconCloud, IconTasks } from '../icons'
 import { toast } from '../lib/toast'
 import { connect, disconnect, syncNow } from '../sync/client'
 import { useSync } from '../sync/state'
 
 function ago(ts: number | null) {
-  if (!ts) return 'Not yet'
+  if (!ts) return null
   const mins = Math.round((Date.now() - ts) / 60000)
-  if (mins < 1) return 'Just now'
+  if (mins < 1) return 'just now'
   if (mins < 60) return `${mins} min ago`
   const hrs = Math.round(mins / 60)
   if (hrs < 24) return `${hrs} hr ago`
   return new Date(ts).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
 }
 
-/** Settings → Microsoft To Do. Off unless this phone connects it. */
+/** Settings → Sync with Microsoft. Off unless this device connects it. */
 export function MsTodoSettings() {
-  const { connected, account, status, lastSync, error } = useSync()
+  const { connected, account, status, lastSync, lastDocSync, docSynced, error } = useSync()
   const [asking, setAsking] = useState<'connect' | 'disconnect' | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const footnote = connected
-    ? 'Everything in Life stays in step on every phone or computer you connect. To-do lists sync through Microsoft To Do (so its widget works); Prayer, Habits, Stories, Reading, Gym and Church sync through a private Life folder in your OneDrive. Changes made elsewhere show up here when you open Life.'
-    : 'Keep all of Life in step across your phone and computer, and use the Microsoft To Do widget. Free with your Microsoft account. Only affects this device.'
+  const needsSignIn = connected && (status === 'signin' || (!docSynced && status === 'error' && /401|403|consent|permission/i.test(error ?? '')))
+  const state = (when: number | null, ok: boolean) =>
+    status === 'syncing' ? 'Syncing…' : needsSignIn ? 'Needs sign-in' : status === 'error' ? "Couldn't sync" : ok && when ? `Synced ${ago(when)}` : 'Waiting…'
 
   return (
     <>
-      <Group title="Sync with Microsoft" footnote={error && status === 'error' ? `${footnote}\n\nLast problem: ${error}` : footnote}>
+      <Group
+        title="Sync with Microsoft"
+        footnote={
+          connected
+            ? `Syncs automatically when you open Life, after you make changes, and every few minutes while it's open.${status === 'error' && error && !needsSignIn ? `\n\nLast problem: ${error}` : ''}`
+            : 'Keeps everything in Life the same on your phone and computer, and lets you use the Microsoft To Do widget. Free with your Microsoft account. Only affects this device.'
+        }
+      >
         {!connected ? (
           <Row icon={IconCloud} label="Connect Microsoft account" chevron onClick={() => setAsking('connect')} />
         ) : (
           <>
-            <Row icon={IconCloud} label="Connected" detail={account ?? ''} />
-            <Row
-              label="Last synced"
-              detail={
-                status === 'syncing'
-                  ? 'Syncing…'
-                  : status === 'signin'
-                    ? 'Sign-in needed'
-                    : status === 'error'
-                      ? "Couldn't sync"
-                      : ago(lastSync)
-              }
-            />
-            {status === 'signin' ? (
-              <Row label="Sign in again" chevron onClick={() => connect()} />
-            ) : (
+            <Row icon={IconCloud} label="Account" detail={account ?? ''} />
+            <Row icon={IconTasks} label="To-do → Microsoft To Do" detail={state(lastSync, true)} />
+            <Row icon={IconCloud} label="Everything else → OneDrive" detail={state(lastDocSync, docSynced)} />
+            {!needsSignIn && (
               <Row
                 label="Sync now"
                 chevron
@@ -58,7 +53,7 @@ export function MsTodoSettings() {
                   await syncNow()
                   setBusy(false)
                   const s = useSync.getState()
-                  toast(s.status === 'idle' ? 'Everything is synced' : s.status === 'signin' ? 'Please sign in again' : "Couldn't sync. Try again soon")
+                  toast(s.status === 'idle' ? 'Everything is synced' : s.status === 'signin' ? 'Please sign in to finish setup' : "Couldn't sync. Try again soon")
                 }}
               />
             )}
@@ -66,6 +61,15 @@ export function MsTodoSettings() {
           </>
         )}
       </Group>
+
+      {needsSignIn && (
+        <div className="sync-action">
+          <Button variant="primary" block onClick={() => connect().catch(() => toast("Couldn't open Microsoft sign-in"))}>
+            Sign in to finish setup
+          </Button>
+          <p className="group-footnote">Microsoft needs you to allow Life to use its OneDrive folder (and keep using To Do). It's one sign-in, then syncing carries on by itself.</p>
+        </div>
+      )}
 
       <Confirm
         open={asking === 'connect'}
@@ -85,7 +89,7 @@ export function MsTodoSettings() {
         confirmLabel="Disconnect"
         destructive
         onConfirm={() => {
-          disconnect().then(() => toast('Disconnected from Microsoft To Do'))
+          disconnect().then(() => toast('Disconnected from Microsoft'))
         }}
       />
     </>

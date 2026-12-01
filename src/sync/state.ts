@@ -35,6 +35,7 @@ interface SyncState {
   lastSync: number | null
   /** This device has merged with the OneDrive file at least once. */
   docSynced: boolean
+  lastDocSync: number | null
   status: SyncStatus
   error: string | null
 }
@@ -52,6 +53,7 @@ export const emptySync = (): SyncState => ({
   links: {},
   lastSync: null,
   docSynced: false,
+  lastDocSync: null,
   status: 'off',
   error: null,
 })
