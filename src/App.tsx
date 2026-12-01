@@ -63,9 +63,11 @@ function Shell() {
   })
 
   // On a phone the bar holds 5 pages + More; the desktop sidebar has room for all of them.
-  const hasMore = !desktop && order.length > BAR_SLOTS
-  const onBar = hasMore ? order.slice(0, BAR_SLOTS) : order
-  const inMore = hasMore ? order.slice(BAR_SLOTS) : []
+  // Phone: up to 5 pages on the bar, then More (bottom right), which holds the
+  // other pages and Settings. Desktop: everything is in the sidebar.
+  const hasMore = !desktop
+  const onBar = desktop ? order : order.slice(0, BAR_SLOTS)
+  const inMore = desktop ? [] : order.slice(BAR_SLOTS)
 
   const go = (t: TabId) => {
     if (t === tab) {
@@ -82,14 +84,19 @@ function Shell() {
 
   let content
   if (tab === 'settings') content = <SettingsPage />
-  else if (tab === 'more' && inMore.length)
+  else if (tab === 'more' && !desktop)
     content = (
       <div className="page">
         <PageHeader title="More" />
-        <Group>
-          {inMore.map((id) => (
-            <Row key={id} icon={PAGES[id].icon} label={PAGES[id].label} chevron onClick={() => go(id)} />
-          ))}
+        {inMore.length > 0 && (
+          <Group title="Pages">
+            {inMore.map((id) => (
+              <Row key={id} icon={PAGES[id].icon} label={PAGES[id].label} chevron onClick={() => go(id)} />
+            ))}
+          </Group>
+        )}
+        <Group footnote="Choose which pages sit on the bar, and their order, in Settings → Pages.">
+          <Row icon={IconSettings} label="Settings" chevron onClick={() => go('settings')} />
         </Group>
       </div>
     )
@@ -98,12 +105,11 @@ function Shell() {
     content = P ? <P.Component /> : <SettingsPage />
   }
 
-  const activeTab: TabId = inMore.includes(tab as PageId) ? 'more' : tab
+  const activeTab: TabId = inMore.includes(tab as PageId) || tab === 'settings' ? 'more' : tab
 
   const items: Array<{ id: TabId; label: string; icon: Icon }> = [
     ...onBar.map((id) => ({ id, label: PAGES[id].label, icon: PAGES[id].icon })),
     ...(hasMore ? [{ id: 'more' as const, label: 'More', icon: IconMore }] : []),
-    { id: 'settings', label: 'Settings', icon: IconSettings },
   ]
 
   if (desktop) {

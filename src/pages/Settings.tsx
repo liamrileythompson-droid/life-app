@@ -16,7 +16,7 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.10.0'
+const APP_VERSION = '0.11.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
@@ -110,7 +110,7 @@ export function SettingsPage() {
 
       <Group
         title="Pages"
-        footnote={`Switch off the pages you don't use. Drag to reorder. The first ${BAR_SLOTS} shown pages sit on the bar; the rest go under More. Settings always stays bottom right. Hidden pages keep their data.`}
+        footnote={`Switch off the pages you don't use. Drag to reorder. On a phone, the first ${BAR_SLOTS} shown pages sit on the bar and the rest are under More, along with Settings. Hidden pages keep their data.`}
       >
         <SortableList<PageId>
           ids={order}
