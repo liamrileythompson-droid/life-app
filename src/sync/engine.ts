@@ -46,6 +46,51 @@ function currentAccount(app: PublicClientApplication): AccountInfo | null {
   return app.getActiveAccount() ?? app.getAllAccounts()[0] ?? null
 }
 
+/*
+ * Staying signed in. Microsoft only lets a web app keep its sign-in for 24 hours
+ * at a time. After that, instead of asking for a tap, Life hops to Microsoft and
+ * straight back (prompt=none): if Microsoft still remembers you, which it does
+ * when "Stay signed in" was ticked, no screen or click is needed. Only if that
+ * fails (signed out of Microsoft, password changed) does the Sign in button show.
+ */
+const AUTO_KEY = 'life.autoSignInAt'
+const AUTO_GAP = 15 * 60 * 1000
+
+/** True when sending the app off to Microsoft for a moment won't interrupt anything. */
+const idle = () =>
+  document.visibilityState === 'visible' &&
+  navigator.onLine !== false &&
+  (!document.activeElement || document.activeElement === document.body) &&
+  !document.querySelector('.sheet-layer, .screen')
+
+function triedRecently() {
+  try {
+    return Date.now() - Number(localStorage.getItem(AUTO_KEY) || 0) < AUTO_GAP
+  } catch {
+    return true
+  }
+}
+
+async function autoSignIn() {
+  if (testToken() || triedRecently() || !idle()) return
+  const app = await msal()
+  const account = currentAccount(app)
+  if (!account) return
+  try {
+    localStorage.setItem(AUTO_KEY, String(Date.now()))
+  } catch {
+    return // can't remember the attempt, so don't risk a loop
+  }
+  // Let the last change finish saving before leaving the page for a moment.
+  await new Promise((r) => setTimeout(r, 400))
+  if (!idle()) return
+  await app.acquireTokenRedirect({ scopes: SCOPES, account, loginHint: account.username, prompt: 'none' })
+}
+
+const isInteractionError = (e: unknown) =>
+  e instanceof InteractionRequiredAuthError ||
+  /interaction_required|login_required|consent_required|no_account/i.test(e instanceof Error ? `${(e as { errorCode?: string }).errorCode ?? ''} ${e.message}` : String(e))
+
 export async function signIn() {
   if (testToken()) {
     useSync.setState({ connected: true, account: 'test@example.com', status: 'idle', error: null })
@@ -54,7 +99,9 @@ export async function signIn() {
     return
   }
   const app = await msal()
-  await app.loginRedirect({ scopes: SCOPES, prompt: 'select_account' })
+  const account = currentAccount(app)
+  // Already known: go straight to that account instead of the account picker.
+  await app.loginRedirect(account ? { scopes: SCOPES, loginHint: account.username } : { scopes: SCOPES, prompt: 'select_account' })
 }
 
 async function getToken(): Promise<string> {
@@ -492,8 +539,10 @@ export function runSync(): Promise<void> {
         if (failed) throw failed.reason
         useSync.setState({ status: 'idle', lastSync: Date.now(), error: null })
       } catch (e) {
-        if (e instanceof NeedsSignIn) useSync.setState({ status: 'signin', error: null })
-        else if (e instanceof TypeError || navigator.onLine === false)
+        if (e instanceof NeedsSignIn) {
+          useSync.setState({ status: 'signin', error: null })
+          void autoSignIn()
+        } else if (e instanceof TypeError || navigator.onLine === false)
           useSync.setState({ status: 'error', error: "You're offline. Changes will sync when you're back online." })
         else useSync.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })
         again = false
@@ -547,7 +596,9 @@ export async function boot() {
         useSync.setState({ connected: true, account: account.username, status: 'idle', error: null })
       }
     } catch (e) {
-      useSync.setState({ status: useSync.getState().connected ? 'error' : 'off', error: e instanceof Error ? e.message : String(e) })
+      // A quiet sign-in that Microsoft couldn't complete on its own: show the Sign in button.
+      if (isInteractionError(e) && useSync.getState().connected) useSync.setState({ status: 'signin', error: null })
+      else useSync.setState({ status: useSync.getState().connected ? 'error' : 'off', error: e instanceof Error ? e.message : String(e) })
     }
   }
   if (!useSync.getState().connected) return
