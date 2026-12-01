@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
-import { IconCheck, IconClose, IconMinus, IconPlus, IconSearch } from '../icons'
+import { IconCheck, IconChevron, IconClose, IconMinus, IconPlus, IconSearch } from '../icons'
 import { cx, haptic } from '../lib/util'
 
 /* ---------- Switch ---------- */
@@ -337,5 +337,51 @@ export function Disclosure({
       </svg>
       {children}
     </button>
+  )
+}
+
+/* ---------- Picker: shows the current choice; tap to change it ---------- */
+
+export function Picker<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: Array<{ value: T; label: string }>
+  onChange: (v: T) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const current = options.find((o) => o.value === value) ?? options[0]
+  return (
+    <div className={cx('picker', open && 'is-open')}>
+      <button type="button" className="picker-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="picker-label">{label}</span>
+        <span className="picker-value">{current?.label}</span>
+        <IconChevron size={18} className="picker-caret" />
+      </button>
+      {open && (
+        <div className="picker-list" role="listbox" aria-label={label}>
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
+              className={cx('picker-opt', o.value === value && 'is-on')}
+              onClick={() => {
+                onChange(o.value)
+                setOpen(false)
+              }}
+            >
+              <span>{o.label}</span>
+              {o.value === value && <IconCheck size={18} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { AutoTextarea, Fab, SearchField, Segmented } from '../components/controls'
-import { Confirm, Sheet } from '../components/overlays'
-import { Button, Empty, PageHeader, TextField } from '../components/ui'
-import { IconBook, IconStar } from '../icons'
+import { Confirm, Screen } from '../components/overlays'
+import { Button, Empty, IconButton, PageHeader } from '../components/ui'
+import { IconBook, IconChevron, IconStar, IconStats, IconTrash } from '../icons'
 import { dateKey, fmtShortDate, parseKey } from '../lib/date'
 import { toast } from '../lib/toast'
 import { cx } from '../lib/util'
 import { useStore, type Book, type BookInput, type BookStatus } from '../store'
+import { ReadingStats } from './ReadingStats'
 
 const STATUS_LABEL: Record<BookStatus, string> = { reading: 'Reading', finished: 'Finished', want: 'Want to read' }
 
@@ -16,6 +17,7 @@ export function ReadingPage() {
   const books = useStore((s) => s.books)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Book | 'new' | null>(null)
+  const [statsOpen, setStatsOpen] = useState(false)
 
   const q = query.trim().toLowerCase()
   const shown = books.filter((b) => !q || `${b.title} ${b.author} ${b.notes}`.toLowerCase().includes(q))
@@ -75,6 +77,22 @@ export function ReadingPage() {
             </section>
           )}
 
+          {!q && (
+            <section className="group">
+              <h2 className="group-title">Progress</h2>
+              <button type="button" className="workout stats-entry" onClick={() => setStatsOpen(true)}>
+                <span className="workout-mark">
+                  <IconStats size={24} />
+                </span>
+                <span className="workout-text">
+                  <span className="workout-name">Statistics</span>
+                  <span className="workout-sub">Books and pages by month, ratings, authors</span>
+                </span>
+                <IconChevron size={20} className="row-chevron" />
+              </button>
+            </section>
+          )}
+
           {want.length > 0 && <BookList title="Want to read" books={want} onOpen={setEditing} />}
 
           {byYear.map((g) => (
@@ -86,7 +104,8 @@ export function ReadingPage() {
       )}
 
       <Fab label="Add book" onClick={() => setEditing('new')} />
-      <BookSheet target={editing} onClose={() => setEditing(null)} />
+      <BookScreen target={editing} onClose={() => setEditing(null)} />
+      <ReadingStats open={statsOpen} onClose={() => setStatsOpen(false)} />
     </div>
   )
 }
@@ -156,7 +175,7 @@ const num = (v: string) => {
   return Number.isFinite(n) ? n : null
 }
 
-function BookSheet({ target, onClose }: { target: Book | 'new' | null; onClose: () => void }) {
+function BookScreen({ target, onClose }: { target: Book | 'new' | null; onClose: () => void }) {
   const add = useStore((s) => s.addBook)
   const update = useStore((s) => s.updateBook)
   const remove = useStore((s) => s.deleteBook)
@@ -187,6 +206,7 @@ function BookSheet({ target, onClose }: { target: Book | 'new' | null; onClose: 
   const save = () => {
     if (!form.title.trim()) return
     const clean = { ...form, title: form.title.trim(), author: form.author.trim(), notes: form.notes.trim() }
+    if (clean.status === 'finished' && clean.pages) clean.currentPage = clean.pages
     if (existing) update(existing.id, clean)
     else {
       add(clean)
@@ -195,90 +215,123 @@ function BookSheet({ target, onClose }: { target: Book | 'new' | null; onClose: 
     onClose()
   }
 
+  const progress = form.pages && form.currentPage ? Math.min(100, Math.round((form.currentPage / form.pages) * 100)) : null
+
   return (
     <>
-      <Sheet
+      <Screen
         open={target !== null}
         onClose={onClose}
         title={existing ? 'Book' : 'New book'}
+        actions={existing ? <IconButton label="Delete book" icon={IconTrash} onClick={() => setConfirm(true)} /> : undefined}
         footer={
           <div className="btn-pair">
-            {existing ? (
-              <Button variant="danger" onClick={() => setConfirm(true)}>
-                Delete
-              </Button>
-            ) : (
-              <Button onClick={onClose}>Cancel</Button>
-            )}
+            <Button onClick={onClose}>Cancel</Button>
             <Button variant="primary" onClick={save} disabled={!form.title.trim()}>
-              Save
+              {existing ? 'Save' : 'Add book'}
             </Button>
           </div>
         }
       >
-        <div className="stack">
-          <TextField label="Title" value={form.title} onChange={(e) => set({ title: e.target.value })} autoFocus={!existing} />
-          <div className="field-pair">
-            <TextField label="Author" value={form.author} onChange={(e) => set({ author: e.target.value })} />
-            <TextField
-              label="Pages"
-              inputMode="numeric"
-              value={form.pages ?? ''}
-              onChange={(e) => set({ pages: num(e.target.value) })}
+        <div className="detail book-form">
+          <div className="book-head">
+            <AutoTextarea
+              className="detail-title"
+              value={form.title}
+              onChange={(e) => set({ title: e.target.value.replace(/\n/g, ' ') })}
+              placeholder="Book title"
+              aria-label="Title"
+              autoFocus={!existing}
+              enterKeyHint="next"
+            />
+            <input
+              className="book-author-input"
+              value={form.author}
+              onChange={(e) => set({ author: e.target.value })}
+              placeholder="Author"
+              aria-label="Author"
+              enterKeyHint="next"
             />
           </div>
-          <div>
-            <span className="mini-label">Status</span>
-            <Segmented<BookStatus>
-              label="Status"
-              value={form.status}
-              onChange={setStatus}
-              options={(['reading', 'finished', 'want'] as BookStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
-            />
-          </div>
-          {form.status === 'reading' && (
-            <div className="field-pair">
-              <TextField
-                label="Current page"
+
+          <Segmented<BookStatus>
+            label="Status"
+            value={form.status}
+            onChange={setStatus}
+            options={(['want', 'reading', 'finished'] as BookStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+          />
+
+          <div className="group-card">
+            <label className="row form-row">
+              <span className="row-label">Pages</span>
+              <input
+                className="form-input num"
                 inputMode="numeric"
-                value={form.currentPage ?? ''}
-                onChange={(e) => set({ currentPage: num(e.target.value) })}
+                value={form.pages ?? ''}
+                onChange={(e) => set({ pages: num(e.target.value) })}
+                placeholder="Add"
               />
-              <label className="field">
-                <span className="field-label">Started</span>
-                <input type="date" className="field-input date-field-input" value={form.started ?? ''} onChange={(e) => set({ started: e.target.value || null })} />
+            </label>
+            {form.status === 'reading' && (
+              <label className="row form-row">
+                <span className="row-label">Current page</span>
+                <input
+                  className="form-input num"
+                  inputMode="numeric"
+                  value={form.currentPage ?? ''}
+                  onChange={(e) => set({ currentPage: num(e.target.value) })}
+                  placeholder="Add"
+                />
               </label>
+            )}
+            {form.status !== 'want' && (
+              <label className="row form-row">
+                <span className="row-label">Started</span>
+                <input type="date" className="form-input form-date" value={form.started ?? ''} onChange={(e) => set({ started: e.target.value || null })} />
+              </label>
+            )}
+            {form.status === 'finished' && (
+              <label className="row form-row">
+                <span className="row-label">Finished</span>
+                <input type="date" className="form-input form-date" value={form.finished ?? ''} onChange={(e) => set({ finished: e.target.value || null })} />
+              </label>
+            )}
+          </div>
+
+          {form.status === 'reading' && progress !== null && (
+            <div className="book-form-progress">
+              <span className="book-progress" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
+              </span>
+              <span className="book-meta num">
+                {progress}% · {Math.max(0, (form.pages ?? 0) - (form.currentPage ?? 0)).toLocaleString('en-AU')} pages to go
+              </span>
             </div>
           )}
+
           {form.status === 'finished' && (
-            <>
-              <div className="field-pair">
-                <label className="field">
-                  <span className="field-label">Started</span>
-                  <input type="date" className="field-input date-field-input" value={form.started ?? ''} onChange={(e) => set({ started: e.target.value || null })} />
-                </label>
-                <label className="field">
-                  <span className="field-label">Finished</span>
-                  <input type="date" className="field-input date-field-input" value={form.finished ?? ''} onChange={(e) => set({ finished: e.target.value || null })} />
-                </label>
-              </div>
-              <div>
-                <span className="mini-label">Rating</span>
+            <section className="group">
+              <h2 className="group-title">Rating</h2>
+              <div className="card rating-card">
                 <Stars value={form.rating ?? 0} onChange={(rating) => set({ rating })} />
               </div>
-            </>
+            </section>
           )}
-          <label className="field">
-            <span className="field-label">Notes</span>
-            <AutoTextarea
-              className="field-input field-area"
-              value={form.notes}
-              onChange={(e) => set({ notes: e.target.value })}
-              placeholder="Quotes, takeaways, who recommended it…"
-            />
-          </label>
+
+          <section className="group">
+            <h2 className="group-title">Notes</h2>
+            <div className="card notes-card">
+              <AutoTextarea
+                className="detail-notes"
+                value={form.notes}
+                onChange={(e) => set({ notes: e.target.value })}
+                placeholder="Quotes, takeaways, who recommended it"
+                aria-label="Notes"
+              />
+            </div>
+          </section>
         </div>
-      </Sheet>
+      </Screen>
       <Confirm
         open={confirm}
         onClose={() => setConfirm(false)}

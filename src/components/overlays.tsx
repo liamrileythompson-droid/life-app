@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { IconBack } from '../icons'
 import { useBackHandler } from '../lib/back'
+import { useToast } from '../lib/toast'
 import { cx } from '../lib/util'
 import { Button, IconButton } from './ui'
 
@@ -22,6 +23,13 @@ function usePresence(open: boolean, ms = 240) {
   return { render, shown }
 }
 
+/** A message left over from before shouldn't sit on top of a sheet or screen that just opened. */
+function useClearToastOnOpen(open: boolean) {
+  useEffect(() => {
+    if (open) useToast.getState().hide()
+  }, [open])
+}
+
 /* ---------- Bottom sheet ---------- */
 
 interface SheetProps {
@@ -34,6 +42,7 @@ interface SheetProps {
 
 export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
   useBackHandler(open, onClose)
+  useClearToastOnOpen(open)
   const { render, shown } = usePresence(open)
   if (!render) return null
   return createPortal(
@@ -103,6 +112,7 @@ interface ScreenProps {
 
 export function Screen({ open, onClose, title, actions, children, footer, wide }: ScreenProps) {
   useBackHandler(open, onClose)
+  useClearToastOnOpen(open)
   const { render, shown } = usePresence(open, 280)
   if (!render) return null
   return createPortal(

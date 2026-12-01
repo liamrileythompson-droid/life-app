@@ -17,7 +17,7 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.12.0'
+const APP_VERSION = '0.13.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */

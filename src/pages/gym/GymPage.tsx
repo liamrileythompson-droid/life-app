@@ -116,7 +116,7 @@ export function GymPage() {
                     {w?.name ?? 'Deleted workout'}
                     <span className="row-sub">{fmtDue(s.date, today)}</span>
                   </span>
-                  <span className="row-detail num">{setsLogged(s)} sets</span>
+                  <span className="row-detail num">{setsLogged(s)} {setsLogged(s) === 1 ? 'set' : 'sets'}</span>
                   {w && <IconChevron size={20} className="row-chevron" />}
                 </button>
               )

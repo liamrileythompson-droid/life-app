@@ -98,6 +98,14 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
           const prev = previous[ex.id]
           const cur = session?.sets[ex.id]
           const rows = Math.max(defaultSets, cur?.length ?? 0)
+          /* kg carried over: last time's weight for this set, else the set above (this session), else last time's final set. */
+          const carried: Array<number | null> = []
+          for (let i = 0; i < rows; i++) {
+            const own = cur?.[i]?.weight
+            carried.push(
+              own ?? prev?.sets[i]?.weight ?? (i > 0 ? carried[i - 1] : null) ?? [...(prev?.sets ?? [])].reverse().find((e) => e.weight != null)?.weight ?? null,
+            )
+          }
           return (
             <section key={ex.id} className="card exercise">
               <div className="exercise-head">
@@ -115,6 +123,8 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
                   const p = prev?.sets[i]
                   const c = cur?.[i]
                   const done = c?.reps != null
+                  const kg = carried[i]
+                  const kgIsCarried = c?.weight == null && kg != null
                   return (
                     <div key={i} className={cx('set-row', done && 'is-done')} role="row">
                       <span className="set-num num" role="cell">
@@ -135,8 +145,9 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
                         {fmtSet(p) || '–'}
                       </button>
                       <NumCell
-                        value={c?.weight}
-                        placeholder={fmtNum(p?.weight)}
+                        value={kg}
+                        carried={kgIsCarried}
+                        placeholder=""
                         decimal
                         label={`${ex.name} set ${i + 1} weight in kg`}
                         onCommit={(v) => write(ex.id, i, { weight: v })}
@@ -145,7 +156,8 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
                         value={c?.reps}
                         placeholder={fmtNum(p?.reps)}
                         label={`${ex.name} set ${i + 1} reps`}
-                        onCommit={(v) => write(ex.id, i, { reps: v })}
+                        // Entering reps confirms the carried-over kg for this set.
+                        onCommit={(v) => write(ex.id, i, kgIsCarried && v != null ? { reps: v, weight: kg } : { reps: v })}
                       />
                     </div>
                   )
@@ -185,7 +197,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
           )
         })}
         {workout.exercises.length === 0 && <p className="list-note">This workout has no exercises yet. Add some in Settings → Gym workouts.</p>}
-        <p className="list-hint">Tap a “Last time” value to copy it into that set.</p>
+        <p className="list-hint">kg starts at what you lifted last time; type over it to change it. Tap a “Last time” value to copy the whole set.</p>
       </div>
 
       <Confirm
@@ -209,12 +221,15 @@ const fmtShort = (k: string) => fmtDayShort(parseKey(k))
 /** Numeric input that keeps what you type (e.g. "62.") and saves the parsed number. */
 function NumCell({
   value,
+  carried,
   placeholder,
   decimal,
   label,
   onCommit,
 }: {
   value: number | null | undefined
+  /** Shown value is carried over from last time and not saved yet. */
+  carried?: boolean
   placeholder: string
   decimal?: boolean
   label: string
@@ -226,7 +241,7 @@ function NumCell({
 
   return (
     <input
-      className="set-input num"
+      className={cx('set-input num', carried && 'is-carried')}
       role="cell"
       inputMode={decimal ? 'decimal' : 'numeric'}
       enterKeyHint="next"

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AutoTextarea, Chip, ChipRow, CircleCheck, Fab, Segmented } from '../../components/controls'
+import { AutoTextarea, CircleCheck, Disclosure, Fab, Picker, Segmented } from '../../components/controls'
 import { NamedListEditor } from '../../components/NamedListEditor'
 import { Confirm, Sheet } from '../../components/overlays'
 import { SwipeTabs } from '../../components/SwipeTabs'
@@ -39,6 +39,7 @@ export function PrayerPage() {
   const view = views.includes(viewPref) ? viewPref : 'all'
   const [editing, setEditing] = useState<Prayer | 'new' | 'new-answered' | null>(null)
   const [editingCats, setEditingCats] = useState(false)
+  const [showPrayed, setShowPrayed] = useState(false)
 
   const choose = (v: View) => {
     setViewPref(v)
@@ -89,36 +90,54 @@ export function PrayerPage() {
               />
             )
           }
+          const todo = items.filter((p) => !p.prayedOn?.includes(todayK))
+          const prayed = items.filter((p) => p.prayedOn?.includes(todayK))
+          const row = (p: Prayer) => {
+            const done = !!p.prayedOn?.includes(todayK)
+            const times = p.prayedOn?.length ?? 0
+            const last = p.prayedOn?.filter((d) => d !== todayK).slice(-1)[0]
+            return (
+              <div key={p.id} className={cx('prayer-row', done && 'is-prayed')}>
+                <CircleCheck
+                  checked={done}
+                  onChange={() => {
+                    togglePrayed(p.id, todayK)
+                    if (!done) {
+                      haptic()
+                      toast('Prayed for today', { label: 'Undo', run: () => togglePrayed(p.id, todayK) })
+                    }
+                  }}
+                  label={`Prayed for today: ${p.person || p.request}`}
+                />
+                <button type="button" className="prayer" onClick={() => setEditing(p)}>
+                  <PrayerText p={p} />
+                  <span className="prayer-date">
+                    {paneId === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
+                    {done ? 'Prayed for today' : last ? `Last prayed ${fmtShortDate(parseKey(last))}` : `Added ${fmtShortDate(new Date(p.createdAt))}`}
+                    {times > 1 ? ` · ${times} times` : ''}
+                  </span>
+                </button>
+              </div>
+            )
+          }
           return (
             <div className="stack">
-              <div className="group-card">
-                {items.map((p) => {
-                  const done = !!p.prayedOn?.includes(todayK)
-                  const times = p.prayedOn?.length ?? 0
-                  const last = p.prayedOn?.filter((d) => d !== todayK).slice(-1)[0]
-                  return (
-                    <div key={p.id} className={cx('prayer-row', done && 'is-prayed')}>
-                      <CircleCheck
-                        checked={done}
-                        onChange={() => {
-                          if (!done) haptic()
-                          togglePrayed(p.id, todayK)
-                        }}
-                        label={`Prayed for today: ${p.person || p.request}`}
-                      />
-                      <button type="button" className="prayer" onClick={() => setEditing(p)}>
-                        <PrayerText p={p} />
-                        <span className="prayer-date">
-                          {paneId === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
-                          {done ? 'Prayed for today' : last ? `Last prayed ${fmtShortDate(parseKey(last))}` : `Added ${fmtShortDate(new Date(p.createdAt))}`}
-                          {times > 1 ? ` · ${times} times` : ''}
-                        </span>
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-              <p className="list-hint">Tick a prayer when you've prayed for it today. Ticks reset each morning.</p>
+              {todo.length > 0 ? (
+                <>
+                  <div className="group-card">{todo.map(row)}</div>
+                  <p className="list-hint">Tick a prayer when you've prayed for it today. It moves to Prayed for today, and comes back tomorrow.</p>
+                </>
+              ) : (
+                <p className="list-note">All prayed for today.</p>
+              )}
+              {prayed.length > 0 && (
+                <>
+                  <Disclosure open={showPrayed} onToggle={() => setShowPrayed((v) => !v)}>
+                    Prayed for today ({prayed.length})
+                  </Disclosure>
+                  {showPrayed && <div className="group-card">{prayed.map(row)}</div>}
+                </>
+              )}
             </div>
           )
         }}
@@ -279,7 +298,15 @@ function PrayerSheet({
               { value: 'answered', label: 'Answered prayer' },
             ]}
           />
-          <TextField label="For (optional)" value={person} onChange={(e) => setPerson(e.target.value)} placeholder="Who is it for?" />
+          {categories.length > 1 && (
+            <Picker<string>
+              label="Category"
+              value={category}
+              onChange={setCategory}
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          )}
+          {existing?.person && <TextField label="For" value={person} onChange={(e) => setPerson(e.target.value)} />}
           <label className="field">
             <span className="field-label">{kind === 'answered' ? 'What was prayed for' : 'Pray for'}</span>
             <AutoTextarea
@@ -301,18 +328,6 @@ function PrayerSheet({
                 <AutoTextarea className="field-input field-area" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened" />
               </label>
             </>
-          )}
-          {categories.length > 1 && (
-            <div>
-              <span className="mini-label">Category</span>
-              <ChipRow>
-                {categories.map((c) => (
-                  <Chip key={c.id} selected={category === c.id} onClick={() => setCategory(c.id)}>
-                    {c.name}
-                  </Chip>
-                ))}
-              </ChipRow>
-            </div>
           )}
           {existing && !existing.answered && kind === 'point' && (
             <Button block onClick={() => setKind('answered')}>
