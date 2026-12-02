@@ -5034,3 +5034,59 @@ html {
 .review-group {
   scroll-margin-top: 84px;
 }
+
+/* Swiping between lists: each list's scrollbar showed as a grey bar at the page edge. */
+.pane {
+  scrollbar-width: none;
+}
+
+.pane::-webkit-scrollbar {
+  display: none;
+}
+
+/* Formatting row: only when opened with Aa, above the text so it never covers what you're writing. */
+.doc-toolbar {
+  position: static;
+  margin: 0 0 8px;
+}
+
+/* A tappable title (e.g. a note's category) in a screen's top bar */
+.title-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  max-width: 100%;
+  padding: 0 10px 0 12px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.title-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-chip-caret {
+  flex: none;
+  color: var(--text-3);
+  transform: rotate(90deg);
+}
+
+.title-chip:active {
+  background: var(--surface-3);
+}
+
+/* A note's page: tap anywhere below the text to write */
+.doc-text.note-body {
+  min-height: 55dvh;
+}
+
+.note-body .doc-input {
+  min-height: 45dvh;
+}

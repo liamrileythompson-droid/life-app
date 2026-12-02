@@ -3,8 +3,9 @@ import { Disclosure } from '../../components/controls'
 import { DocText, DocView, parseLine } from '../../components/DocText'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { Button, IconButton, TextField } from '../../components/ui'
-import { IconBack, IconCheck, IconChevron, IconContents, IconDots, IconPlus } from '../../icons'
+import { IconBack, IconCheck, IconChevron, IconContents, IconDots, IconFormat, IconPlus } from '../../icons'
 import { addDays, dateKey, parseKey } from '../../lib/date'
+import { useFormatBar } from '../../lib/format'
 import { toast } from '../../lib/toast'
 import { cx, uid } from '../../lib/util'
 import { entryId, GENERAL, useStore, type Data, type Review, type ReviewKind, type ReviewSection } from '../../store'
@@ -108,6 +109,8 @@ export function ReviewDoc({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [picking, setPicking] = useState(false)
   const [allLast, setAllLast] = useState(false)
+  const formatOpen = useFormatBar((f) => f.open)
+  const toggleFormat = useFormatBar((f) => f.toggle)
   const top = useRef<HTMLDivElement>(null)
 
   const review = reviews.find((r) => r.id === rid)
@@ -227,6 +230,7 @@ export function ReviewDoc({
           <IconButton label={older ? `Open ${reviewTitle(older)}` : 'No earlier review'} icon={IconBack} disabled={!older} onClick={() => older && onOpen(older.id)} />
           <IconButton label={newer ? `Open ${reviewTitle(newer)}` : 'No later review'} icon={IconChevron} disabled={!newer} onClick={() => newer && onOpen(newer.id)} />
         </span>
+        <IconButton label="Formatting" icon={IconFormat} className={cx(formatOpen && 'is-on')} aria-pressed={formatOpen} onClick={toggleFormat} />
         <IconButton label="Contents" icon={IconContents} onClick={() => setContents(true)} />
       </div>
       <div className="review-doc">

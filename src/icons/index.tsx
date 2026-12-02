@@ -358,3 +358,13 @@ export const IconDots: Icon = (p) => (
     <circle cx="18" cy="12" r="1.2" />
   </Svg>
 )
+
+/** "Aa": text formatting. */
+export const IconFormat: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M3.5 18.5 8 6l4.5 12.5" />
+    <path d="M5.2 14h5.6" />
+    <circle cx="17" cy="15.6" r="2.9" />
+    <path d="M19.9 12.4v6.1" />
+  </Svg>
+)

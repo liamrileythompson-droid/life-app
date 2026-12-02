@@ -1,5 +1,6 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IconBullets, IconChecklist, IconHeading, IconIndent, IconOutdent, type Icon } from '../icons'
+import { useFormatBar } from '../lib/format'
 import { toast } from '../lib/toast'
 import { cx } from '../lib/util'
 
@@ -135,6 +136,21 @@ export function DocText({
   const [editing, setEditing] = useState(startEditing)
   const ref = useRef<HTMLTextAreaElement>(null)
   const caretAfter = useRef<number | null>(null)
+  const formatOpen = useFormatBar((f) => f.open)
+
+  // Phone back button: Android closes the keyboard without telling the page, so
+  // when the keyboard goes away while writing, finish editing (like tapping Done).
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!editing || !vv) return
+    let last = vv.height
+    const onResize = () => {
+      if (vv.height - last > 120 && document.activeElement === ref.current) ref.current?.blur()
+      last = vv.height
+    }
+    vv.addEventListener('resize', onResize)
+    return () => vv.removeEventListener('resize', onResize)
+  }, [editing])
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -239,6 +255,32 @@ export function DocText({
 
   return (
     <div className={cx('doc-text is-editing', className)}>
+      {formatOpen && (
+        <div className="doc-toolbar" role="toolbar" aria-label="Formatting">
+          {headings && tool(IconHeading, 'Heading', () => transform((l) => ({ ...l, kind: l.kind === 'h' ? 'p' : 'h', indent: 0 })))}
+          {tool(IconBullets, 'Bullet', () => transform((l) => ({ ...l, kind: l.kind === 'bullet' ? 'p' : 'bullet' })))}
+          {tool(IconChecklist, 'Checkbox', () => transform((l) => ({ ...l, kind: l.kind === 'check' ? 'p' : 'check', done: false })))}
+          {tool(IconOutdent, 'Move left', () => transform((l) => ({ ...l, indent: Math.max(0, l.indent - 1) })))}
+          {tool(IconIndent, 'Move right', () => transform((l) => ({ ...l, indent: Math.min(6, l.indent + 1) })))}
+          <span className="doc-tool-gap" />
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              className="doc-tool doc-tool-text"
+              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const text = currentLine().line.text.replace(/\*\*/g, '').replace(/:\s*$/, '').trim()
+                if (!text) return toast('Put the cursor on a line first')
+                a.run(text)
+              }}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         ref={ref}
         className="doc-input"
@@ -256,34 +298,6 @@ export function DocText({
           if (e.key === 'Escape') ref.current?.blur()
         }}
       />
-      <div className="doc-toolbar" role="toolbar" aria-label="Formatting">
-        {headings && tool(IconHeading, 'Heading', () => transform((l) => ({ ...l, kind: l.kind === 'h' ? 'p' : 'h', indent: 0 })))}
-        {tool(IconBullets, 'Bullet', () => transform((l) => ({ ...l, kind: l.kind === 'bullet' ? 'p' : 'bullet' })))}
-        {tool(IconChecklist, 'Checkbox', () => transform((l) => ({ ...l, kind: l.kind === 'check' ? 'p' : 'check', done: false })))}
-        {tool(IconOutdent, 'Move left', () => transform((l) => ({ ...l, indent: Math.max(0, l.indent - 1) })))}
-        {tool(IconIndent, 'Move right', () => transform((l) => ({ ...l, indent: Math.min(6, l.indent + 1) })))}
-        <span className="doc-tool-gap" />
-        {actions.map((a) => (
-          <button
-            key={a.label}
-            type="button"
-            className="doc-tool doc-tool-text"
-            onPointerDown={(e) => e.preventDefault()}
-      onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              const text = currentLine().line.text.replace(/\*\*/g, '').replace(/:\s*$/, '').trim()
-              if (!text) return toast('Put the cursor on a line first')
-              a.run(text)
-            }}
-          >
-            {a.label}
-          </button>
-        ))}
-        <button type="button" className="doc-tool doc-tool-text doc-done" onPointerDown={(e) => e.preventDefault()}
-      onMouseDown={(e) => e.preventDefault()} onClick={() => ref.current?.blur()}>
-          Done
-        </button>
-      </div>
     </div>
   )
 }

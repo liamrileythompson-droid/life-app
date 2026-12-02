@@ -110,9 +110,11 @@ interface ScreenProps {
   footer?: ReactNode
   /** No title bar: the content brings its own header (it must offer a way back). */
   bare?: boolean
+  /** Something to show in place of the plain title (e.g. a tappable category). */
+  heading?: ReactNode
 }
 
-export function Screen({ open, onClose, title, actions, children, footer, wide, bare }: ScreenProps) {
+export function Screen({ open, onClose, title, actions, children, footer, wide, bare, heading }: ScreenProps) {
   useBackHandler(open, onClose)
   useClearToastOnOpen(open)
   const { render, shown } = usePresence(open, 280)
@@ -125,7 +127,7 @@ export function Screen({ open, onClose, title, actions, children, footer, wide, 
       {!bare && (
         <div className="screen-bar">
           <IconButton label="Back" icon={IconBack} onClick={onClose} />
-          <h1 className="screen-title">{title}</h1>
+          <h1 className="screen-title">{heading ?? title}</h1>
           <div className="screen-actions">{actions}</div>
         </div>
       )}
