@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Book, Data, Exercise, Habit, ListId, Note, NoteCategory, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { Book, Data, Exercise, Habit, ListId, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
@@ -21,13 +21,19 @@ export const DEFAULT_LISTS: TodoList[] = [
 
 export const GENERAL: PrayerCategory = { id: 'general', name: 'General' }
 
-/** Fixed ids, so the same categories on two devices are the same records. */
+/** Notebooks. Fixed ids, so the same ones on two devices are the same records. */
 export const DEFAULT_NOTE_CATEGORIES: NoteCategory[] = [
-  { id: 'quick', name: 'Quick' },
   { id: 'personal', name: 'Personal' },
-  { id: 'ministry', name: 'Ministry' },
   { id: 'work', name: 'Work' },
-  { id: 'longterm', name: 'Long term' },
+  { id: 'ministry', name: 'Ministry' },
+]
+/** The first version's categories, moved into notebooks with sections by migrateNotebooks. */
+const OLD_NOTE_CATEGORIES = [
+  ['quick', 'Quick'],
+  ['personal', 'Personal'],
+  ['ministry', 'Ministry'],
+  ['work', 'Work'],
+  ['longterm', 'Long term'],
 ]
 
 /** Notes in Recently deleted are removed for good after this many days. */
@@ -78,6 +84,7 @@ export function defaultData(): Data {
     people: [],
     notes: [],
     noteCategories: DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c })),
+    noteSections: [],
     reviews: [],
     reviewEntries: [],
     familyReviews: [],
@@ -185,8 +192,13 @@ interface Actions {
   /** Saves the people list in this order (ids not given keep their place). */
   setPeopleOrder: (ids: string[]) => void
 
-  addNote: (categoryId: string, init?: { title?: string; body?: string }) => string
-  updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'pinned' | 'categoryId'>>) => void
+  addNote: (categoryId: string, init?: { title?: string; body?: string; sectionId?: string | null }) => string
+  updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'pinned' | 'categoryId' | 'sectionId'>>) => void
+  addNoteSection: (categoryId: string, name: string) => string
+  renameNoteSection: (id: string, name: string) => void
+  moveNoteSection: (id: string, dir: -1 | 1) => void
+  /** Removes the section; its pages go to Recently deleted. */
+  deleteNoteSection: (id: string) => void
   trashNote: (id: string) => void
   restoreNote: (id: string) => void
   deleteNote: (id: string) => void
@@ -207,7 +219,7 @@ interface Actions {
   importRecords: (data: Partial<Data>) => Record<ImportKey, number>
 }
 
-export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const
+export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const
 export type ImportKey = (typeof IMPORT_KEYS)[number]
 
 export type Store = Data & Actions
@@ -646,7 +658,10 @@ export const useStore = create<Store>()(
         const id = uid()
         const t = now()
         setState((s) => ({
-          notes: [{ id, categoryId, title: init?.title ?? '', body: init?.body ?? '', pinned: false, trashedAt: null, createdAt: t, updatedAt: t }, ...s.notes],
+          notes: [
+            { id, categoryId, sectionId: init?.sectionId ?? null, title: init?.title ?? '', body: init?.body ?? '', pinned: false, trashedAt: null, createdAt: t, updatedAt: t },
+            ...s.notes,
+          ],
         }))
         return id
       },
@@ -660,6 +675,32 @@ export const useStore = create<Store>()(
           setState((s) => ({ notes: s.notes.filter((n) => !n.trashedAt || n.trashedAt >= cutoff) }))
         }
       },
+      addNoteSection: (categoryId, name) => {
+        const id = uid()
+        setState((s) => ({ noteSections: [...s.noteSections, { id, categoryId, name: name.trim(), updatedAt: now() }] }))
+        return id
+      },
+      renameNoteSection: (id, name) =>
+        setState((s) => ({ noteSections: s.noteSections.map((x) => (x.id === id ? { ...x, name: name.trim(), updatedAt: now() } : x)) })),
+      moveNoteSection: (id, dir) =>
+        setState((s) => {
+          const me = s.noteSections.find((x) => x.id === id)
+          if (!me) return {}
+          const sibs = s.noteSections.filter((x) => x.categoryId === me.categoryId)
+          const other = sibs[sibs.indexOf(me) + dir]
+          if (!other) return {}
+          const list = [...s.noteSections]
+          const a = list.indexOf(me)
+          const b = list.indexOf(other)
+          ;[list[a], list[b]] = [list[b], list[a]]
+          return { noteSections: list }
+        }),
+      deleteNoteSection: (id) =>
+        setState((s) => ({
+          noteSections: s.noteSections.filter((x) => x.id !== id),
+          notes: s.notes.map((n) => (n.sectionId === id ? { ...n, sectionId: null, trashedAt: n.trashedAt ?? now(), pinned: false, updatedAt: now() } : n)),
+        })),
+
       addNoteCategory: (name) => {
         const id = uid()
         setState((s) => ({ noteCategories: [...s.noteCategories, { id, name: name.trim(), updatedAt: now() }] }))
@@ -678,6 +719,7 @@ export const useStore = create<Store>()(
           return {
             noteCategories: rest.length ? rest : DEFAULT_NOTE_CATEGORIES.slice(0, 1).map((c) => ({ ...c })),
             notes: s.notes.map((n) => (n.categoryId === id ? { ...n, categoryId: to, updatedAt: now() } : n)),
+            noteSections: s.noteSections.map((x) => (x.categoryId === id ? { ...x, categoryId: to, updatedAt: now() } : x)),
           }
         }),
 
@@ -809,6 +851,9 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   if (!Array.isArray(d.noteCategories) || d.noteCategories.length === 0) d.noteCategories = DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c }))
   if (!Array.isArray(d.notes)) d.notes = []
   const noteCats = new Set(d.noteCategories.map((c) => c.id))
+  if (!Array.isArray(d.noteSections)) d.noteSections = []
+  d.noteSections = d.noteSections.map((x) => (noteCats.has(x.categoryId) ? x : { ...x, categoryId: d.noteCategories[0].id }))
+  const noteSecs = new Map(d.noteSections.map((x) => [x.id, x.categoryId]))
   d.notes = d.notes.map((n) => ({
     ...n,
     title: n.title ?? '',
@@ -816,7 +861,10 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
     pinned: !!n.pinned,
     trashedAt: n.trashedAt ?? null,
     categoryId: noteCats.has(n.categoryId) ? n.categoryId : d.noteCategories[0].id,
+    sectionId: n.sectionId && noteSecs.has(n.sectionId) ? n.sectionId : null,
   }))
+  // A page in a section belongs to that section's notebook.
+  d.notes = d.notes.map((n) => (n.sectionId && noteSecs.get(n.sectionId) !== n.categoryId ? { ...n, categoryId: noteSecs.get(n.sectionId)! } : n))
   for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []
   if (!d.familyDeleted || typeof d.familyDeleted !== 'object') d.familyDeleted = {}
 
@@ -886,6 +934,7 @@ export const SYNCED_COLLECTIONS = [
   'books',
   'notes',
   'noteCategories',
+  'noteSections',
   'reviews',
   'reviewEntries',
 ] as const
@@ -973,4 +1022,61 @@ export function barPagesOf(s: Pick<Data, 'tabOrder' | 'hiddenPages' | 'barPages'
   const shown = s.tabOrder.filter((p) => !s.hiddenPages.includes(p))
   if (!s.barPages) return shown.slice(0, 5)
   return shown.filter((p) => s.barPages!.includes(p)).slice(0, 5)
+}
+
+/**
+ * Notes started with five flat categories (Quick, Personal, Ministry, Work, Long
+ * term). They are now three notebooks with sections: Personal, Work, Ministry.
+ * Notes in Quick and Long term become sections in Personal. Runs once, as an
+ * ordinary change so other devices pick it up through sync; only if the
+ * categories were never customised.
+ */
+export function migrateNotebooks() {
+  const s = useStore.getState()
+  const cats = s.noteCategories
+  const untouched =
+    cats.length === OLD_NOTE_CATEGORIES.length && OLD_NOTE_CATEGORIES.every(([id, name]) => cats.some((c) => c.id === id && c.name === name && !c.hidden))
+  if (!untouched) return
+  const t = Date.now()
+  const sections: NoteSection[] = [...s.noteSections]
+  const moveTo = (from: string, secId: string, name: string) => {
+    if (!s.notes.some((n) => n.categoryId === from)) return null
+    if (!sections.some((x) => x.id === secId)) sections.push({ id: secId, categoryId: 'personal', name, updatedAt: t })
+    return secId
+  }
+  const quick = moveTo('quick', 'sec-quick', 'Quick notes')
+  const later = moveTo('longterm', 'sec-longterm', 'Long term')
+  useStore.setState({
+    noteCategories: DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c, updatedAt: t })),
+    noteSections: sections,
+    notes: s.notes.map((n) =>
+      n.categoryId === 'quick' ? { ...n, categoryId: 'personal', sectionId: quick, updatedAt: t } : n.categoryId === 'longterm' ? { ...n, categoryId: 'personal', sectionId: later, updatedAt: t } : n,
+    ),
+  })
+}
+
+/**
+ * Adds or refreshes pages copied from OneNote (ids start "on-", so importing
+ * again updates them instead of adding copies). A page you've edited in Life
+ * since is left alone unless OneNote's copy is newer.
+ */
+export function upsertImportedNotes(sections: NoteSection[], notes: Note[]) {
+  const s = useStore.getState()
+  const secIds = new Set(s.noteSections.map((x) => x.id))
+  const byId = new Map(s.notes.map((n) => [n.id, n]))
+  let added = 0
+  let updated = 0
+  const nextNotes = [...s.notes]
+  for (const n of notes) {
+    const have = byId.get(n.id)
+    if (!have) {
+      nextNotes.unshift(n)
+      added++
+    } else if (n.updatedAt > have.updatedAt && !have.trashedAt) {
+      nextNotes[nextNotes.indexOf(have)] = { ...have, title: n.title, body: n.body, updatedAt: n.updatedAt }
+      updated++
+    }
+  }
+  useStore.setState({ noteSections: [...s.noteSections, ...sections.filter((x) => !secIds.has(x.id))], notes: nextNotes })
+  return { added, updated }
 }

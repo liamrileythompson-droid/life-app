@@ -174,11 +174,11 @@ async function graphDelete(path: string) {
   }
 }
 
-async function graphAll<T>(path: string): Promise<T[]> {
+async function graphAll<T>(path: string, scopes: string[] = SCOPES): Promise<T[]> {
   const out: T[] = []
   let next: string | undefined = path
   while (next) {
-    const page: { value: T[]; '@odata.nextLink'?: string } = await graph('GET', next)
+    const page: { value: T[]; '@odata.nextLink'?: string } = await graph('GET', next, undefined, undefined, scopes)
     out.push(...page.value)
     next = page['@odata.nextLink']
   }
@@ -1002,4 +1002,76 @@ export async function allowFamily() {
   const app = await msal()
   const account = currentAccount(app)
   await app.acquireTokenRedirect({ scopes: FAMILY_SCOPES, ...(account ? { account, loginHint: account.username } : {}) })
+}
+
+/* ===================== OneNote import (read only) ===================== */
+
+/*
+ * Reads your OneNote notebooks so their pages can be copied into Life's Notes.
+ * Needs Microsoft's "read your OneNote notebooks" permission (Notes.Read), asked
+ * for only when you import. Nothing is ever changed in OneNote.
+ */
+
+const NOTES_SCOPES = [...SCOPES, 'Notes.Read']
+
+export interface OneNoteSection {
+  id: string
+  name: string
+  notebook: string
+  /** Section group it sits in, if any. */
+  group: string | null
+}
+export interface OneNotePage {
+  id: string
+  title: string
+  created: string
+  modified: string
+}
+
+interface RSection {
+  id: string
+  displayName: string
+  parentNotebook?: { displayName?: string }
+  parentSectionGroup?: { displayName?: string } | null
+}
+
+export async function listOneNoteSections(): Promise<OneNoteSection[]> {
+  const raw = await graphAll<RSection>(
+    '/me/onenote/sections?$select=id,displayName&$expand=parentNotebook($select=displayName),parentSectionGroup($select=displayName)&$top=100',
+    NOTES_SCOPES,
+  )
+  return raw.map((x) => ({ id: x.id, name: x.displayName, notebook: x.parentNotebook?.displayName ?? 'Notebook', group: x.parentSectionGroup?.displayName ?? null }))
+}
+
+export async function listOneNotePages(sectionId: string): Promise<OneNotePage[]> {
+  const raw = await graphAll<{ id: string; title?: string; createdDateTime?: string; lastModifiedDateTime?: string }>(
+    `/me/onenote/sections/${sectionId}/pages?$select=id,title,createdDateTime,lastModifiedDateTime&$top=100`,
+    NOTES_SCOPES,
+  )
+  return raw.map((p) => ({ id: p.id, title: p.title ?? '', created: p.createdDateTime ?? '', modified: p.lastModifiedDateTime ?? '' }))
+}
+
+/** A page's content as HTML. */
+export async function oneNotePageHtml(pageId: string): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    const token = await getToken(NOTES_SCOPES)
+    const res = await fetch(`${GRAPH}/me/onenote/pages/${pageId}/content`, { headers: { Authorization: `Bearer ${token}` } })
+    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+      const wait = Number(res.headers.get('Retry-After')) || 2 ** attempt
+      await sleep(Math.min(wait, 30) * 1000)
+      continue
+    }
+    if (res.status === 401) throw new NeedsSignIn()
+    if (!res.ok) throw new GraphError(res.status, await res.text().catch(() => ''))
+    return res.text()
+  }
+}
+
+/** True when Microsoft still needs you to allow reading OneNote. */
+export const isConsentError = (e: unknown) => e instanceof NeedsConsent
+
+export async function allowOneNote() {
+  const app = await msal()
+  const account = currentAccount(app)
+  await app.acquireTokenRedirect({ scopes: NOTES_SCOPES, ...(account ? { account, loginHint: account.username } : {}) })
 }

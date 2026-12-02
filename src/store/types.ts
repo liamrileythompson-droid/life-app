@@ -146,9 +146,19 @@ export interface NoteCategory {
   updatedAt?: number
 }
 
+/** A section inside a notebook (like a OneNote section), holding pages. */
+export interface NoteSection {
+  id: string
+  categoryId: string
+  name: string
+  updatedAt?: number
+}
+
 export interface Note {
   id: string
   categoryId: string
+  /** The section it's filed in, or null for the notebook's loose pages. */
+  sectionId: string | null
   title: string
   /** Plain text with light markup: "# " heading, "- " bullet, "[ ] " / "[x] " checklist, two spaces per indent. */
   body: string
@@ -222,6 +232,7 @@ export interface Data {
   people: Person[]
   notes: Note[]
   noteCategories: NoteCategory[]
+  noteSections: NoteSection[]
   /** Personal reviews: synced with your own OneDrive like everything else. */
   reviews: Review[]
   reviewEntries: ReviewEntry[]

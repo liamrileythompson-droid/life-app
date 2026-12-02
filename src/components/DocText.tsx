@@ -87,7 +87,7 @@ export function DocView({ text, onToggle, placeholder }: { text: string; onToggl
         return (
           <div
             key={i}
-            className={cx('doc-line', l.kind === 'bullet' && 'doc-bullet', l.kind === 'bullet' && `lvl-${Math.min(l.indent, 2)}`)}
+            className={cx('doc-line', l.kind === 'bullet' && 'doc-bullet', l.kind === 'bullet' && `bullet-lvl-${Math.min(l.indent, 2)}`)}
             style={l.kind === 'bullet' ? { marginLeft: `${18 + l.indent * 20}px` } : style}
           >
             {inline(l.text)}

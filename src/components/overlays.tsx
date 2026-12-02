@@ -30,6 +30,23 @@ function useClearToastOnOpen(open: boolean) {
   }, [open])
 }
 
+/**
+ * While a full screen (a note, a review) is open, pulling down at the top must
+ * not reload the page (Chrome's pull-to-refresh) and close what you were reading.
+ */
+let screensOpen = 0
+function useNoPullToRefresh(open: boolean) {
+  useEffect(() => {
+    if (!open) return
+    screensOpen++
+    document.documentElement.classList.add('no-pull')
+    return () => {
+      screensOpen--
+      if (!screensOpen) document.documentElement.classList.remove('no-pull')
+    }
+  }, [open])
+}
+
 /* ---------- Bottom sheet ---------- */
 
 interface SheetProps {
@@ -117,6 +134,7 @@ interface ScreenProps {
 export function Screen({ open, onClose, title, actions, children, footer, wide, bare, heading }: ScreenProps) {
   useBackHandler(open, onClose)
   useClearToastOnOpen(open)
+  useNoPullToRefresh(open)
   const { render, shown } = usePresence(open, 280)
   if (!render) return null
   return createPortal(

@@ -48,3 +48,6 @@ export async function allowFamily() {
   const m = await load()
   await m.allowFamily()
 }
+
+/** OneNote import (loads the engine on demand). */
+export const onenote = () => load()

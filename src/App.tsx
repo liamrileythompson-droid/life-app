@@ -7,7 +7,7 @@ import { useSync } from './sync/state'
 import { cx } from './lib/util'
 import { PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
-import { barPagesOf, startChangeStamps, useStore, type PageId } from './store'
+import { barPagesOf, migrateNotebooks, startChangeStamps, useStore, type PageId } from './store'
 import { Sheet } from './components/overlays'
 
 type TabId = PageId | 'more' | 'settings'
@@ -33,6 +33,7 @@ export default function App() {
     if (!ready) return
     startChangeStamps()
     useStore.setState((s) => ({ schema: s.schema }))
+    migrateNotebooks()
   }, [ready])
   useEffect(() => {
     // Microsoft To Do: only does anything on a phone that has connected it.
