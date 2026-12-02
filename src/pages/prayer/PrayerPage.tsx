@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AutoTextarea, CircleCheck, Disclosure, Fab, Picker, Segmented } from '../../components/controls'
 import { NamedListEditor } from '../../components/NamedListEditor'
-import { Confirm, Sheet } from '../../components/overlays'
+import { Confirm, Sheet, useNoPullToRefresh } from '../../components/overlays'
 import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader, TextField } from '../../components/ui'
 import { IconEdit, IconPrayer } from '../../icons'
@@ -28,6 +28,8 @@ const readView = (): View => {
 }
 
 export function PrayerPage() {
+  // Scrolling up through prayers must never reload the page.
+  useNoPullToRefresh(true)
   const prayers = useStore((s) => s.prayers)
   const categories = useStore((s) => s.prayerCategories)
   const togglePrayed = useStore((s) => s.togglePrayed)

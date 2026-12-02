@@ -35,7 +35,7 @@ function useClearToastOnOpen(open: boolean) {
  * not reload the page (Chrome's pull-to-refresh) and close what you were reading.
  */
 let screensOpen = 0
-function useNoPullToRefresh(open: boolean) {
+export function useNoPullToRefresh(open: boolean) {
   useEffect(() => {
     if (!open) return
     screensOpen++
@@ -60,6 +60,7 @@ interface SheetProps {
 export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
   useBackHandler(open, onClose)
   useClearToastOnOpen(open)
+  useNoPullToRefresh(open)
   const { render, shown } = usePresence(open)
   if (!render) return null
   return createPortal(
