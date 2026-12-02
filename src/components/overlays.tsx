@@ -108,9 +108,11 @@ interface ScreenProps {
   actions?: ReactNode
   children: ReactNode
   footer?: ReactNode
+  /** No title bar: the content brings its own header (it must offer a way back). */
+  bare?: boolean
 }
 
-export function Screen({ open, onClose, title, actions, children, footer, wide }: ScreenProps) {
+export function Screen({ open, onClose, title, actions, children, footer, wide, bare }: ScreenProps) {
   useBackHandler(open, onClose)
   useClearToastOnOpen(open)
   const { render, shown } = usePresence(open, 280)
@@ -120,12 +122,14 @@ export function Screen({ open, onClose, title, actions, children, footer, wide }
     {/* Desktop: clicking outside the side panel closes it (changes are already saved). */}
     <div className={cx('screen-backdrop', shown && 'is-open')} onClick={onClose} aria-hidden="true" />
     <div className={cx('screen', shown && 'is-open', wide && 'screen-wide')} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="screen-bar">
-        <IconButton label="Back" icon={IconBack} onClick={onClose} />
-        <h1 className="screen-title">{title}</h1>
-        <div className="screen-actions">{actions}</div>
-      </div>
-      <div className="screen-body">{children}</div>
+      {!bare && (
+        <div className="screen-bar">
+          <IconButton label="Back" icon={IconBack} onClick={onClose} />
+          <h1 className="screen-title">{title}</h1>
+          <div className="screen-actions">{actions}</div>
+        </div>
+      )}
+      <div className={cx('screen-body', bare && 'is-bare')}>{children}</div>
       {footer && <div className="screen-footer">{footer}</div>}
     </div>
     </>,

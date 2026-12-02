@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Disclosure } from '../../components/controls'
 import { DocText, DocView, parseLine } from '../../components/DocText'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { Button, IconButton, TextField } from '../../components/ui'
-import { IconContents, IconDots, IconPlus } from '../../icons'
+import { IconBack, IconCheck, IconChevron, IconContents, IconDots, IconPlus } from '../../icons'
 import { addDays, dateKey, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
-import { uid } from '../../lib/util'
+import { cx, uid } from '../../lib/util'
 import { entryId, GENERAL, useStore, type Data, type Review, type ReviewKind, type ReviewSection } from '../../store'
 import { COMMITMENTS_ID, GROUPS, reviewOrder, reviewTitle } from '../../store/reviewTemplates'
 
@@ -57,6 +57,7 @@ function glance(s: Data, from: string, to: string) {
 
 /* ---------- The document ---------- */
 
+/** A review on a phone: full screen. On a computer the document is the main view instead. */
 export function ReviewScreen({
   kind,
   id,
@@ -71,6 +72,27 @@ export function ReviewScreen({
   const [last, setLast] = useState(id)
   if (id && id !== last) setLast(id)
   const rid = id ?? last
+  return (
+    <Screen open={!!id} onClose={onClose} title={kind === 'family' ? 'Family review' : 'Review'} bare>
+      {rid && <ReviewDoc kind={kind} id={rid} onOpen={onOpen} onDeleted={onClose} onBack={onClose} />}
+    </Screen>
+  )
+}
+
+export function ReviewDoc({
+  kind,
+  id: rid,
+  onOpen,
+  onDeleted,
+  onBack,
+}: {
+  kind: ReviewKind
+  id: string
+  onOpen: (id: string) => void
+  onDeleted: () => void
+  /** Phone: the bar is the screen's header, so it has the way back. */
+  onBack?: () => void
+}) {
   const reviews = useStore((s) => (kind === 'family' ? s.familyReviews : s.reviews))
   const entries = useStore((s) => (kind === 'family' ? s.familyEntries : s.reviewEntries))
   const setText = useStore((s) => s.setReviewText)
@@ -84,8 +106,15 @@ export function ReviewScreen({
   const [contents, setContents] = useState(false)
   const [menu, setMenu] = useState<{ mode: 'section'; section: ReviewSection } | { mode: 'add'; group: string; parentId: string | null } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [allLast, setAllLast] = useState(false)
+  const top = useRef<HTMLDivElement>(null)
 
   const review = reviews.find((r) => r.id === rid)
+  // A different review: start at its top.
+  useEffect(() => {
+    top.current?.closest('.screen-body, .reviews-main')?.scrollTo(0, 0)
+  }, [rid])
   const textOf = (reviewId: string, sectionId: string) => entries.find((e) => e.id === entryId(reviewId, sectionId))?.text ?? ''
 
   /** The review before this one (same kind and period), for "last time" notes. */
@@ -160,7 +189,7 @@ export function ReviewScreen({
           <h3 className={depth ? 'review-sec-title is-child' : 'review-sec-title'}>{sec.title}</h3>
           <IconButton label={`Options for ${sec.title}`} icon={IconDots} onClick={() => setMenu({ mode: 'section', section: sec })} />
         </div>
-        {prevText.trim() && <LastTime label={prev ? reviewTitle(prev) : ''} text={prevText} />}
+        {prevText.trim() && <LastTime label={prev ? reviewTitle(prev) : ''} text={prevText} all={allLast} />}
         <DocText
           value={textOf(review.id, sec.id)}
           onChange={(t) => setText(kind, review.id, sec.id, t)}
@@ -173,15 +202,45 @@ export function ReviewScreen({
     )
   }
 
+  const ordered = [...reviews].sort((a, b) => reviewOrder(a) - reviewOrder(b))
+  const at = ordered.findIndex((r) => r.id === review.id)
+  const older = ordered[at - 1]
+  const newer = ordered[at + 1]
+  // An empty review made before older ones were imported: offer to start it from the latest earlier one.
+  const base = written === 0 && prev && prev.sections.some((x) => !review.sections.some((y) => y.id === x.id)) ? prev : undefined
+
   return (
-    <Screen
-      open={!!id}
-      onClose={onClose}
-      wide
-      title={`${kind === 'family' ? 'Family · ' : ''}${reviewTitle(review)}`}
-      actions={<IconButton label="Contents" icon={IconContents} onClick={() => setContents(true)} />}
-    >
+    <>
+      <div className={cx('doc-bar', onBack && 'is-header')} ref={top}>
+        {onBack && <IconButton label="Back to reviews" icon={IconBack} onClick={onBack} />}
+        <button type="button" className="doc-bar-title" onClick={() => setPicking(true)} aria-label={`${reviewTitle(review)}: choose another review`}>
+          <span>{kind === 'family' ? `Family · ${reviewTitle(review)}` : reviewTitle(review)}</span>
+          <IconChevron size={16} className="doc-bar-caret" />
+        </button>
+        <span className="doc-bar-gap" />
+        {prev && (
+          <button type="button" className={cx('doc-bar-toggle', allLast && 'is-on')} aria-pressed={allLast} onClick={() => setAllLast((v) => !v)}>
+            Last time
+          </button>
+        )}
+        <span className="doc-bar-pager">
+          <IconButton label={older ? `Open ${reviewTitle(older)}` : 'No earlier review'} icon={IconBack} disabled={!older} onClick={() => older && onOpen(older.id)} />
+          <IconButton label={newer ? `Open ${reviewTitle(newer)}` : 'No later review'} icon={IconChevron} disabled={!newer} onClick={() => newer && onOpen(newer.id)} />
+        </span>
+        <IconButton label="Contents" icon={IconContents} onClick={() => setContents(true)} />
+      </div>
       <div className="review-doc">
+        {base && (
+          <div className="card rebase">
+            <p className="family-text">
+              This review is still empty. Start it from your {reviewTitle(base)} review instead: the same roles, people and questions, with what you wrote then beside
+              each one.
+            </p>
+            <Button variant="primary" onClick={() => setSections(kind, review.id, base.sections.map((x) => ({ ...x })), [...base.groups])}>
+              Use {reviewTitle(base)}
+            </Button>
+          </div>
+        )}
         <p className="review-sub">
           {review.period === 'year' ? 'Annual review' : 'Quarterly review'} · {periodLabel(review)} · {written} of {review.sections.length} written
         </p>
@@ -257,15 +316,44 @@ export function ReviewScreen({
         destructive
         onConfirm={() => {
           deleteReview(kind, review.id)
-          onClose()
+          onDeleted()
         }}
       />
-    </Screen>
+
+      <Sheet open={picking} onClose={() => setPicking(false)} title={kind === 'family' ? 'Family reviews' : 'Your reviews'}>
+        <div className="group-card review-pick">
+          {[...ordered].reverse().map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={cx('row', r.id === review.id && 'is-current')}
+              onClick={() => {
+                setPicking(false)
+                if (r.id !== review.id) onOpen(r.id)
+              }}
+            >
+              <span className="row-label">
+                {reviewTitle(r)}
+                <span className="row-sub">{periodLabel(r)}</span>
+              </span>
+              {r.id === review.id && <IconCheck size={20} className="review-pick-on" />}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </>
   )
 }
 
-function LastTime({ label, text }: { label: string; text: string }) {
-  const [open, setOpen] = useState(false)
+function LastTime({ label, text, all }: { label: string; text: string; all: boolean }) {
+  const [own, setOpen] = useState(false)
+  const [lastAll, setLastAll] = useState(all)
+  if (all !== lastAll) {
+    // The "Last time" switch opens or closes them all.
+    setLastAll(all)
+    setOpen(all)
+  }
+  const open = own
   return (
     <div className="last-time">
       <Disclosure open={open} onToggle={() => setOpen((v) => !v)}>

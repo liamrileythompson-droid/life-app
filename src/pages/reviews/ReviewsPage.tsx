@@ -8,7 +8,9 @@ import { entryId, useStore, type Review, type ReviewKind, type ReviewPeriod } fr
 import { reviewOrder } from '../../store/reviewTemplates'
 import { allowFamily, joinFamily, shareFamily, stopFamily, syncNow } from '../../sync/client'
 import { useSync } from '../../sync/state'
-import { periodLabel, ReviewScreen } from './ReviewScreen'
+import { useIsDesktop } from '../../lib/desktop'
+import { cx } from '../../lib/util'
+import { periodLabel, ReviewDoc, ReviewScreen } from './ReviewScreen'
 
 const KIND_KEY = 'life.reviewsKind'
 const readKind = (): ReviewKind => {
@@ -41,74 +43,112 @@ export function ReviewsPage() {
     }
   }
 
+  const desktop = useIsDesktop()
   const sorted = [...reviews].sort((a, b) => reviewOrder(b) - reviewOrder(a))
   const years = [...new Set(sorted.map((r) => r.year))]
   const written = (r: Review) => r.sections.filter((s) => entries.find((e) => e.id === entryId(r.id, s.id))?.text.trim()).length
   const { year, quarter } = currentQuarter()
   const latest = sorted[0]
+  // On a computer one review is always open beside the list (the latest, until you pick another).
+  const shownId = desktop ? (sorted.some((r) => r.id === openId) ? openId : latest?.id ?? null) : openId
+
+  const header = (
+    <PageHeader
+      title="Reviews"
+      subtitle={latest ? `Latest: ${latest.period === 'year' ? `${latest.year} annual` : `${latest.year} Q${latest.quarter}`}` : 'Quarterly and annual reviews'}
+      actions={
+        <Button variant="primary" icon={IconPlus} className="head-add" onClick={() => setCreating(true)}>
+          New
+        </Button>
+      }
+    />
+  )
+
+  const list =
+    sorted.length === 0 ? (
+      <Empty
+        icon={IconReview}
+        title={kind === 'family' ? 'No family reviews yet' : 'No reviews yet'}
+        text={`Tap New to start your ${year} Q${quarter} review. Each review starts from the one before, so your roles and questions carry over. To bring in past reviews, use Settings → Import file.`}
+      />
+    ) : (
+      years.map((y) => (
+        <section key={y} className="group">
+          <h2 className="group-title">{y}</h2>
+          <div className="group-card">
+            {sorted
+              .filter((r) => r.year === y)
+              .map((r) => (
+                <button key={r.id} type="button" className={cx('row', desktop && r.id === shownId && 'is-current')} onClick={() => setOpenId(r.id)}>
+                  <span className="row-label">
+                    {r.period === 'year' ? 'Annual review' : `Q${r.quarter} review`}
+                    <span className="row-sub">{periodLabel(r)}</span>
+                  </span>
+                  <span className="row-detail num">
+                    {written(r)} of {r.sections.length}
+                  </span>
+                  {!desktop && <IconChevron size={20} className="row-chevron" />}
+                </button>
+              ))}
+          </div>
+        </section>
+      ))
+    )
+
+  const tabs = (
+    <Segmented<ReviewKind>
+      label="Whose reviews"
+      value={kind}
+      onChange={setKind}
+      options={[
+        { value: 'personal', label: 'Personal' },
+        { value: 'family', label: 'Family' },
+      ]}
+    />
+  )
+
+  const newSheet = (
+    <NewReviewSheet
+      open={creating}
+      kind={kind}
+      onClose={() => setCreating(false)}
+      onOpen={(id) => {
+        setCreating(false)
+        setOpenId(id)
+      }}
+    />
+  )
+
+  if (desktop) {
+    return (
+      <div className="reviews-desk">
+        <aside className="reviews-side">
+          {header}
+          {tabs}
+          {kind === 'family' && <FamilyCard />}
+          {list}
+        </aside>
+        <main className="reviews-main">
+          {shownId ? (
+            <ReviewDoc key={kind} kind={kind} id={shownId} onOpen={setOpenId} onDeleted={() => setOpenId(null)} />
+          ) : (
+            <div className="reviews-none">
+              <Empty icon={IconReview} title="Nothing open" text="Start a review with New, or pick one on the left." />
+            </div>
+          )}
+        </main>
+        {newSheet}
+      </div>
+    )
+  }
 
   return (
     <div className="page">
-      <PageHeader
-        title="Reviews"
-        subtitle={latest ? `Latest: ${latest.period === 'year' ? `${latest.year} annual` : `${latest.year} Q${latest.quarter}`}` : 'Quarterly and annual reviews'}
-        actions={
-          <Button variant="primary" icon={IconPlus} className="head-add" onClick={() => setCreating(true)}>
-            New
-          </Button>
-        }
-      />
-      <Segmented<ReviewKind>
-        label="Whose reviews"
-        value={kind}
-        onChange={setKind}
-        options={[
-          { value: 'personal', label: 'Personal' },
-          { value: 'family', label: 'Family' },
-        ]}
-      />
-
+      {header}
+      {tabs}
       {kind === 'family' && <FamilyCard />}
-
-      {sorted.length === 0 ? (
-        <Empty
-          icon={IconReview}
-          title={kind === 'family' ? 'No family reviews yet' : 'No reviews yet'}
-          text={`Tap New to start your ${year} Q${quarter} review. Each review starts from the one before, so your roles and questions carry over.`}
-        />
-      ) : (
-        years.map((y) => (
-          <section key={y} className="group">
-            <h2 className="group-title">{y}</h2>
-            <div className="group-card">
-              {sorted
-                .filter((r) => r.year === y)
-                .map((r) => (
-                  <button key={r.id} type="button" className="row" onClick={() => setOpenId(r.id)}>
-                    <span className="row-label">
-                      {r.period === 'year' ? 'Annual review' : `Q${r.quarter} review`}
-                      <span className="row-sub">{periodLabel(r)}</span>
-                    </span>
-                    <span className="row-detail num">
-                      {written(r)} of {r.sections.length}
-                    </span>
-                    <IconChevron size={20} className="row-chevron" />
-                  </button>
-                ))}
-            </div>
-          </section>
-        ))
-      )}
-
-      <NewReviewSheet
-        open={creating}
-        kind={kind}
-        onClose={() => setCreating(false)}
-        onOpen={(id) => {
-          setCreating(false)
-          setOpenId(id)
-        }}
-      />
+      {list}
+      {newSheet}
       <ReviewScreen kind={kind} id={openId} onClose={() => setOpenId(null)} onOpen={setOpenId} />
     </div>
   )

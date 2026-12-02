@@ -200,7 +200,7 @@ interface Actions {
   createReview: (kind: ReviewKind, period: ReviewPeriod, year: number, quarter: number | null) => string
   deleteReview: (kind: ReviewKind, id: string) => void
   setReviewText: (kind: ReviewKind, reviewId: string, sectionId: string, text: string) => void
-  setReviewSections: (kind: ReviewKind, reviewId: string, sections: ReviewSection[]) => void
+  setReviewSections: (kind: ReviewKind, reviewId: string, sections: ReviewSection[], groups?: string[]) => void
 
   replaceAll: (data: Data) => void
   /** Adds records from an import file, skipping any whose id is already here. Returns counts added. */
@@ -718,9 +718,9 @@ export const useStore = create<Store>()(
           return { [ek]: have ? list.map((e) => (e.id === id ? next : e)) : [...list, next] } as Partial<Data>
         })
       },
-      setReviewSections: (kind, reviewId, sections) => {
+      setReviewSections: (kind, reviewId, sections, groups) => {
         const [rk] = reviewKeys(kind)
-        setState((s) => ({ [rk]: (s[rk] as Review[]).map((r) => (r.id === reviewId ? { ...r, sections, updatedAt: now() } : r)) }) as Partial<Data>)
+        setState((s) => ({ [rk]: (s[rk] as Review[]).map((r) => (r.id === reviewId ? { ...r, sections, ...(groups ? { groups } : {}), updatedAt: now() } : r)) }) as Partial<Data>)
       },
 
       setPeopleOrder: (ids) =>
