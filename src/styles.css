@@ -3754,8 +3754,15 @@ body {
   border-color: rgba(255, 198, 41, 0.35);
 }
 
-.tag-strong {
+.tag.tag-strong {
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag.tag-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .stab-count,
