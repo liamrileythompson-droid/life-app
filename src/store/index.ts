@@ -3,13 +3,14 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Book, Data, Exercise, Habit, ListId, PageId, Person, Prayer, PrayerCategory, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { Book, Data, Exercise, Habit, ListId, Note, NoteCategory, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews']
 /** Pages added in later versions: appended to an existing bar rather than inserted. */
-const LATER_PAGES: PageId[] = ['reading']
+const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews']
 
 export const DEFAULT_LISTS: TodoList[] = [
   { id: 'personal', name: 'Personal', hidden: false },
@@ -19,6 +20,21 @@ export const DEFAULT_LISTS: TodoList[] = [
 ]
 
 export const GENERAL: PrayerCategory = { id: 'general', name: 'General' }
+
+/** Fixed ids, so the same categories on two devices are the same records. */
+export const DEFAULT_NOTE_CATEGORIES: NoteCategory[] = [
+  { id: 'quick', name: 'Quick' },
+  { id: 'personal', name: 'Personal' },
+  { id: 'ministry', name: 'Ministry' },
+  { id: 'work', name: 'Work' },
+  { id: 'longterm', name: 'Long term' },
+]
+
+/** Notes in Recently deleted are removed for good after this many days. */
+export const NOTE_TRASH_DAYS = 30
+
+const reviewKeys = (kind: ReviewKind) => (kind === 'family' ? (['familyReviews', 'familyEntries'] as const) : (['reviews', 'reviewEntries'] as const))
+export const entryId = (reviewId: string, sectionId: string) => `${reviewId}:${sectionId}`
 
 const now = () => Date.now()
 
@@ -60,6 +76,13 @@ export function defaultData(): Data {
     gymSessions: [],
     gymDefaultSets: DEFAULT_SETS,
     people: [],
+    notes: [],
+    noteCategories: DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c })),
+    reviews: [],
+    reviewEntries: [],
+    familyReviews: [],
+    familyEntries: [],
+    familyDeleted: {},
     books: [],
     deleted: {},
     stamps: {},
@@ -162,10 +185,30 @@ interface Actions {
   /** Saves the people list in this order (ids not given keep their place). */
   setPeopleOrder: (ids: string[]) => void
 
+  addNote: (categoryId: string, init?: { title?: string; body?: string }) => string
+  updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'pinned' | 'categoryId'>>) => void
+  trashNote: (id: string) => void
+  restoreNote: (id: string) => void
+  deleteNote: (id: string) => void
+  purgeOldNotes: () => void
+  addNoteCategory: (name: string) => string
+  renameNoteCategory: (id: string, name: string) => void
+  reorderNoteCategories: (ids: string[]) => void
+  setNoteCategoryHidden: (id: string, hidden: boolean) => void
+  deleteNoteCategory: (id: string) => void
+
+  createReview: (kind: ReviewKind, period: ReviewPeriod, year: number, quarter: number | null) => string
+  deleteReview: (kind: ReviewKind, id: string) => void
+  setReviewText: (kind: ReviewKind, reviewId: string, sectionId: string, text: string) => void
+  setReviewSections: (kind: ReviewKind, reviewId: string, sections: ReviewSection[]) => void
+
   replaceAll: (data: Data) => void
   /** Adds records from an import file, skipping any whose id is already here. Returns counts added. */
-  importRecords: (data: Partial<Data>) => Record<'tasks' | 'prayers' | 'stories' | 'people', number>
+  importRecords: (data: Partial<Data>) => Record<ImportKey, number>
 }
+
+export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const
+export type ImportKey = (typeof IMPORT_KEYS)[number]
 
 export type Store = Data & Actions
 
@@ -597,6 +640,89 @@ export const useStore = create<Store>()(
 
       deletePerson: (id) => setState((s) => ({ people: s.people.filter((p) => p.id !== id) })),
 
+      /* ---------- Notes ---------- */
+
+      addNote: (categoryId, init) => {
+        const id = uid()
+        const t = now()
+        setState((s) => ({
+          notes: [{ id, categoryId, title: init?.title ?? '', body: init?.body ?? '', pinned: false, trashedAt: null, createdAt: t, updatedAt: t }, ...s.notes],
+        }))
+        return id
+      },
+      updateNote: (id, patch) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: now() } : n)) })),
+      trashNote: (id) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, trashedAt: now(), pinned: false, updatedAt: now() } : n)) })),
+      restoreNote: (id) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, trashedAt: null, updatedAt: now() } : n)) })),
+      deleteNote: (id) => setState((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+      purgeOldNotes: () => {
+        const cutoff = now() - NOTE_TRASH_DAYS * 86_400_000
+        if (getState().notes.some((n) => n.trashedAt && n.trashedAt < cutoff)) {
+          setState((s) => ({ notes: s.notes.filter((n) => !n.trashedAt || n.trashedAt >= cutoff) }))
+        }
+      },
+      addNoteCategory: (name) => {
+        const id = uid()
+        setState((s) => ({ noteCategories: [...s.noteCategories, { id, name: name.trim(), updatedAt: now() }] }))
+        return id
+      },
+      renameNoteCategory: (id, name) =>
+        setState((s) => ({ noteCategories: s.noteCategories.map((c) => (c.id === id ? { ...c, name: name.trim(), updatedAt: now() } : c)) })),
+      reorderNoteCategories: (ids) =>
+        setState((s) => ({ noteCategories: ids.map((id) => s.noteCategories.find((c) => c.id === id)).filter((c): c is NoteCategory => !!c) })),
+      setNoteCategoryHidden: (id, hidden) =>
+        setState((s) => ({ noteCategories: s.noteCategories.map((c) => (c.id === id ? { ...c, hidden, updatedAt: now() } : c)) })),
+      deleteNoteCategory: (id) =>
+        setState((s) => {
+          const rest = s.noteCategories.filter((c) => c.id !== id)
+          const to = rest[0]?.id ?? 'quick'
+          return {
+            noteCategories: rest.length ? rest : DEFAULT_NOTE_CATEGORIES.slice(0, 1).map((c) => ({ ...c })),
+            notes: s.notes.map((n) => (n.categoryId === id ? { ...n, categoryId: to, updatedAt: now() } : n)),
+          }
+        }),
+
+      /* ---------- Reviews ---------- */
+
+      createReview: (kind, period, year, quarter) => {
+        const [rk] = reviewKeys(kind)
+        const id = uid()
+        const order = reviewOrder({ year, quarter, period })
+        // Start from the most recent review of the same kind: same roles, people and questions.
+        const earlier = (getState()[rk] as Review[])
+          .filter((r) => r.period === period && reviewOrder(r) < order)
+          .sort((a, b) => reviewOrder(b) - reviewOrder(a))[0]
+        const base = earlier ? { groups: [...earlier.groups], sections: earlier.sections.map((x) => ({ ...x })) } : templateFor(kind, period)
+        if (kind === 'personal' && period === 'quarter') {
+          // Older reviews might lack the standard questions; make sure they're there.
+          for (const t of topicSections()) if (!base.sections.some((x) => x.id === t.id)) base.sections.push(t)
+          if (!base.sections.some((x) => x.id === COMMITMENTS_ID)) base.sections.push(templateFor('personal', 'quarter').sections.find((x) => x.id === COMMITMENTS_ID)!)
+          for (const g of templateFor('personal', 'quarter').groups) if (!base.groups.includes(g)) base.groups.push(g)
+        }
+        const t = now()
+        const review: Review = { id, kind, period, year, quarter: period === 'year' ? null : quarter, ...base, createdAt: t, updatedAt: t }
+        setState((s) => ({ [rk]: [...(s[rk] as Review[]), review] }) as Partial<Data>)
+        return id
+      },
+      deleteReview: (kind, id) => {
+        const [rk, ek] = reviewKeys(kind)
+        setState((s) => ({ [rk]: (s[rk] as Review[]).filter((r) => r.id !== id), [ek]: (s[ek] as ReviewEntry[]).filter((e) => e.reviewId !== id) }) as Partial<Data>)
+      },
+      setReviewText: (kind, reviewId, sectionId, text) => {
+        const [, ek] = reviewKeys(kind)
+        const id = entryId(reviewId, sectionId)
+        setState((s) => {
+          const list = s[ek] as ReviewEntry[]
+          const have = list.find((e) => e.id === id)
+          if (have?.text === text) return {}
+          const next: ReviewEntry = { id, reviewId, sectionId, text, updatedAt: now() }
+          return { [ek]: have ? list.map((e) => (e.id === id ? next : e)) : [...list, next] } as Partial<Data>
+        })
+      },
+      setReviewSections: (kind, reviewId, sections) => {
+        const [rk] = reviewKeys(kind)
+        setState((s) => ({ [rk]: (s[rk] as Review[]).map((r) => (r.id === reviewId ? { ...r, sections, updatedAt: now() } : r)) }) as Partial<Data>)
+      },
+
       setPeopleOrder: (ids) =>
         setState((s) => {
           const byId = new Map(s.people.map((p) => [p.id, p]))
@@ -609,7 +735,7 @@ export const useStore = create<Store>()(
       replaceAll: (data) => setState(normalize(data)),
 
       importRecords: (data) => {
-        const counts = { tasks: 0, prayers: 0, stories: 0, people: 0 }
+        const counts = Object.fromEntries(IMPORT_KEYS.map((k) => [k, 0])) as Record<ImportKey, number>
         setState((s) => {
           const next: Partial<Data> = {}
           for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
@@ -679,6 +805,21 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   const cats = new Set(d.prayerCategories.map((c) => c.id))
   d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
 
+  // Notes and reviews (added in 0.15)
+  if (!Array.isArray(d.noteCategories) || d.noteCategories.length === 0) d.noteCategories = DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c }))
+  if (!Array.isArray(d.notes)) d.notes = []
+  const noteCats = new Set(d.noteCategories.map((c) => c.id))
+  d.notes = d.notes.map((n) => ({
+    ...n,
+    title: n.title ?? '',
+    body: n.body ?? '',
+    pinned: !!n.pinned,
+    trashedAt: n.trashedAt ?? null,
+    categoryId: noteCats.has(n.categoryId) ? n.categoryId : d.noteCategories[0].id,
+  }))
+  for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []
+  if (!d.familyDeleted || typeof d.familyDeleted !== 'object') d.familyDeleted = {}
+
   d.showToday = d.showToday !== false
   if (!Array.isArray(d.books)) d.books = []
   if (!d.deleted || typeof d.deleted !== 'object') d.deleted = {}
@@ -733,7 +874,23 @@ export const withinDays = (due: string, days: number) => due <= dateKey(addDays(
 /* ===================== Change stamps (for syncing between devices) ===================== */
 
 /** Collections synced between devices by record id (tasks sync through Microsoft To Do instead). */
-export const SYNCED_COLLECTIONS = ['habits', 'prayers', 'stories', 'people', 'gymSessions', 'workouts', 'prayerCategories', 'lists', 'books'] as const
+export const SYNCED_COLLECTIONS = [
+  'habits',
+  'prayers',
+  'stories',
+  'people',
+  'gymSessions',
+  'workouts',
+  'prayerCategories',
+  'lists',
+  'books',
+  'notes',
+  'noteCategories',
+  'reviews',
+  'reviewEntries',
+] as const
+/** Shared between two Microsoft accounts through the family file, not your own OneDrive file. */
+export const FAMILY_COLLECTIONS = ['familyReviews', 'familyEntries'] as const
 type Rec = { id: string; updatedAt?: number }
 
 let stamping = false
@@ -752,8 +909,10 @@ export function startChangeStamps() {
     const t = Date.now()
     const patch: Partial<Data> = {}
     let deleted = s.deleted
+    let familyDeleted = s.familyDeleted
     let stamps = s.stamps
-    for (const key of SYNCED_COLLECTIONS) {
+    for (const key of [...SYNCED_COLLECTIONS, ...FAMILY_COLLECTIONS]) {
+      const family = (FAMILY_COLLECTIONS as readonly string[]).includes(key)
       const cur = s[key] as unknown as Rec[]
       const old = prev[key] as unknown as Rec[]
       if (cur === old) continue
@@ -769,8 +928,13 @@ export function startChangeStamps() {
       })
       if (touched) (patch as Record<string, unknown>)[key] = next
       if (oldById.size) {
-        deleted = { ...deleted }
-        for (const id of oldById.keys()) deleted[id] = t
+        if (family) {
+          familyDeleted = { ...familyDeleted }
+          for (const id of oldById.keys()) familyDeleted[id] = t
+        } else {
+          deleted = { ...deleted }
+          for (const id of oldById.keys()) deleted[id] = t
+        }
       }
       const order = (xs: Rec[]) => xs.map((r) => r.id).join('|')
       const kept = new Set(cur.map((r) => r.id))
@@ -784,6 +948,7 @@ export function startChangeStamps() {
       }
     }
     if (deleted !== s.deleted) patch.deleted = deleted
+    if (familyDeleted !== s.familyDeleted) patch.familyDeleted = familyDeleted
     if (stamps !== s.stamps) patch.stamps = stamps
     if (Object.keys(patch).length) {
       stamping = true

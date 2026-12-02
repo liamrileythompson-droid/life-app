@@ -25,6 +25,18 @@ export interface Link {
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'signin' | 'error'
 
+/** The family review file, shared between two Microsoft accounts. */
+export interface FamilyLink {
+  driveId: string
+  itemId: string
+  /** owner: the file is in this account's OneDrive. member: it was shared with this account. */
+  role: 'owner' | 'member'
+  /** The other person (email or name), when known. */
+  with: string | null
+}
+
+export type FamilyStatus = 'off' | 'idle' | 'syncing' | 'consent' | 'error'
+
 interface SyncState {
   connected: boolean
   account: string | null
@@ -38,6 +50,10 @@ interface SyncState {
   lastDocSync: number | null
   status: SyncStatus
   error: string | null
+  family: FamilyLink | null
+  familyStatus: FamilyStatus
+  familyError: string | null
+  lastFamilySync: number | null
 }
 
 const storage: StateStorage = {
@@ -56,13 +72,24 @@ export const emptySync = (): SyncState => ({
   lastDocSync: null,
   status: 'off',
   error: null,
+  family: null,
+  familyStatus: 'off',
+  familyError: null,
+  lastFamilySync: null,
 })
 
 export const useSync = create<SyncState>()(
   persist(() => emptySync(), {
     name: 'life-sync',
     storage: createJSONStorage(() => storage),
-    partialize: (s) => ({ ...s, status: s.connected ? 'idle' : 'off', error: null }),
+    partialize: (s) => ({
+      ...s,
+      status: s.connected ? 'idle' : 'off',
+      error: null,
+      familyStatus: s.family ? (s.familyStatus === 'consent' ? 'consent' : 'idle') : 'off',
+      familyError: null,
+    }),
+    merge: (saved, current) => ({ ...current, ...(saved as Partial<SyncState>) }),
   }),
 )
 

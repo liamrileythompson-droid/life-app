@@ -4360,3 +4360,506 @@ html {
 .pick-empty {
   padding: 14px 16px;
 }
+
+/* =====================================================================
+   Notes
+   ===================================================================== */
+.note-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.note-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--hairline);
+  min-width: 0;
+}
+
+.note-row:last-child {
+  border-bottom: 0;
+}
+
+.note-row:active {
+  background: var(--surface-2);
+}
+
+.note-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.note-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-pin {
+  flex: none;
+  color: var(--accent);
+}
+
+.note-snippet {
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.note-meta {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.notes-results {
+  margin-top: 4px;
+}
+
+.trash-row {
+  gap: 8px;
+}
+
+.btn-sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.icon-btn.is-on {
+  color: var(--accent);
+}
+
+.note-detail {
+  gap: 14px;
+}
+
+.note-body {
+  min-height: 40dvh;
+}
+
+.note-foot {
+  margin-top: 4px;
+}
+
+/* =====================================================================
+   Document text (notes and reviews)
+   ===================================================================== */
+.doc-text {
+  border-radius: var(--r-m);
+  cursor: text;
+  min-height: 44px;
+}
+
+.doc-text:not(.is-editing) {
+  padding: 8px 4px;
+  margin: 0 -4px;
+}
+
+.doc-text:not(.is-editing):active {
+  background: var(--surface-1);
+}
+
+.doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.doc strong {
+  font-weight: 700;
+}
+
+.doc-h {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin-top: 6px;
+}
+
+.doc-gap {
+  height: 8px;
+}
+
+.doc-bullet {
+  position: relative;
+}
+
+.doc-bullet::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 0.68em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.doc-bullet.lvl-1::before {
+  background: transparent;
+  border: 1.5px solid var(--text-2);
+  width: 5px;
+  height: 5px;
+}
+
+.doc-bullet.lvl-2::before {
+  background: var(--text-3);
+  border-radius: 1px;
+}
+
+.doc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.doc-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  color: var(--on-accent);
+}
+
+.doc-check.is-done .doc-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.doc-check.is-done span {
+  color: var(--text-3);
+}
+
+.doc-empty {
+  color: var(--text-3);
+  font-size: 15.5px;
+}
+
+.doc-input {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-m);
+  padding: 10px 12px;
+  outline: none;
+  overflow: hidden;
+}
+
+.doc-toolbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 4px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.doc-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.doc-tool {
+  flex: none;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.doc-tool:active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.doc-tool-text {
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.doc-done {
+  color: var(--accent);
+}
+
+.doc-tool-gap {
+  flex: 1;
+  min-width: 6px;
+}
+
+/* =====================================================================
+   Reviews
+   ===================================================================== */
+.review-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.review-sub {
+  color: var(--text-2);
+  font-size: 14.5px;
+  margin: 0 4px;
+}
+
+.review-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-margin-top: 12px;
+}
+
+.review-group-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  padding: 18px 4px 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.review-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0 10px;
+  scroll-margin-top: 12px;
+}
+
+.review-sec.is-child {
+  margin-left: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.review-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.review-sec-title {
+  font-size: 17.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  padding: 0 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-sec-title.is-child {
+  font-size: 16px;
+  color: var(--text);
+}
+
+.last-time .disclosure {
+  min-height: 34px;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+
+.last-time-body {
+  margin: 2px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg);
+}
+
+.last-time-body .doc {
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+.review-add {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.review-delete {
+  margin-top: 24px;
+  align-self: center;
+}
+
+.contents {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contents-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.contents-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  text-align: left;
+  font-size: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.contents-row.is-child {
+  padding-left: 22px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.contents-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.glance,
+.commitments,
+.year-quarters,
+.family-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.glance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.glance-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+.glance-label {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.3;
+}
+
+.commit-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.commit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.commit-row:last-child {
+  border-bottom: 0;
+}
+
+.commit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15.5px;
+  overflow-wrap: anywhere;
+}
+
+.commit-stat {
+  flex: none;
+  color: var(--accent);
+  font-weight: 650;
+  text-align: right;
+}
+
+.commit-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.yq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.yq-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0 10px 4px;
+}
+
+.family-text {
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.row-plain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .glance-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}

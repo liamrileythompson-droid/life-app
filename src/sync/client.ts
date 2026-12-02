@@ -28,3 +28,23 @@ export async function syncNow() {
   const m = await load()
   await m.runSync()
 }
+
+export async function shareFamily(email: string) {
+  const m = await load()
+  await m.shareFamily(email)
+}
+
+export async function joinFamily(link?: string) {
+  const m = await load()
+  await m.joinFamily(link)
+}
+
+export async function stopFamily() {
+  const m = await load()
+  await m.stopFamily()
+}
+
+export async function allowFamily() {
+  const m = await load()
+  await m.allowFamily()
+}

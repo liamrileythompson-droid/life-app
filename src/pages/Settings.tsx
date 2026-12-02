@@ -17,7 +17,7 @@ import { CategoriesEditor } from './prayer/PrayerPage'
 import { ListsEditor } from './todo/ListsEditor'
 import { BAR_SLOTS, PAGES } from './registry'
 
-const APP_VERSION = '0.14.1'
+const APP_VERSION = '0.15.0'
 const BUILT = new Date(__BUILD_TIME__).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A full backup (replaces everything) or an import file (adds records). */
@@ -28,7 +28,7 @@ interface LifeFile {
   data: Partial<Data>
 }
 
-const COUNT_KEYS = ['tasks', 'prayers', 'people', 'stories'] as const
+const COUNT_KEYS = ['tasks', 'prayers', 'people', 'stories', 'notes', 'reviews', 'familyReviews'] as const
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function describe(data: Partial<Data>) {
@@ -37,6 +37,9 @@ function describe(data: Partial<Data>) {
     data.prayers?.length && plural(data.prayers.length, 'prayer'),
     data.people?.length && plural(data.people.length, 'person').replace('persons', 'people'),
     data.stories?.length && plural(data.stories.length, 'story').replace('storys', 'stories'),
+    data.notes?.length && plural(data.notes.length, 'note'),
+    data.reviews?.length && plural(data.reviews.length, 'personal review'),
+    data.familyReviews?.length && plural(data.familyReviews.length, 'family review'),
   ].filter(Boolean)
   return parts.length ? parts.join(', ') : 'nothing new'
 }

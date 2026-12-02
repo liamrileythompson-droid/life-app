@@ -1,7 +1,7 @@
 import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from '@azure/msal-browser'
 import { dateKey } from '../lib/date'
 import { uid } from '../lib/util'
-import { SYNCED_COLLECTIONS, applySynced, useStore, type Data, type Subtask, type Task } from '../store'
+import { FAMILY_COLLECTIONS, SYNCED_COLLECTIONS, applySynced, useStore, type Data, type Subtask, type Task } from '../store'
 import { SYNCED_LISTS, emptySync, hasAuthResponse, useSync, type Link } from './state'
 
 /*
@@ -21,6 +21,8 @@ const GRAPH = 'https://graph.microsoft.com/v1.0'
 /* ===================== Sign-in ===================== */
 
 class NeedsSignIn extends Error {}
+/** The family file needs one extra permission (files shared between your accounts). */
+class NeedsConsent extends Error {}
 
 /** Local test runs can supply a token instead of signing in (never on the real site). */
 const testToken = () => (location.hostname === 'localhost' ? localStorage.getItem('life.testToken') : null)
@@ -104,17 +106,21 @@ export async function signIn() {
   await app.loginRedirect(account ? { scopes: SCOPES, loginHint: account.username } : { scopes: SCOPES, prompt: 'select_account' })
 }
 
-async function getToken(): Promise<string> {
+async function getToken(scopes: string[] = SCOPES): Promise<string> {
   const t = testToken()
   if (t) return t
   const app = await msal()
   const account = currentAccount(app)
   if (!account) throw new NeedsSignIn()
   try {
-    const r = await app.acquireTokenSilent({ scopes: SCOPES, account })
+    const r = await app.acquireTokenSilent({ scopes, account })
     return r.accessToken
   } catch (e) {
-    if (e instanceof InteractionRequiredAuthError) throw new NeedsSignIn()
+    if (e instanceof InteractionRequiredAuthError) {
+      // Extra permission never granted, versus the everyday sign-in running out.
+      if (scopes !== SCOPES && /consent|AADSTS65001/i.test(`${e.errorCode} ${e.message}`)) throw new NeedsConsent()
+      throw scopes === SCOPES ? new NeedsSignIn() : new NeedsConsent()
+    }
     throw e
   }
 }
@@ -139,9 +145,9 @@ class GraphError extends Error {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function graph<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
+async function graph<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>, scopes: string[] = SCOPES): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const token = await getToken()
+    const token = await getToken(scopes)
     const res = await fetch(path.startsWith('http') ? path : GRAPH + path, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...extraHeaders },
@@ -534,7 +540,8 @@ export function runSync(): Promise<void> {
       try {
         // Tasks (Microsoft To Do) and everything else (OneDrive) sync independently,
         // so a problem with one doesn't hold up the other.
-        const results = await Promise.allSettled([syncAll(), syncDoc()])
+        // The family file reports its own problems (see familyStatus) so it never blocks yours.
+        const results = await Promise.allSettled([syncAll(), syncDoc(), syncFamilySafe()])
         const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined
         if (failed) throw failed.reason
         useSync.setState({ status: 'idle', lastSync: Date.now(), error: null })
@@ -568,7 +575,13 @@ function listen() {
   listening = true
   // Changes in Life go up shortly after you make them.
   useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.lists !== prev.lists || s.habitLog !== prev.habitLog || SYNCED_COLLECTIONS.some((k) => s[k] !== prev[k]))
+    if (
+      s.tasks !== prev.tasks ||
+      s.lists !== prev.lists ||
+      s.habitLog !== prev.habitLog ||
+      SYNCED_COLLECTIONS.some((k) => s[k] !== prev[k]) ||
+      FAMILY_COLLECTIONS.some((k) => s[k] !== prev[k])
+    )
       syncSoon(2500)
   })
   // Changes made in the widget come down whenever the app is opened.
@@ -805,4 +818,188 @@ async function syncDoc() {
       throw e
     }
   }
+}
+
+/* ===================== Family review: one file shared between two accounts ===================== */
+
+/*
+ * The family review lives in Apps/<app>/life-family.json in the OneDrive of whoever
+ * shared it, shared with exactly one other Microsoft account (edit, sign-in required:
+ * nobody else can open it, even with the link). Each phone merges its copy with the
+ * file one section at a time, so you can both write at once.
+ * Reaching a file in someone else's OneDrive needs one extra permission
+ * (Files.ReadWrite.All), asked for only when the family review is set up.
+ */
+
+const FAMILY_FILE = 'life-family.json'
+const FAMILY_SCOPES = [...SCOPES, 'Files.ReadWrite.All']
+type FamilyData = Pick<Data, 'familyReviews' | 'familyEntries' | 'familyDeleted'>
+interface FamilyDoc {
+  app: 'life-family'
+  v: 1
+  savedAt: number
+  data: FamilyData
+}
+interface DriveItem {
+  id: string
+  name?: string
+  eTag?: string
+  parentReference?: { driveId?: string }
+  '@microsoft.graph.downloadUrl'?: string
+  remoteItem?: DriveItem
+  createdBy?: { user?: { displayName?: string } }
+  shared?: { owner?: { user?: { displayName?: string; email?: string } } }
+}
+
+const pickFamily = (d: Data): FamilyData => ({ familyReviews: d.familyReviews, familyEntries: d.familyEntries, familyDeleted: d.familyDeleted })
+
+function mergeList<T extends Rec>(a: T[], b: T[], deleted: Record<string, number>): T[] {
+  const best = new Map<string, T>()
+  for (const r of [...b, ...a]) {
+    const have = best.get(r.id)
+    if (!have || (r.updatedAt ?? 0) >= (have.updatedAt ?? 0)) best.set(r.id, r)
+  }
+  const out: T[] = []
+  const seen = new Set<string>()
+  for (const r of [...a, ...b]) {
+    if (seen.has(r.id)) continue
+    seen.add(r.id)
+    const keep = best.get(r.id)!
+    if (deleted[r.id] !== undefined && deleted[r.id] >= (keep.updatedAt ?? 0)) continue
+    out.push(keep)
+  }
+  return out
+}
+
+export function mergeFamily(a: FamilyData, b: FamilyData): FamilyData {
+  const deleted: Record<string, number> = { ...(b.familyDeleted ?? {}) }
+  for (const [id, t] of Object.entries(a.familyDeleted ?? {})) deleted[id] = Math.max(deleted[id] ?? 0, t)
+  const cutoff = Date.now() - TOMBSTONE_DAYS * 86_400_000
+  for (const [id, t] of Object.entries(deleted)) if (t < cutoff) delete deleted[id]
+  return {
+    familyReviews: mergeList(a.familyReviews ?? [], b.familyReviews ?? [], deleted),
+    familyEntries: mergeList(a.familyEntries ?? [], b.familyEntries ?? [], deleted),
+    familyDeleted: deleted,
+  }
+}
+
+const fgraph = <T>(method: string, path: string, body?: unknown, headers?: Record<string, string>) => graph<T>(method, path, body, headers, FAMILY_SCOPES)
+
+async function syncFamily() {
+  const link = useSync.getState().family
+  if (!link) return
+  const itemPath = `/drives/${link.driveId}/items/${link.itemId}`
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let meta: DriveItem
+    try {
+      meta = await fgraph<DriveItem>('GET', itemPath)
+    } catch (e) {
+      if (e instanceof GraphError && (e.status === 404 || e.status === 403))
+        throw new Error(link.role === 'member' ? 'The family review is no longer shared with this account.' : 'The family review file is missing from your OneDrive.')
+      throw e
+    }
+    let remote: FamilyData | null = null
+    const url = meta['@microsoft.graph.downloadUrl']
+    if (url) {
+      const res = await fetch(url)
+      if (!res.ok) throw new GraphError(res.status, 'could not download the family review')
+      const doc = (await res.json().catch(() => null)) as FamilyDoc | null
+      if (doc?.app === 'life-family') remote = doc.data
+    }
+    const local = pickFamily(useStore.getState())
+    const merged = remote ? mergeFamily(local, remote) : local
+    if (!sameData(merged, pickFamily(useStore.getState()))) applySynced(merged)
+    if (remote && sameData(merged, remote)) return
+    const body: FamilyDoc = { app: 'life-family', v: 1, savedAt: Date.now(), data: merged }
+    try {
+      await fgraph('PUT', `${itemPath}/content`, body, meta.eTag ? { 'If-Match': meta.eTag } : undefined)
+      return
+    } catch (e) {
+      if (e instanceof GraphError && (e.status === 412 || e.status === 409) && attempt < 2) continue
+      throw e
+    }
+  }
+}
+
+async function syncFamilySafe() {
+  if (!useSync.getState().family) return
+  useSync.setState({ familyStatus: 'syncing', familyError: null })
+  try {
+    await syncFamily()
+    useSync.setState({ familyStatus: 'idle', lastFamilySync: Date.now(), familyError: null })
+  } catch (e) {
+    if (e instanceof NeedsConsent) useSync.setState({ familyStatus: 'consent', familyError: null })
+    else if (e instanceof NeedsSignIn) useSync.setState({ familyStatus: 'idle' })
+    else useSync.setState({ familyStatus: 'error', familyError: e instanceof Error ? e.message : String(e) })
+  }
+}
+
+/** Puts the family review file in your OneDrive and shares it (edit) with one Microsoft account. */
+export async function shareFamily(email: string) {
+  const path = `/me/drive/special/approot:/${FAMILY_FILE}`
+  let item: DriveItem
+  try {
+    item = await fgraph<DriveItem>('GET', path)
+  } catch (e) {
+    if (!(e instanceof GraphError) || e.status !== 404) throw e
+    const body: FamilyDoc = { app: 'life-family', v: 1, savedAt: Date.now(), data: pickFamily(useStore.getState()) }
+    item = await fgraph<DriveItem>('PUT', `${path}:/content`, body, { 'If-None-Match': '*' })
+  }
+  const driveId = item.parentReference?.driveId
+  if (!driveId) throw new Error('OneDrive did not say where the file is')
+  await fgraph('POST', `/drives/${driveId}/items/${item.id}/invite`, {
+    recipients: [{ email: email.trim() }],
+    roles: ['write'],
+    requireSignIn: true,
+    sendInvitation: true,
+    message: 'Our family review in Life. Open Life on your phone: Reviews → Family → Join.',
+  })
+  useSync.setState({ family: { driveId, itemId: item.id, role: 'owner', with: email.trim() }, familyStatus: 'idle', familyError: null })
+  await syncFamilySafe()
+}
+
+/** Finds the family review shared with this account (or opens the link from the invite email). */
+export async function joinFamily(link?: string) {
+  let driveId: string | undefined
+  let itemId: string | undefined
+  let owner: string | null = null
+  if (link && link.trim()) {
+    const enc = 'u!' + btoa(unescape(encodeURIComponent(link.trim()))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-')
+    const item = await fgraph<DriveItem>('GET', `/shares/${enc}/driveItem`)
+    driveId = item.parentReference?.driveId
+    itemId = item.id
+    owner = item.createdBy?.user?.displayName ?? null
+  } else {
+    const found = await fgraph<{ value: DriveItem[] }>('GET', '/me/drive/sharedWithMe')
+    const hit = found.value.find((x) => (x.remoteItem?.name ?? x.name) === FAMILY_FILE)
+    if (!hit) throw new Error("No shared family review found yet. Ask for it to be shared with this Microsoft account, or paste the link from the invite email.")
+    const r = hit.remoteItem ?? hit
+    driveId = r.parentReference?.driveId
+    itemId = r.id
+    owner = r.shared?.owner?.user?.displayName ?? r.createdBy?.user?.displayName ?? null
+  }
+  if (!driveId || !itemId) throw new Error('OneDrive did not say where the file is')
+  useSync.setState({ family: { driveId, itemId, role: 'member', with: owner }, familyStatus: 'idle', familyError: null })
+  await syncFamilySafe()
+}
+
+/** Owner: removes the other person's access. Either side: stops syncing (writing stays on this phone). */
+export async function stopFamily() {
+  const link = useSync.getState().family
+  if (link?.role === 'owner') {
+    const perms = await fgraph<{ value: Array<{ id: string; roles?: string[] }> }>('GET', `/drives/${link.driveId}/items/${link.itemId}/permissions`)
+    for (const p of perms.value) if (!p.roles?.includes('owner')) await fgraph('DELETE', `/drives/${link.driveId}/items/${link.itemId}/permissions/${p.id}`)
+  }
+  useSync.setState({ family: null, familyStatus: 'off', familyError: null, lastFamilySync: null })
+}
+
+/** One-time permission for the shared file (a Microsoft page asks you to allow it). */
+export async function allowFamily() {
+  if (testToken()) {
+    useSync.setState({ familyStatus: 'idle' })
+    return runSync()
+  }
+  const app = await msal()
+  const account = currentAccount(app)
+  await app.acquireTokenRedirect({ scopes: FAMILY_SCOPES, ...(account ? { account, loginHint: account.username } : {}) })
 }

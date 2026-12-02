@@ -268,3 +268,93 @@ export const IconSidebar: Icon = (p) => (
     <path d="M9.5 4.5v15" />
   </Svg>
 )
+
+/** A page with a folded corner and lines: notes. */
+export const IconNotes: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" />
+    <path d="M14.5 3.5v4h4" />
+    <path d="M8.5 12h7" />
+    <path d="M8.5 15.5h5" />
+  </Svg>
+)
+
+/** A calendar page with a circling arrow: reviews. */
+export const IconReview: Icon = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+    <path d="M3.5 9.5h17" />
+    <path d="M8 3.5v3M16 3.5v3" />
+    <path d="M14.6 13.2a3 3 0 1 0 .4 2.6" />
+    <path d="M15 11.8v1.7h-1.7" />
+  </Svg>
+)
+
+/** A pushpin. */
+export const IconPin: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M9 4h6l-1 5 3 3.5H7L10 9 9 4Z" />
+    <path d="M12 12.5V20" />
+  </Svg>
+)
+
+/** Bulleted list. */
+export const IconBullets: Icon = (p) => (
+  <Svg {...p}>
+    <circle cx="5" cy="7" r="1" />
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="5" cy="17" r="1" />
+    <path d="M9.5 7H20M9.5 12H20M9.5 17H20" />
+  </Svg>
+)
+
+/** Checklist. */
+export const IconChecklist: Icon = (p) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="5" height="5" rx="1.2" />
+    <path d="m4.8 7 1 1 1.6-1.8" />
+    <rect x="3.5" y="14.5" width="5" height="5" rx="1.2" />
+    <path d="M11.5 7H20M11.5 17H20" />
+  </Svg>
+)
+
+/** Heading (a capital H). */
+export const IconHeading: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M6 5v14M18 5v14M6 12h12" />
+  </Svg>
+)
+
+/** Indent: arrow pushing lines right. */
+export const IconIndent: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M10 6.5h10M10 12h10M10 17.5h10" />
+    <path d="m4 9 3 3-3 3" />
+  </Svg>
+)
+
+/** Outdent: arrow pulling lines left. */
+export const IconOutdent: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M10 6.5h10M10 12h10M10 17.5h10" />
+    <path d="m7 9-3 3 3 3" />
+  </Svg>
+)
+
+/** Contents: a list with a marker on one line. */
+export const IconContents: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M4 6.5h16M8 12h12M8 17.5h12" />
+    <circle cx="4.5" cy="12" r=".8" />
+    <circle cx="4.5" cy="17.5" r=".8" />
+  </Svg>
+)
+
+/** Three dots: more options. */
+export const IconDots: Icon = (p) => (
+  <Svg {...p}>
+    <circle cx="6" cy="12" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="18" cy="12" r="1.2" />
+  </Svg>
+)

@@ -1,4 +1,4 @@
-export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews'
 
 export interface Habit {
   id: string
@@ -137,6 +137,63 @@ export interface Person {
   updatedAt: number
 }
 
+/* ---------- Notes ---------- */
+
+export interface NoteCategory {
+  id: string
+  name: string
+  hidden?: boolean
+  updatedAt?: number
+}
+
+export interface Note {
+  id: string
+  categoryId: string
+  title: string
+  /** Plain text with light markup: "# " heading, "- " bullet, "[ ] " / "[x] " checklist, two spaces per indent. */
+  body: string
+  pinned: boolean
+  /** In Recently deleted since this time (kept 30 days). */
+  trashedAt: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+/* ---------- Quarterly and annual reviews ---------- */
+
+export type ReviewKind = 'personal' | 'family'
+export type ReviewPeriod = 'quarter' | 'year'
+
+export interface ReviewSection {
+  /** Kept the same from one review to the next, so last quarter's notes line up. */
+  id: string
+  title: string
+  group: string
+  /** A person or topic under a role (e.g. Mum under Son). */
+  parentId: string | null
+}
+
+export interface Review {
+  id: string
+  kind: ReviewKind
+  period: ReviewPeriod
+  year: number
+  quarter: number | null
+  groups: string[]
+  sections: ReviewSection[]
+  createdAt: number
+  updatedAt: number
+}
+
+/** One section's writing; its own record so two people can edit different sections at once. */
+export interface ReviewEntry {
+  id: string // `${reviewId}:${sectionId}`
+  reviewId: string
+  sectionId: string
+  text: string
+  updatedAt: number
+}
+
 export interface Data {
   schema: 1
   tabOrder: PageId[]
@@ -163,4 +220,13 @@ export interface Data {
   /** How many sets each exercise starts with in a workout (more can be added on the day). */
   gymDefaultSets: number
   people: Person[]
+  notes: Note[]
+  noteCategories: NoteCategory[]
+  /** Personal reviews: synced with your own OneDrive like everything else. */
+  reviews: Review[]
+  reviewEntries: ReviewEntry[]
+  /** Family reviews: synced through one file shared between your two Microsoft accounts. */
+  familyReviews: Review[]
+  familyEntries: ReviewEntry[]
+  familyDeleted: Record<string, number>
 }
