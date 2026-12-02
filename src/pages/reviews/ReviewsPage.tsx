@@ -8,6 +8,7 @@ import { entryId, useStore, type Review, type ReviewKind, type ReviewPeriod } fr
 import { reviewOrder } from '../../store/reviewTemplates'
 import { allowFamily, joinFamily, shareFamily, stopFamily, syncNow } from '../../sync/client'
 import { useSync } from '../../sync/state'
+import { SidePanel } from '../../components/SidePanel'
 import { useIsDesktop } from '../../lib/desktop'
 import { cx } from '../../lib/util'
 import { periodLabel, ReviewDoc, ReviewScreen } from './ReviewScreen'
@@ -79,7 +80,7 @@ export function ReviewsPage() {
             {sorted
               .filter((r) => r.year === y)
               .map((r) => (
-                <button key={r.id} type="button" className={cx('row', desktop && r.id === shownId && 'is-current')} onClick={() => setOpenId(r.id)}>
+                <button key={r.id} type="button" data-nav className={cx('row', desktop && r.id === shownId && 'is-current')} onClick={() => setOpenId(r.id)}>
                   <span className="row-label">
                     {r.period === 'year' ? 'Annual review' : `Q${r.quarter} review`}
                     <span className="row-sub">{periodLabel(r)}</span>
@@ -122,12 +123,12 @@ export function ReviewsPage() {
   if (desktop) {
     return (
       <div className="reviews-desk">
-        <aside className="reviews-side">
+        <SidePanel id="reviews-list" label="Reviews" width={340} min={260} max={560} className="reviews-side">
           {header}
           {tabs}
           {kind === 'family' && <FamilyCard />}
           {list}
-        </aside>
+        </SidePanel>
         <main className="reviews-main">
           {shownId ? (
             <ReviewDoc key={kind} kind={kind} id={shownId} onOpen={setOpenId} onDeleted={() => setOpenId(null)} />

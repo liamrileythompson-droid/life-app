@@ -3,6 +3,7 @@ import { AutoTextarea, Fab, SearchField } from '../../components/controls'
 import { DocText, plainText, wordCount } from '../../components/DocText'
 import { NamedListEditor } from '../../components/NamedListEditor'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
+import { SidePanel } from '../../components/SidePanel'
 import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader, TextField } from '../../components/ui'
 import { IconBack, IconCheck, IconChevron, IconDots, IconEdit, IconFormat, IconImport, IconNotes, IconPin, IconPlus, IconTrash } from '../../icons'
@@ -94,7 +95,7 @@ function PageRows({ notes, onOpen, showPlace, selectedId }: { notes: Note[]; onO
   return (
     <>
       {notes.map((n) => (
-        <button key={n.id} type="button" className={cx('note-row', n.id === selectedId && 'is-current')} onClick={() => onOpen(n.id)}>
+        <button key={n.id} type="button" data-nav className={cx('note-row', n.id === selectedId && 'is-current')} onClick={() => onOpen(n.id)}>
           <span className="note-row-top">
             <span className="note-title">{noteTitle(n)}</span>
             {n.pinned && <IconPin size={16} className="note-pin" />}
@@ -280,7 +281,7 @@ function NotesDesk() {
 
   return (
     <div className="notes-desk">
-      <aside className="notes-nav">
+      <SidePanel id="notes-nav" label="Notebooks" width={250} min={190} max={420} className="notes-nav">
         <div className="notes-nav-head">
           <h1>Notes</h1>
           <span className="notes-nav-actions">
@@ -301,6 +302,7 @@ function NotesDesk() {
               {(loose > 0 || !secs.length) && (
                 <button
                   type="button"
+                  data-nav
                   className={cx('nb-item', !trashView && !query && place.categoryId === c.id && place.sectionId === null && 'is-current')}
                   onClick={() => setPlace({ categoryId: c.id, sectionId: null })}
                 >
@@ -310,7 +312,7 @@ function NotesDesk() {
               )}
               {secs.map((sec) => (
                 <div key={sec.id} className={cx('nb-item-row', !trashView && !query && place.sectionId === sec.id && 'is-current')}>
-                  <button type="button" className="nb-item" onClick={() => setPlace({ categoryId: c.id, sectionId: sec.id })}>
+                  <button type="button" data-nav className="nb-item" onClick={() => setPlace({ categoryId: c.id, sectionId: sec.id })}>
                     <span>{sec.name}</span>
                     <span className="nb-count num">{live.filter((n) => n.sectionId === sec.id).length}</span>
                   </button>
@@ -320,13 +322,13 @@ function NotesDesk() {
             </div>
           )
         })}
-        <button type="button" className={cx('nb-item nb-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
+        <button type="button" data-nav className={cx('nb-item nb-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
           <span>Recently deleted</span>
           <span className="nb-count num">{trash.length}</span>
         </button>
-      </aside>
+      </SidePanel>
 
-      <section className="notes-pages">
+      <SidePanel id="notes-pages" label="Pages" width={300} min={220} max={560} className="notes-pages">
         {query.trim() ? (
           <>
             <div className="notes-pages-head">
@@ -360,7 +362,7 @@ function NotesDesk() {
             </div>
           </>
         )}
-      </section>
+      </SidePanel>
 
       <main className="notes-main">
         {current && !trashView ? (
