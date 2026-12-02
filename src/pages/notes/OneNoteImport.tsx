@@ -18,6 +18,15 @@ import { useSync } from '../../sync/state'
  */
 
 type Step = 'start' | 'consent' | 'pick' | 'running' | 'done'
+interface Report {
+  name: string
+  dest: string
+  found: number
+  added: number
+  updated: number
+  failed: number
+  problem: string | null
+}
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '')
 
 export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -30,6 +39,7 @@ export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () =>
   const [progress, setProgress] = useState({ done: 0, total: 0, section: '' })
   const [result, setResult] = useState({ added: 0, updated: 0, images: 0, failed: 0 })
   const [error, setError] = useState<string | null>(null)
+  const [report, setReport] = useState<Report[]>([])
   const [busy, setBusy] = useState(false)
 
   /** Life notebook for a OneNote section: same name as the section, group or notebook, else the first. */
@@ -54,7 +64,7 @@ export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () =>
     } catch (e) {
       const m = await onenote()
       if (m.isConsentError(e)) setStep('consent')
-      else setError(e instanceof Error ? e.message : String(e))
+      else setError(m.oneNoteProblem(e))
     } finally {
       setBusy(false)
     }
@@ -63,61 +73,64 @@ export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () =>
   const run = async () => {
     const chosen = sections.filter((x) => !skip[x.id])
     setStep('running')
+    setError(null)
     const m = await onenote()
     const tally = { added: 0, updated: 0, images: 0, failed: 0 }
-    try {
-      // Count pages first so progress is honest.
-      const plan: Array<{ sec: OneNoteSection; pages: Awaited<ReturnType<typeof m.listOneNotePages>> }> = []
-      for (const sec of chosen) {
-        setProgress({ done: 0, total: 0, section: sec.name })
+    const report: Report[] = []
+    // Count pages first so progress is honest.
+    const plan: Array<{ sec: OneNoteSection; pages: Awaited<ReturnType<typeof m.listOneNotePages>> }> = []
+    for (const sec of chosen) {
+      setProgress({ done: 0, total: 0, section: sec.name })
+      try {
         plan.push({ sec, pages: await m.listOneNotePages(sec.id) })
-      }
-      const total = plan.reduce((n, p) => n + p.pages.length, 0)
-      let done = 0
-      for (const { sec, pages } of plan) {
-        const categoryId = dest[sec.id]
-        const section: NoteSection = { id: `on-${sec.id}`, categoryId, name: sec.group ? `${sec.group} › ${sec.name}` : sec.name, updatedAt: Date.now() }
-        const notes: Note[] = []
-        // A few at a time: quicker, and gentle on Microsoft's limits.
-        for (let i = 0; i < pages.length; i += 3) {
-          await Promise.all(
-            pages.slice(i, i + 3).map(async (p) => {
-              try {
-                const { text, images } = oneNoteHtmlToText(await m.oneNotePageHtml(p.id))
-                tally.images += images
-                notes.push({
-                  id: `on-${p.id}`,
-                  categoryId,
-                  sectionId: section.id,
-                  title: p.title.trim(),
-                  body: text,
-                  pinned: false,
-                  trashedAt: null,
-                  createdAt: Date.parse(p.created) || Date.now(),
-                  updatedAt: Date.parse(p.modified) || Date.now(),
-                })
-              } catch {
-                tally.failed++
-              }
-              done++
-              setProgress({ done, total, section: sec.name })
-            }),
-          )
-        }
-        const r = upsertImportedNotes([section], notes)
-        tally.added += r.added
-        tally.updated += r.updated
-      }
-      setResult(tally)
-      setStep('done')
-    } catch (e) {
-      if (m.isConsentError(e)) setStep('consent')
-      else {
-        setError(e instanceof Error ? e.message : String(e))
-        setResult(tally)
-        setStep('done')
+      } catch (e) {
+        if (m.isConsentError(e)) return setStep('consent')
+        report.push({ name: sec.name, dest: dest[sec.id], found: 0, added: 0, updated: 0, failed: 0, problem: m.oneNoteProblem(e) })
       }
     }
+    const total = plan.reduce((n, p) => n + p.pages.length, 0)
+    let done = 0
+    for (const { sec, pages } of plan) {
+      const categoryId = dest[sec.id]
+      const section: NoteSection = { id: `on-${sec.id}`, categoryId, name: sec.group ? `${sec.group} › ${sec.name}` : sec.name, updatedAt: Date.now() }
+      const row: Report = { name: section.name, dest: categoryId, found: pages.length, added: 0, updated: 0, failed: 0, problem: null }
+      const notes: Note[] = []
+      // One page at a time: OneNote limits how fast it can be read.
+      for (const p of pages) {
+        try {
+          const { text, images } = oneNoteHtmlToText(await m.oneNotePageHtml(p.id))
+          tally.images += images
+          notes.push({
+            id: `on-${p.id}`,
+            categoryId,
+            sectionId: section.id,
+            title: p.title.trim(),
+            body: text,
+            pinned: false,
+            trashedAt: null,
+            createdAt: Date.parse(p.created) || Date.now(),
+            updatedAt: Date.parse(p.modified) || Date.now(),
+          })
+        } catch (e) {
+          if (m.isConsentError(e)) return setStep('consent')
+          row.failed++
+          row.problem ??= m.oneNoteProblem(e)
+        }
+        done++
+        setProgress({ done, total, section: sec.name })
+      }
+      // Save each section as soon as it's read, so a later problem can't lose it.
+      const r = upsertImportedNotes(pages.length ? [section] : [], notes)
+      row.added = r.added
+      row.updated = r.updated
+      tally.added += r.added
+      tally.updated += r.updated
+      tally.failed += row.failed
+      report.push(row)
+    }
+    setResult(tally)
+    setReport(report)
+    setStep('done')
   }
 
   const close = () => {
@@ -230,7 +243,25 @@ export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () =>
               {result.images ? ` ${result.images} image${result.images === 1 ? '' : 's'} or attachment${result.images === 1 ? '' : 's'} stayed in OneNote.` : ''}
               {result.failed ? ` ${result.failed} page${result.failed === 1 ? '' : 's'} couldn't be read; importing again will try them.` : ''}
             </p>
+            {report.length > 0 && (
+              <div className="group-card">
+                {report.map((r) => (
+                  <div key={r.name} className="row onenote-report">
+                    <span className="row-label">
+                      {r.name}
+                      <span className="row-sub">
+                        {r.problem && !r.found
+                          ? r.problem
+                          : `${r.found} page${r.found === 1 ? '' : 's'} found → ${notebooks.find((n) => n.id === r.dest)?.name ?? ''}${r.failed ? ` · ${r.failed} couldn't be read: ${r.problem}` : ''}`}
+                      </span>
+                    </span>
+                    <span className="row-detail num">{r.added + r.updated}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             {error && <p className="family-text">{error}</p>}
+            <p className="fine-print">Imported pages are in Notes, in a section named after each OneNote section, inside the notebook shown.</p>
             <Button variant="primary" block onClick={close}>
               Done
             </Button>

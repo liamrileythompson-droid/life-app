@@ -1035,36 +1035,69 @@ interface RSection {
   parentSectionGroup?: { displayName?: string } | null
 }
 
+/**
+ * OneNote is strict about how fast it may be read, so every call waits as long
+ * as Microsoft asks (Retry-After) and tries again, rather than giving up.
+ */
+async function onenoteFetch(url: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const token = await getToken(NOTES_SCOPES)
+    const res = await fetch(url.startsWith('http') ? url : GRAPH + url, { headers: { Authorization: `Bearer ${token}` } })
+    if ((res.status === 429 || res.status === 503 || res.status === 504 || res.status >= 500) && attempt < 8) {
+      const wait = Number(res.headers.get('Retry-After')) || Math.min(2 ** attempt * 2, 60)
+      await sleep(Math.min(wait, 90) * 1000)
+      continue
+    }
+    if (res.status === 401) throw new NeedsSignIn()
+    if (res.status === 403 && attempt === 0) {
+      const body = await res.text().catch(() => '')
+      throw new GraphError(403, body)
+    }
+    if (!res.ok) throw new GraphError(res.status, await res.text().catch(() => ''))
+    return res
+  }
+}
+
+async function onenoteAll<T>(path: string): Promise<T[]> {
+  const out: T[] = []
+  let next: string | undefined = path
+  while (next) {
+    const page = (await (await onenoteFetch(next)).json()) as { value: T[]; '@odata.nextLink'?: string }
+    out.push(...page.value)
+    next = page['@odata.nextLink']
+  }
+  return out
+}
+
 export async function listOneNoteSections(): Promise<OneNoteSection[]> {
-  const raw = await graphAll<RSection>(
+  const raw = await onenoteAll<RSection>(
     '/me/onenote/sections?$select=id,displayName&$expand=parentNotebook($select=displayName),parentSectionGroup($select=displayName)&$top=100',
-    NOTES_SCOPES,
   )
   return raw.map((x) => ({ id: x.id, name: x.displayName, notebook: x.parentNotebook?.displayName ?? 'Notebook', group: x.parentSectionGroup?.displayName ?? null }))
 }
 
 export async function listOneNotePages(sectionId: string): Promise<OneNotePage[]> {
-  const raw = await graphAll<{ id: string; title?: string; createdDateTime?: string; lastModifiedDateTime?: string }>(
-    `/me/onenote/sections/${sectionId}/pages?$select=id,title,createdDateTime,lastModifiedDateTime&$top=100`,
-    NOTES_SCOPES,
+  const raw = await onenoteAll<{ id: string; title?: string; createdDateTime?: string; lastModifiedDateTime?: string }>(
+    `/me/onenote/sections/${encodeURIComponent(sectionId)}/pages?$select=id,title,createdDateTime,lastModifiedDateTime&$top=100`,
   )
   return raw.map((p) => ({ id: p.id, title: p.title ?? '', created: p.createdDateTime ?? '', modified: p.lastModifiedDateTime ?? '' }))
 }
 
 /** A page's content as HTML. */
 export async function oneNotePageHtml(pageId: string): Promise<string> {
-  for (let attempt = 0; ; attempt++) {
-    const token = await getToken(NOTES_SCOPES)
-    const res = await fetch(`${GRAPH}/me/onenote/pages/${pageId}/content`, { headers: { Authorization: `Bearer ${token}` } })
-    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
-      const wait = Number(res.headers.get('Retry-After')) || 2 ** attempt
-      await sleep(Math.min(wait, 30) * 1000)
-      continue
-    }
-    if (res.status === 401) throw new NeedsSignIn()
-    if (!res.ok) throw new GraphError(res.status, await res.text().catch(() => ''))
-    return res.text()
+  return (await onenoteFetch(`/me/onenote/pages/${encodeURIComponent(pageId)}/content`)).text()
+}
+
+/** A short, readable reason for a failed OneNote call. */
+export function oneNoteProblem(e: unknown): string {
+  if (e instanceof NeedsConsent) return 'Microsoft needs you to allow reading OneNote.'
+  if (e instanceof NeedsSignIn) return 'Your Microsoft sign-in needs renewing (Settings → Sync with Microsoft).'
+  if (e instanceof GraphError) {
+    const m = /"message"\s*:\s*"([^"]+)"/.exec(e.message)
+    return `Microsoft said ${e.status}${m ? `: ${m[1]}` : ''}`
   }
+  if (e instanceof TypeError) return "Couldn't reach Microsoft (offline?)."
+  return e instanceof Error ? e.message : String(e)
 }
 
 /** True when Microsoft still needs you to allow reading OneNote. */

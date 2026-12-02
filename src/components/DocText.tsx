@@ -8,9 +8,12 @@ import { cx } from '../lib/util'
  * Writing for notes and reviews. The text is stored as plain lines with light
  * markup, so it syncs, searches and exports cleanly:
  *   "# Heading"   "- Bullet"   "[ ] To do" / "[x] Done"   two spaces per indent
- * While you type, it's a plain text box that carries bullets and indents onto
- * the next line. The rest of the time it reads as a tidy document, and
- * checkboxes can be ticked with a tap.
+ *
+ * It looks exactly the same whether you're reading or typing. The page is drawn
+ * from the text character for character (a "- " becomes a yellow dot of the same
+ * width, "[ ] " a checkbox), and when you tap in, an invisible text box with the
+ * same font and line breaks sits on top to take your typing. Nothing moves, no
+ * box appears; only the cursor does.
  */
 
 export interface LineAction {
@@ -44,56 +47,84 @@ export const plainText = (text: string) =>
 
 export const wordCount = (text: string) => (plainText(text).match(/\S+/g) ?? []).length
 
-function inline(text: string): ReactNode {
-  const parts = text.split(/\*\*(.+?)\*\*/g)
-  return parts.map((p, i) => (i % 2 ? <strong key={i}>{p}</strong> : <Fragment key={i}>{p}</Fragment>))
+/** Bold keeps its stars (so widths match the text box), drawn faint, with the words emphasised. */
+function inline(text: string, key: string): ReactNode {
+  const parts = text.split(/(\*\*.+?\*\*)/g)
+  return parts.map((p, i) =>
+    /^\*\*.+\*\*$/.test(p) ? (
+      <Fragment key={`${key}-${i}`}>
+        <span className="mk-dim">**</span>
+        <span className="dt-bold">{p.slice(2, -2)}</span>
+        <span className="mk-dim">**</span>
+      </Fragment>
+    ) : (
+      <Fragment key={`${key}-${i}`}>{p}</Fragment>
+    ),
+  )
 }
 
-/** Read-only rendering (also used for "last quarter" notes). */
-export function DocView({ text, onToggle, placeholder }: { text: string; onToggle?: (index: number) => void; placeholder?: string }) {
-  if (!text.trim()) return <p className="doc-empty">{placeholder ?? 'Nothing written'}</p>
+const MARK = /^([ \t]*)(?:(#{1,2} )|([-*•] )|(\[( |x|X)\] ))?([\s\S]*)$/
+
+/**
+ * The text drawn as a page. Every character of `text` is here in order (markers
+ * included, just restyled), so it lines up exactly with the text box.
+ */
+function Page({ text, placeholder, onToggle }: { text: string; placeholder?: string; onToggle?: (line: number) => void }) {
+  if (!text) return <div className="dt-page is-empty">{placeholder ?? ''}</div>
+  const lines = text.split('\n')
   return (
-    <div className="doc">
-      {text.split('\n').map((raw, i) => {
-        const l = parseLine(raw)
-        const style = { paddingLeft: `${l.indent * 20}px` }
-        if (!l.text.trim() && l.kind !== 'check') return <div key={i} className="doc-gap" />
-        if (l.kind === 'h') return <h3 key={i} className="doc-h">{inline(l.text)}</h3>
-        if (l.kind === 'check') {
-          return (
-            <div key={i} className={cx('doc-line doc-check', l.done && 'is-done')} style={style}>
-              <button
-                type="button"
-                className="doc-box"
-                role="checkbox"
-                aria-checked={l.done}
-                aria-label={l.text || 'Checklist item'}
-                disabled={!onToggle}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggle?.(i)
-                }}
-              >
-                {l.done && (
-                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                    <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </button>
-              <span>{inline(l.text)}</span>
-            </div>
+    <div className="dt-page">
+      {lines.map((raw, i) => {
+        const m = MARK.exec(raw)!
+        const [, lead, h, bullet, check, box, rest] = m
+        const depth = Math.min(Math.floor(lead.replace(/\t/g, '  ').length / 2), 2)
+        const done = box === 'x' || box === 'X'
+        let line: ReactNode
+        if (h) line = <span className="dt-h"><span className="mk">{h}</span>{inline(rest, `${i}`)}</span>
+        else if (bullet)
+          line = (
+            <>
+              {lead}
+              <span className={cx('mk mk-bullet', `depth-${depth}`)}>{bullet}</span>
+              {inline(rest, `${i}`)}
+            </>
           )
-        }
+        else if (check)
+          line = (
+            <>
+              {lead}
+              <span
+                className={cx('mk mk-check', done && 'is-done')}
+                data-line={i}
+                role={onToggle ? 'checkbox' : undefined}
+                aria-checked={onToggle ? done : undefined}
+                aria-label={onToggle ? rest || 'Checklist item' : undefined}
+              >
+                {check}
+              </span>
+              <span className={done ? 'dt-done' : undefined}>{inline(rest, `${i}`)}</span>
+            </>
+          )
+        else line = inline(raw, `${i}`)
         return (
-          <div
-            key={i}
-            className={cx('doc-line', l.kind === 'bullet' && 'doc-bullet', l.kind === 'bullet' && `bullet-lvl-${Math.min(l.indent, 2)}`)}
-            style={l.kind === 'bullet' ? { marginLeft: `${18 + l.indent * 20}px` } : style}
-          >
-            {inline(l.text)}
-          </div>
+          <Fragment key={i}>
+            {line}
+            {i < lines.length - 1 ? '\n' : ''}
+          </Fragment>
         )
       })}
+      {/* A trailing new line needs something to give it height, as the text box does. */}
+      {text.endsWith('\n') ? '​' : ''}
+    </div>
+  )
+}
+
+/** Read-only rendering (e.g. last quarter's notes), identical in look to the editor. */
+export function DocView({ text, placeholder }: { text: string; placeholder?: string }) {
+  if (!text.trim()) return <p className="doc-empty">{placeholder ?? 'Nothing written'}</p>
+  return (
+    <div className="dt">
+      <Page text={text} />
     </div>
   )
 }
@@ -112,6 +143,28 @@ function rebuild(l: Line) {
   if (l.kind === 'check') return `${lead}[${l.done ? 'x' : ' '}] ${l.text}`
   if (l.kind === 'h') return `# ${l.text}`
   return lead + MARKER[l.kind] + l.text
+}
+
+/** Where in the text a tap landed (character offset), using the page's own layout. */
+function offsetAt(root: HTMLElement, x: number, y: number): number | null {
+  const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null }
+  let node: Node | null = null
+  let off = 0
+  if (doc.caretPositionFromPoint) {
+    const p = doc.caretPositionFromPoint(x, y)
+    if (p) ((node = p.offsetNode), (off = p.offset))
+  } else if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(x, y)
+    if (r) ((node = r.startContainer), (off = r.startOffset))
+  }
+  if (!node || !root.contains(node)) return null
+  let total = 0
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    if (t === node) return total + off
+    total += t.textContent?.length ?? 0
+  }
+  return null
 }
 
 export function DocText({
@@ -135,11 +188,13 @@ export function DocText({
 }) {
   const [editing, setEditing] = useState(startEditing)
   const ref = useRef<HTMLTextAreaElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
   const caretAfter = useRef<number | null>(null)
+  const startAt = useRef<number | null>(null)
   const formatOpen = useFormatBar((f) => f.open)
 
   // Phone back button: Android closes the keyboard without telling the page, so
-  // when the keyboard goes away while writing, finish editing (like tapping Done).
+  // when the keyboard goes away while writing, finish editing.
   useEffect(() => {
     const vv = window.visualViewport
     if (!editing || !vv) return
@@ -154,23 +209,19 @@ export function DocText({
 
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight + 2}px`
-    if (caretAfter.current !== null) {
+    if (el && caretAfter.current !== null) {
       el.setSelectionRange(caretAfter.current, caretAfter.current)
       caretAfter.current = null
     }
-  }, [value, editing])
+  }, [value])
 
   useLayoutEffect(() => {
-    if (editing && ref.current && document.activeElement !== ref.current) {
-      ref.current.focus({ preventScroll: !startEditing })
-      if (!startEditing) {
-        const end = ref.current.value.length
-        ref.current.setSelectionRange(end, end)
-      }
-    }
+    const el = ref.current
+    if (!editing || !el || document.activeElement === el) return
+    el.focus({ preventScroll: true })
+    const at = startAt.current ?? (startEditing ? 0 : el.value.length)
+    el.setSelectionRange(at, at)
+    startAt.current = null
     // Only when switching into editing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing])
@@ -215,6 +266,13 @@ export function DocText({
     set(value.slice(0, s) + after + value.slice(e), Math.max(s, pos + after.length - before.length))
   }
 
+  const toggleLine = (index: number) => {
+    const lines = value.split('\n')
+    const l = parseLine(lines[index])
+    lines[index] = rebuild({ ...l, done: !l.done })
+    onChange(lines.join('\n'))
+  }
+
   const tool = (I: Icon, title: string, run: () => void) => (
     <button
       type="button"
@@ -229,33 +287,21 @@ export function DocText({
     </button>
   )
 
-  const toggleLine = (index: number) => {
-    const lines = value.split('\n')
-    const l = parseLine(lines[index])
-    lines[index] = rebuild({ ...l, done: !l.done })
-    onChange(lines.join('\n'))
-  }
-
-  if (!editing) {
-    return (
-      <div
-        className={cx('doc-text', className)}
-        role="button"
-        tabIndex={0}
-        aria-label={`${label}: tap to edit`}
-        onClick={() => setEditing(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') setEditing(true)
-        }}
-      >
-        <DocView text={value} onToggle={toggleLine} placeholder={placeholder} />
-      </div>
-    )
+  /** Reading: tap a checkbox to tick it, anywhere else to start typing right there. */
+  const onPageClick = (e: React.MouseEvent) => {
+    const box = (e.target as Element).closest('.mk-check') as HTMLElement | null
+    if (box && box.dataset.line) {
+      toggleLine(Number(box.dataset.line))
+      return
+    }
+    const at = pageRef.current ? offsetAt(pageRef.current, e.clientX, e.clientY) : null
+    startAt.current = at === null ? value.length : Math.min(at, value.length)
+    setEditing(true)
   }
 
   return (
-    <div className={cx('doc-text is-editing', className)}>
-      {formatOpen && (
+    <div className={cx('doc-text', editing && 'is-editing', className)}>
+      {editing && formatOpen && (
         <div className="doc-toolbar" role="toolbar" aria-label="Formatting">
           {headings && tool(IconHeading, 'Heading', () => transform((l) => ({ ...l, kind: l.kind === 'h' ? 'p' : 'h', indent: 0 })))}
           {tool(IconBullets, 'Bullet', () => transform((l) => ({ ...l, kind: l.kind === 'bullet' ? 'p' : 'bullet' })))}
@@ -281,23 +327,35 @@ export function DocText({
           ))}
         </div>
       )}
-      <textarea
-        ref={ref}
-        className="doc-input"
-        value={value}
-        rows={3}
-        aria-label={label}
-        placeholder={'Write here. Start a line with - for a bullet or [ ] for a checkbox.'}
-        onChange={(e) => onInput(e.target.value, e.target.selectionStart)}
-        onBlur={() => setEditing(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Tab') {
-            e.preventDefault()
-            transform((l) => ({ ...l, indent: e.shiftKey ? Math.max(0, l.indent - 1) : Math.min(6, l.indent + 1) }))
-          }
-          if (e.key === 'Escape') ref.current?.blur()
-        }}
-      />
+      <div
+        className="dt"
+        ref={pageRef}
+        onClick={editing ? undefined : onPageClick}
+        role={editing ? undefined : 'button'}
+        tabIndex={editing ? undefined : 0}
+        aria-label={editing ? undefined : `${label}: tap to edit`}
+        onKeyDown={editing ? undefined : (e) => e.key === 'Enter' && setEditing(true)}
+      >
+        <Page text={value} placeholder={placeholder} onToggle={editing ? undefined : toggleLine} />
+        {editing && (
+          <textarea
+            ref={ref}
+            className="dt-input"
+            value={value}
+            aria-label={label}
+            spellCheck
+            onChange={(e) => onInput(e.target.value, e.target.selectionStart)}
+            onBlur={() => setEditing(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault()
+                transform((l) => ({ ...l, indent: e.shiftKey ? Math.max(0, l.indent - 1) : Math.min(6, l.indent + 1) }))
+              }
+              if (e.key === 'Escape') ref.current?.blur()
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }

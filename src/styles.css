@@ -5563,3 +5563,255 @@ html.no-pull body {
     gap: 6px;
   }
 }
+
+@media (min-width: 900px) {
+  /* Items in the notebooks column keep their own height. */
+  .notes-nav > .nb-item,
+  .nb > .nb-item {
+    flex: none;
+  }
+
+  .nb-trash {
+    margin-top: auto;
+  }
+
+  /* One header line across the columns: 64px tall, centred, ruled underneath. */
+  .notes-nav {
+    padding-top: 0;
+  }
+
+  .notes-nav-head,
+  .notes-pages-head,
+  .notes-main .doc-bar,
+  .reviews-main .doc-bar,
+  .reviews-side .page-header {
+    min-height: 64px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .notes-nav-head {
+    margin: 0 -12px 10px -16px;
+    padding: 0 12px 0 20px;
+  }
+
+  .notes-pages-head {
+    padding: 0 16px;
+  }
+
+  .notes-main .doc-bar,
+  .reviews-main .doc-bar {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .notes-nav-head h1,
+  .reviews-side .page-header h1 {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .reviews-side {
+    padding-top: 0;
+  }
+
+  .reviews-side .page-header {
+    margin: 0 -20px 4px -28px;
+    padding: 0 20px 0 28px;
+  }
+
+  .reviews-side .page-header p {
+    display: none;
+  }
+
+  .reviews-side .page-header .head-add {
+    margin-top: 0;
+  }
+}
+
+/* =====================================================================
+   Writing: identical while reading and typing (see DocText)
+   ===================================================================== */
+.doc-text,
+.doc-text.is-editing,
+.doc-text:not(.is-editing) {
+  padding: 2px 0;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.doc-text:not(.is-editing):active {
+  background: none;
+}
+
+.dt {
+  position: relative;
+  color: var(--text);
+  cursor: text;
+}
+
+.dt-page,
+.dt-input {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 2;
+  text-align: left;
+}
+
+.dt-page.is-empty {
+  color: var(--text-3);
+}
+
+.dt-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dt-input::selection {
+  background: rgba(255, 198, 41, 0.28);
+}
+
+/* Markers keep their exact width (transparent text) with the symbol drawn over them. */
+.mk {
+  position: relative;
+  color: transparent;
+}
+
+.mk-bullet::before {
+  content: '';
+  position: absolute;
+  left: 0.2em;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-50%);
+}
+
+.mk-bullet.depth-1::before {
+  background: transparent;
+  border: 1.5px solid var(--text-2);
+  width: 5px;
+  height: 5px;
+}
+
+.mk-bullet.depth-2::before {
+  background: var(--text-3);
+  border-radius: 1px;
+}
+
+.mk-check::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-strong);
+  transform: translateY(-50%);
+}
+
+.mk-check.is-done::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mk-check.is-done::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-62%) rotate(45deg);
+}
+
+.doc-text:not(.is-editing) .mk-check {
+  cursor: pointer;
+}
+
+.dt-done {
+  color: var(--text-3);
+}
+
+/* Headings and bold can't change letter widths (the text box can't), so they stand out by colour and a hair of weight. */
+.dt-h {
+  color: var(--accent);
+  text-shadow: 0.4px 0 0 currentColor;
+}
+
+.dt-bold {
+  color: #fff;
+  text-shadow: 0.45px 0 0 currentColor;
+}
+
+.mk-dim {
+  color: var(--text-3);
+  opacity: 0.45;
+}
+
+.note-body .dt {
+  min-height: 50dvh;
+}
+
+.last-time-body .dt-page {
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+.yq-sec .dt-page {
+  font-size: 15px;
+}
+
+.mk-bullet::before {
+  left: 0.05em;
+  width: 5px;
+  height: 5px;
+}
+
+.mk-bullet.depth-1::before {
+  width: 4px;
+  height: 4px;
+}
+
+/* A heading's hidden "# " shows as a short yellow bar. */
+.dt-h .mk::before {
+  content: '';
+  position: absolute;
+  left: 0.05em;
+  top: 18%;
+  bottom: 18%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
