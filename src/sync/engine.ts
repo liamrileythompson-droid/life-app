@@ -2,7 +2,7 @@ import { InteractionRequiredAuthError, PublicClientApplication, type AccountInfo
 import { dateKey } from '../lib/date'
 import { uid } from '../lib/util'
 import { FAMILY_COLLECTIONS, SYNCED_COLLECTIONS, applySynced, useStore, type Data, type Subtask, type Task } from '../store'
-import { SYNCED_LISTS, emptySync, hasAuthResponse, useSync, type Link } from './state'
+import { AUTO_LOG, SYNCED_LISTS, emptySync, hasAuthResponse, readAutoLog, useSync, writeAutoLog, type Link } from './state'
 
 /*
  * Two-way sync between Life's Personal, Ministry and Work lists and matching
@@ -65,9 +65,14 @@ const idle = () =>
   (!document.activeElement || document.activeElement === document.body) &&
   !document.querySelector('.sheet-layer, .screen')
 
+/** After Microsoft has said no, don't keep flashing to it: try again in a few hours. */
+const REFUSED_GAP = 6 * 60 * 60 * 1000
+
 function triedRecently() {
   try {
-    return Date.now() - Number(localStorage.getItem(AUTO_KEY) || 0) < AUTO_GAP
+    const last = Number(localStorage.getItem(AUTO_KEY) || 0)
+    const gap = readAutoLog()?.result === 'refused' ? REFUSED_GAP : AUTO_GAP
+    return Date.now() - last < gap
   } catch {
     return true
   }
@@ -86,7 +91,14 @@ async function autoSignIn() {
   // Let the last change finish saving before leaving the page for a moment.
   await new Promise((r) => setTimeout(r, 400))
   if (!idle()) return
-  await app.acquireTokenRedirect({ scopes: SCOPES, account, loginHint: account.username, prompt: 'none' })
+  writeAutoLog({ at: Date.now(), result: 'trying' })
+  try {
+    // A sign-in step left half-finished (e.g. the app was closed mid-way) would block this one.
+    await app.handleRedirectPromise().catch(() => null)
+    await app.acquireTokenRedirect({ scopes: SCOPES, account, loginHint: account.username, prompt: 'none' })
+  } catch (e) {
+    writeAutoLog({ at: Date.now(), result: 'error', detail: e instanceof Error ? `${(e as { errorCode?: string }).errorCode ?? ''} ${e.message}`.trim() : String(e) })
+  }
 }
 
 const isInteractionError = (e: unknown) =>
@@ -102,6 +114,12 @@ export async function signIn() {
   }
   const app = await msal()
   const account = currentAccount(app)
+  try {
+    localStorage.removeItem(AUTO_KEY)
+    localStorage.removeItem(AUTO_LOG)
+  } catch {
+    /* private mode */
+  }
   // Already known: go straight to that account instead of the account picker.
   await app.loginRedirect(account ? { scopes: SCOPES, loginHint: account.username } : { scopes: SCOPES, prompt: 'select_account' })
 }
@@ -603,6 +621,7 @@ export async function boot() {
     try {
       const app = await msal()
       const result = await app.handleRedirectPromise()
+      if (result && readAutoLog()?.result === 'trying') writeAutoLog({ at: Date.now(), result: 'renewed' })
       const account = result?.account ?? currentAccount(app)
       if (account) {
         app.setActiveAccount(account)
@@ -610,6 +629,8 @@ export async function boot() {
       }
     } catch (e) {
       // A quiet sign-in that Microsoft couldn't complete on its own: show the Sign in button.
+      if (readAutoLog()?.result === 'trying')
+        writeAutoLog({ at: Date.now(), result: isInteractionError(e) ? 'refused' : 'error', detail: e instanceof Error ? (e as { errorCode?: string }).errorCode || e.message : String(e) })
       if (isInteractionError(e) && useSync.getState().connected) useSync.setState({ status: 'signin', error: null })
       else useSync.setState({ status: useSync.getState().connected ? 'error' : 'off', error: e instanceof Error ? e.message : String(e) })
     }

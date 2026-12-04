@@ -4,7 +4,7 @@ import { Button, Group, Row } from '../components/ui'
 import { IconCloud, IconTasks } from '../icons'
 import { toast } from '../lib/toast'
 import { connect, disconnect, syncNow } from '../sync/client'
-import { useSync } from '../sync/state'
+import { readAutoLog, useSync } from '../sync/state'
 
 function ago(ts: number | null) {
   if (!ts) return null
@@ -43,6 +43,7 @@ export function MsTodoSettings() {
             <Row icon={IconCloud} label="Account" detail={account ?? ''} />
             <Row icon={IconTasks} label="To-do lists" detail={state(lastSync, true)} />
             <Row icon={IconCloud} label="Everything else" detail={state(lastDocSync, docSynced)} />
+            <Row icon={IconCloud} label="Stays signed in" detail={renewal()} />
             {!needsSignIn && (
               <Row
                 label="Sync now"
@@ -97,6 +98,18 @@ export function MsTodoSettings() {
 }
 
 /** Shown on To-do only when the connection needs a fresh sign-in. */
+/** The last automatic renewal, in words (Microsoft allows a web app 24 hours per sign-in). */
+function renewal() {
+  const log = readAutoLog()
+  if (!log) return 'On'
+  const when = new Date(log.at)
+  const at = when.toDateString() === new Date().toDateString() ? when.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : when.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
+  if (log.result === 'renewed') return `Renewed ${at}`
+  if (log.result === 'trying') return 'Renewing…'
+  if (log.result === 'refused') return `Microsoft forgot this device (${at})`
+  return `Couldn't renew (${at})`
+}
+
 export function MsTodoBanner() {
   const status = useSync((s) => s.status)
   const connected = useSync((s) => s.connected)
@@ -104,7 +117,9 @@ export function MsTodoBanner() {
   return (
     <div className="banner">
       <IconCloud size={20} />
-      <span>Sync needs you to sign in to Microsoft again.</span>
+      <span>
+        Microsoft signed this device out. Sign in once and choose <strong>Yes</strong> to “Stay signed in”, and it will renew by itself from then on.
+      </span>
       <button type="button" className="banner-btn" onClick={() => connect()}>
         Sign in
       </button>

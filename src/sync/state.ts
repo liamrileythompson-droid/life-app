@@ -95,3 +95,25 @@ export const useSync = create<SyncState>()(
 
 /** True when the page was opened by Microsoft sign-in coming back with a result. */
 export const hasAuthResponse = () => /[#&](code|error)=/.test(location.hash) && /[#&]state=/.test(location.hash)
+
+/** What the last automatic Microsoft renewal did (shown in Settings, so a failure has a reason). */
+export interface AutoSignInLog {
+  at: number
+  result: 'trying' | 'renewed' | 'refused' | 'error'
+  detail?: string
+}
+export const AUTO_LOG = 'life.autoSignInLog'
+export function readAutoLog(): AutoSignInLog | null {
+  try {
+    return JSON.parse(localStorage.getItem(AUTO_LOG) ?? 'null') as AutoSignInLog | null
+  } catch {
+    return null
+  }
+}
+export function writeAutoLog(log: AutoSignInLog) {
+  try {
+    localStorage.setItem(AUTO_LOG, JSON.stringify(log))
+  } catch {
+    /* private mode */
+  }
+}
