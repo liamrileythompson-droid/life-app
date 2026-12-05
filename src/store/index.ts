@@ -192,7 +192,9 @@ interface Actions {
   /** Saves the people list in this order (ids not given keep their place). */
   setPeopleOrder: (ids: string[]) => void
 
-  addNote: (categoryId: string, init?: { title?: string; body?: string; sectionId?: string | null }) => string
+  addNote: (categoryId: string, init?: { title?: string; body?: string; sectionId?: string | null; parentId?: string | null }) => string
+  /** Moves a page (and its subpages) to another notebook and section. */
+  moveNote: (id: string, categoryId: string, sectionId: string | null) => void
   updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'pinned' | 'categoryId' | 'sectionId'>>) => void
   addNoteSection: (categoryId: string, name: string) => string
   renameNoteSection: (id: string, name: string) => void
@@ -659,16 +661,50 @@ export const useStore = create<Store>()(
         const t = now()
         setState((s) => ({
           notes: [
-            { id, categoryId, sectionId: init?.sectionId ?? null, title: init?.title ?? '', body: init?.body ?? '', pinned: false, trashedAt: null, createdAt: t, updatedAt: t },
+            {
+              id,
+              categoryId,
+              sectionId: init?.sectionId ?? null,
+              parentId: init?.parentId ?? null,
+              title: init?.title ?? '',
+              body: init?.body ?? '',
+              pinned: false,
+              trashedAt: null,
+              createdAt: t,
+              updatedAt: t,
+            },
             ...s.notes,
           ],
         }))
         return id
       },
       updateNote: (id, patch) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: now() } : n)) })),
-      trashNote: (id) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, trashedAt: now(), pinned: false, updatedAt: now() } : n)) })),
-      restoreNote: (id) => setState((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, trashedAt: null, updatedAt: now() } : n)) })),
-      deleteNote: (id) => setState((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+      // A page's subpages go with it to Recently deleted, and come back with it.
+      trashNote: (id) => {
+        const t = now()
+        setState((s) => ({ notes: s.notes.map((n) => (n.id === id || (n.parentId === id && !n.trashedAt) ? { ...n, trashedAt: t, pinned: false, updatedAt: t } : n)) }))
+      },
+      restoreNote: (id) =>
+        setState((s) => {
+          const me = s.notes.find((n) => n.id === id)
+          const parentGone = me?.parentId && !s.notes.some((n) => n.id === me.parentId && !n.trashedAt)
+          return {
+            notes: s.notes.map((n) =>
+              n.id === id
+                ? { ...n, trashedAt: null, parentId: parentGone ? null : n.parentId, updatedAt: now() }
+                : n.parentId === id && n.trashedAt && n.trashedAt === me?.trashedAt
+                  ? { ...n, trashedAt: null, updatedAt: now() }
+                  : n,
+            ),
+          }
+        }),
+      deleteNote: (id) => setState((s) => ({ notes: s.notes.filter((n) => n.id !== id && !(n.parentId === id && n.trashedAt)) })),
+      moveNote: (id, categoryId, sectionId) =>
+        setState((s) => ({
+          notes: s.notes.map((n) =>
+            n.id === id ? { ...n, categoryId, sectionId, parentId: null, updatedAt: now() } : n.parentId === id ? { ...n, categoryId, sectionId, updatedAt: now() } : n,
+          ),
+        })),
       purgeOldNotes: () => {
         const cutoff = now() - NOTE_TRASH_DAYS * 86_400_000
         if (getState().notes.some((n) => n.trashedAt && n.trashedAt < cutoff)) {
@@ -862,7 +898,16 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
     trashedAt: n.trashedAt ?? null,
     categoryId: noteCats.has(n.categoryId) ? n.categoryId : d.noteCategories[0].id,
     sectionId: n.sectionId && noteSecs.has(n.sectionId) ? n.sectionId : null,
+    parentId: n.parentId ?? null,
   }))
+  // Subpages are one level deep and live in their page's notebook and section.
+  const pages = new Map(d.notes.map((n) => [n.id, n]))
+  d.notes = d.notes.map((n) => {
+    const parent = n.parentId ? pages.get(n.parentId) : undefined
+    if (!n.parentId) return n
+    if (!parent || parent.parentId) return { ...n, parentId: parent?.parentId ?? null }
+    return parent.categoryId === n.categoryId && parent.sectionId === n.sectionId ? n : { ...n, categoryId: parent.categoryId, sectionId: parent.sectionId }
+  })
   // A page in a section belongs to that section's notebook.
   d.notes = d.notes.map((n) => (n.sectionId && noteSecs.get(n.sectionId) !== n.categoryId ? { ...n, categoryId: noteSecs.get(n.sectionId)! } : n))
   for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []

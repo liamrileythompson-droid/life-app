@@ -2780,7 +2780,7 @@ input[type='month'].field-input {
 /* =====================================================================
    Desktop (900px and wider)
    ===================================================================== */
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .app-desktop {
     display: grid;
     grid-template-columns: 248px 1fr;
@@ -3251,7 +3251,7 @@ button.star {
   min-width: 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .book-row:hover,
   .book-now:hover {
     background: var(--surface-2);
@@ -3434,7 +3434,7 @@ button.star {
   padding-right: 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .tiles {
     grid-template-columns: repeat(4, 1fr);
   }
@@ -3447,7 +3447,7 @@ button.star {
   display: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .app-desktop {
     grid-template-columns: 248px minmax(0, 1fr);
     grid-template-rows: env(titlebar-area-height, 0px) minmax(0, 1fr);
@@ -3825,7 +3825,7 @@ body {
 }
 
 /* Desktop: denser, like a work app */
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   body {
     font-size: 14px;
   }
@@ -4865,7 +4865,7 @@ html {
   gap: 12px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .glance-grid {
     grid-template-columns: repeat(6, 1fr);
   }
@@ -4960,7 +4960,7 @@ html {
   flex: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   /* Reviews on a computer: the list on the left, the open review as the main view. */
   .reviews-desk {
     height: 100%;
@@ -5248,7 +5248,7 @@ html.no-pull body {
   padding: 12px 4px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   /* Notes on a computer: notebooks and sections | pages | the page */
   .notes-desk {
     height: 100%;
@@ -5419,7 +5419,7 @@ html.no-pull body {
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   /* Side panels: resizable, closable to a strip, slide out over the page */
   .notes-desk,
   .reviews-desk {
@@ -5564,7 +5564,7 @@ html.no-pull body {
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   /* Items in the notebooks column keep their own height. */
   .notes-nav > .nb-item,
   .nb > .nb-item {
@@ -5814,4 +5814,287 @@ html.no-pull body {
   width: 3px;
   border-radius: 2px;
   background: var(--accent);
+}
+
+/* =====================================================================
+   Notes: compact OneNote-style lists
+   ===================================================================== */
+.nb-picker {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.nb-picker-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.sec-list,
+.pg-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.list-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.list-add:active,
+.list-add:hover {
+  background: var(--surface-2);
+}
+
+.sec-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sec-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 14px;
+  text-align: left;
+  font-size: 15.5px;
+  color: var(--text);
+}
+
+.sec-tab {
+  flex: none;
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.sec-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sec-count {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.sec-more {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.sec-row.is-current {
+  background: var(--surface-2);
+}
+
+.sec-row.is-current .sec-tab {
+  background: var(--accent);
+}
+
+.sec-row.is-current .sec-name {
+  font-weight: 600;
+}
+
+.sec-row:hover:not(.is-current) {
+  background: var(--surface-1);
+}
+
+.sec-trash {
+  width: 100%;
+  color: var(--text-2);
+}
+
+.sec-trash .sec-btn {
+  color: var(--text-2);
+}
+
+.pg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--text);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pg-row.is-sub {
+  padding-left: 32px;
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+.pg-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pg-place {
+  flex-basis: 100%;
+  margin-top: -6px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.pg-row:hover:not(.is-current) {
+  background: var(--surface-1);
+}
+
+.pg-row.is-current {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--text);
+}
+
+.pg-note {
+  padding: 4px 14px;
+}
+
+.note-parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin: 0 0 -8px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.note-date {
+  margin-top: -10px;
+  padding: 0 4px;
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+
+.notes-phone .group-card .sec-row + .sec-row,
+.notes-phone .group-card .pg-row + .pg-row {
+  border-top: 1px solid var(--hairline);
+}
+
+.screen-body .group-card .pg-row + .pg-row {
+  border-top: 1px solid var(--hairline);
+}
+
+@media (min-width: 700px) {
+  .notes-nav {
+    gap: 8px;
+  }
+
+  .notes-nav-head {
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  .notes-nav .search {
+    height: 38px;
+  }
+
+  .notes-nav .search input {
+    font-size: 14px;
+  }
+
+  .notes-nav .sec-list,
+  .notes-pages .pg-list {
+    margin: 0 -12px 0 -16px;
+  }
+
+  .notes-pages .pg-list {
+    margin: 0;
+  }
+
+  .notes-nav .sec-btn,
+  .notes-pages .pg-row {
+    min-height: 38px;
+    font-size: 14.5px;
+  }
+
+  .notes-nav .list-add,
+  .notes-pages .list-add {
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  .notes-nav .sec-more {
+    opacity: 0;
+  }
+
+  .notes-nav .sec-row:hover .sec-more,
+  .notes-nav .sec-row.is-current .sec-more {
+    opacity: 1;
+  }
+
+  .sec-trash {
+    margin-top: auto;
+    flex: none;
+  }
+
+  .pg-trash {
+    padding: 12px;
+  }
+
+  .notes-pages-head h2 {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 700px) {
+  /* The page column breathes less on a narrower window. */
+  .notes-main {
+    padding: 16px clamp(16px, 3vw, 40px) 64px;
+    --gutter: clamp(16px, 3vw, 40px);
+  }
+
+  .notes-main .doc-bar {
+    padding: 0 clamp(10px, 2.4vw, 32px);
+  }
+}
+
+.doc-bar .title-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.doc-bar .icon-btn {
+  flex: none;
+}
+
+.note-parent {
+  max-width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.note-parent > :last-child,
+.note-parent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notes-nav-head .nb-picker {
+  align-self: center;
+  min-width: 0;
 }

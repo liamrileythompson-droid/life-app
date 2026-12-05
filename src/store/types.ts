@@ -159,6 +159,8 @@ export interface Note {
   categoryId: string
   /** The section it's filed in, or null for the notebook's loose pages. */
   sectionId: string | null
+  /** A subpage: the page it belongs under (one level, like OneNote). */
+  parentId?: string | null
   title: string
   /** Plain text with light markup: "# " heading, "- " bullet, "[ ] " / "[x] " checklist, two spaces per indent. */
   body: string

@@ -4,7 +4,6 @@ import { DocText, plainText, wordCount } from '../../components/DocText'
 import { NamedListEditor } from '../../components/NamedListEditor'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SidePanel } from '../../components/SidePanel'
-import { SwipeTabs } from '../../components/SwipeTabs'
 import { Button, Empty, IconButton, PageHeader, TextField } from '../../components/ui'
 import { IconBack, IconCheck, IconChevron, IconDots, IconEdit, IconFormat, IconImport, IconNotes, IconPin, IconPlus, IconTrash } from '../../icons'
 import { fmtShortDate } from '../../lib/date'
@@ -17,17 +16,19 @@ import { OneNoteImport } from './OneNoteImport'
 
 /*
  * Notes, filed like OneNote: notebooks (Personal, Work, Ministry) hold sections,
- * and sections hold pages. A notebook can also have loose pages of its own.
+ * sections hold pages, and a page can have subpages under it. A notebook can
+ * also keep loose pages that aren't in a section.
+ *  - Computer: sections | pages | the open page, in slim columns.
+ *  - Phone: sections, then a section's pages, then the page.
  */
 
-/** Where we are: a notebook, and a section in it (null = its loose pages). */
+/** A section, or a notebook's loose pages (sectionId null). */
 interface Place {
   categoryId: string
   sectionId: string | null
 }
 
 const PLACE_KEY = 'life.notesPlace'
-const OPEN_KEY = 'life.notesOpenSections'
 const readJSON = <T,>(key: string, fallback: T): T => {
   try {
     const v = localStorage.getItem(key)
@@ -53,13 +54,9 @@ export const noteTitle = (n: Note) =>
     ?.trim() ||
   'Untitled page'
 
-function snippet(n: Note) {
-  const lines = plainText(n.body)
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-  if (!n.title.trim()) lines.shift()
-  return lines.join(' · ').slice(0, 160)
+const fullDate = (t: number) => {
+  const d = new Date(t)
+  return `${d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}`
 }
 
 const edited = (t: number) => {
@@ -69,7 +66,20 @@ const edited = (t: number) => {
   return fmtShortDate(d) + (d.getFullYear() !== today.getFullYear() ? ` ${d.getFullYear()}` : '')
 }
 
-const byRecent = (a: Note, b: Note) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt
+/**
+ * Pages in order: pinned first, then newest first, each followed by its
+ * subpages (oldest first, as they were added).
+ */
+function ordered(notes: Note[]): Array<{ note: Note; sub: boolean }> {
+  const ids = new Set(notes.map((n) => n.id))
+  const tops = notes.filter((n) => !n.parentId || !ids.has(n.parentId)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt)
+  const out: Array<{ note: Note; sub: boolean }> = []
+  for (const t of tops) {
+    out.push({ note: t, sub: false })
+    for (const c of notes.filter((n) => n.parentId === t.id).sort((a, b) => a.createdAt - b.createdAt)) out.push({ note: c, sub: true })
+  }
+  return out
+}
 
 function usePlaceName() {
   const categories = useStore((s) => s.noteCategories)
@@ -81,182 +91,140 @@ function usePlaceName() {
   }
 }
 
+/** The notebook and section you were last in (remembered on this device). */
+function usePlace() {
+  const categories = useStore((s) => s.noteCategories)
+  const sections = useStore((s) => s.noteSections)
+  const [place, setPlaceState] = useState<Place>(() => readJSON(PLACE_KEY, { categoryId: 'personal', sectionId: null }))
+  const shown = categories.filter((c) => !c.hidden)
+  const categoryId = shown.some((c) => c.id === place.categoryId) ? place.categoryId : shown[0]?.id ?? categories[0].id
+  const sectionId = place.sectionId && sections.some((x) => x.id === place.sectionId && x.categoryId === categoryId) ? place.sectionId : null
+  const setPlace = (p: Place) => {
+    setPlaceState(p)
+    writeJSON(PLACE_KEY, p)
+  }
+  return { place: { categoryId, sectionId }, setPlace }
+}
+
+function useSearch(query: string) {
+  const notes = useStore((s) => s.notes)
+  const q = query.trim().toLowerCase()
+  return useMemo(
+    () =>
+      q
+        ? notes
+            .filter((n) => !n.trashedAt && `${n.title}\n${plainText(n.body)}`.toLowerCase().includes(q))
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .map((note) => ({ note, sub: false }))
+        : [],
+    [q, notes],
+  )
+}
+
+/* ===================== Shared pieces ===================== */
+
+/** Notebook switcher: "Personal ▾". */
+function NotebookPicker({ categoryId, onPick, onEdit }: { categoryId: string; onPick: (id: string) => void; onEdit: () => void }) {
+  const categories = useStore((s) => s.noteCategories)
+  const notes = useStore((s) => s.notes)
+  const [open, setOpen] = useState(false)
+  const name = categories.find((c) => c.id === categoryId)?.name ?? 'Notebook'
+  return (
+    <>
+      <button type="button" className="title-chip nb-picker" onClick={() => setOpen(true)} aria-label={`Notebook: ${name}. Change`}>
+        <IconNotes size={18} className="nb-picker-icon" />
+        <span>{name}</span>
+        <IconChevron size={16} className="title-chip-caret" />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Notebooks">
+        <div className="stack">
+          <div className="group-card">
+            {categories
+              .filter((c) => !c.hidden)
+              .map((c) => (
+                <button key={c.id} type="button" className={cx('row', c.id === categoryId && 'is-current')} onClick={() => (onPick(c.id), setOpen(false))}>
+                  <span className="row-label">{c.name}</span>
+                  <span className="row-detail num">{notes.filter((n) => n.categoryId === c.id && !n.trashedAt).length}</span>
+                  {c.id === categoryId && <IconCheck size={20} className="review-pick-on" />}
+                </button>
+              ))}
+          </div>
+          <Button icon={IconEdit} onClick={() => (setOpen(false), onEdit())}>
+            Edit notebooks
+          </Button>
+        </div>
+      </Sheet>
+    </>
+  )
+}
+
+/** Slim section rows, like OneNote's section list. */
+function SectionList({ categoryId, current, onOpen, onAdd, onMenu }: { categoryId: string; current: string | null | undefined; onOpen: (sectionId: string | null) => void; onAdd: () => void; onMenu: (s: NoteSection) => void }) {
+  const sections = useStore((s) => s.noteSections)
+  const notes = useStore((s) => s.notes)
+  const live = notes.filter((n) => !n.trashedAt && n.categoryId === categoryId)
+  const secs = sections.filter((x) => x.categoryId === categoryId)
+  const loose = live.filter((n) => !n.sectionId).length
+  const row = (key: string, name: string, count: number, sectionId: string | null, sec?: NoteSection) => (
+    <div key={key} className={cx('sec-row', current === sectionId && 'is-current')}>
+      <button type="button" data-nav className="sec-btn" onClick={() => onOpen(sectionId)}>
+        <span className="sec-tab" aria-hidden="true" />
+        <span className="sec-name">{name}</span>
+        <span className="sec-count num">{count}</span>
+      </button>
+      {sec && <IconButton label={`Options for ${name}`} icon={IconDots} className="sec-more" onClick={() => onMenu(sec)} />}
+    </div>
+  )
+  return (
+    <div className="sec-list">
+      <button type="button" className="list-add" onClick={onAdd}>
+        <IconPlus size={18} />
+        Add section
+      </button>
+      {secs.map((x) => row(x.id, x.name, live.filter((n) => n.sectionId === x.id).length, x.id, x))}
+      {(loose > 0 || !secs.length) && row('loose', 'Pages', loose, null)}
+    </div>
+  )
+}
+
+/** Slim page rows; subpages sit indented under their page. */
+function PageList({ items, current, onOpen, onAdd, showPlace }: { items: Array<{ note: Note; sub: boolean }>; current?: string | null; onOpen: (id: string) => void; onAdd?: () => void; showPlace?: boolean }) {
+  const placeName = usePlaceName()
+  return (
+    <div className="pg-list">
+      {onAdd && (
+        <button type="button" className="list-add" onClick={onAdd}>
+          <IconPlus size={18} />
+          Add page
+        </button>
+      )}
+      {items.map(({ note: n, sub }) => (
+        <button key={n.id} type="button" data-nav className={cx('pg-row', sub && 'is-sub', n.id === current && 'is-current')} onClick={() => onOpen(n.id)}>
+          <span className="pg-title">{noteTitle(n)}</span>
+          {n.pinned && <IconPin size={14} className="note-pin" />}
+          {showPlace && <span className="pg-place">{placeName(n)}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /* ===================== Page ===================== */
 
 export function NotesPage() {
   const desktop = useIsDesktop()
   const purge = useStore((s) => s.purgeOldNotes)
   useEffect(() => purge(), [purge])
-  return desktop ? <NotesDesk /> : <NotesPhone />
+  return desktop ? <NotesColumns /> : <NotesPhone />
 }
 
-function PageRows({ notes, onOpen, showPlace, selectedId }: { notes: Note[]; onOpen: (id: string) => void; showPlace?: boolean; selectedId?: string | null }) {
-  const placeName = usePlaceName()
-  return (
-    <>
-      {notes.map((n) => (
-        <button key={n.id} type="button" data-nav className={cx('note-row', n.id === selectedId && 'is-current')} onClick={() => onOpen(n.id)}>
-          <span className="note-row-top">
-            <span className="note-title">{noteTitle(n)}</span>
-            {n.pinned && <IconPin size={16} className="note-pin" />}
-          </span>
-          {snippet(n) && <span className="note-snippet">{snippet(n)}</span>}
-          <span className="note-meta">
-            {showPlace ? `${placeName(n)} · ` : ''}
-            {edited(n.updatedAt)}
-          </span>
-        </button>
-      ))}
-    </>
-  )
-}
+/* ---------- Computer: sections | pages | the page ---------- */
 
-function useSearch(query: string) {
+function NotesColumns() {
   const notes = useStore((s) => s.notes)
-  const q = query.trim().toLowerCase()
-  return useMemo(() => (q ? notes.filter((n) => !n.trashedAt && `${n.title}\n${plainText(n.body)}`.toLowerCase().includes(q)).sort(byRecent) : []), [q, notes])
-}
-
-/* ---------- Phone: notebook tabs, sections that open to show their pages ---------- */
-
-function NotesPhone() {
-  const notes = useStore((s) => s.notes)
-  const categories = useStore((s) => s.noteCategories)
   const sections = useStore((s) => s.noteSections)
   const addNote = useStore((s) => s.addNote)
-  const [place, setPlace] = useState<Place>(() => readJSON(PLACE_KEY, { categoryId: 'personal', sectionId: null }))
-  const [openSecs, setOpenSecs] = useState<string[]>(() => readJSON(OPEN_KEY, []))
-  const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<{ id: string; fresh: boolean } | null>(null)
-  const [editingBooks, setEditingBooks] = useState(false)
-  const [addingTo, setAddingTo] = useState<string | null>(null)
-  const [menu, setMenu] = useState<NoteSection | null>(null)
-  const [trashOpen, setTrashOpen] = useState(false)
-  const [importing, setImporting] = useState(false)
-  const results = useSearch(query)
-
-  const shown = categories.filter((c) => !c.hidden)
-  const active = shown.some((c) => c.id === place.categoryId) ? place.categoryId : shown[0]?.id ?? categories[0].id
-  const live = notes.filter((n) => !n.trashedAt)
-  const trashCount = notes.filter((n) => n.trashedAt).length
-
-  const toggleSec = (id: string) => {
-    const next = openSecs.includes(id) ? openSecs.filter((x) => x !== id) : [...openSecs, id]
-    setOpenSecs(next)
-    writeJSON(OPEN_KEY, next)
-  }
-  const choose = (categoryId: string) => {
-    const p = { categoryId, sectionId: null }
-    setPlace(p)
-    writeJSON(PLACE_KEY, p)
-  }
-  const newPage = (categoryId: string, sectionId: string | null) => {
-    if (sectionId && !openSecs.includes(sectionId)) toggleSec(sectionId)
-    setOpen({ id: addNote(categoryId, { sectionId }), fresh: true })
-  }
-
-  return (
-    <div className="page page-fill">
-      <PageHeader
-        title="Notes"
-        subtitle={`${live.length} page${live.length === 1 ? '' : 's'}`}
-        actions={
-          <>
-            <IconButton label="Import from OneNote" icon={IconImport} onClick={() => setImporting(true)} />
-            <IconButton label={`Recently deleted (${trashCount})`} icon={IconTrash} onClick={() => setTrashOpen(true)} />
-            <IconButton label="Edit notebooks" icon={IconEdit} onClick={() => setEditingBooks(true)} />
-          </>
-        }
-      />
-      <SearchField value={query} onChange={setQuery} placeholder="Search all notes" />
-
-      {query.trim() ? (
-        <div className="stack notes-results">
-          {results.length ? (
-            <div className="group-card note-list">
-              <PageRows notes={results} onOpen={(id) => setOpen({ id, fresh: false })} showPlace />
-            </div>
-          ) : (
-            <p className="list-note">No pages match “{query}”.</p>
-          )}
-        </div>
-      ) : (
-        <SwipeTabs
-          label="Notebooks"
-          active={active}
-          onChange={choose}
-          tabs={shown.map((c) => ({ id: c.id, label: c.name, count: live.filter((n) => n.categoryId === c.id).length }))}
-          renderPane={(catId) => {
-            const inBook = live.filter((n) => n.categoryId === catId)
-            const loose = inBook.filter((n) => !n.sectionId).sort(byRecent)
-            const secs = sections.filter((x) => x.categoryId === catId)
-            return (
-              <div className="stack">
-                {secs.map((sec) => {
-                  const pages = inBook.filter((n) => n.sectionId === sec.id).sort(byRecent)
-                  const isOpen = openSecs.includes(sec.id)
-                  return (
-                    <div key={sec.id} className={cx('group-card nb-section', isOpen && 'is-open')}>
-                      <div className="nb-section-head">
-                        <button type="button" className="nb-section-btn" aria-expanded={isOpen} onClick={() => toggleSec(sec.id)}>
-                          <IconChevron size={18} className="nb-caret" />
-                          <span className="nb-section-name">{sec.name}</span>
-                          <span className="nb-count num">{pages.length}</span>
-                        </button>
-                        <IconButton label={`Options for ${sec.name}`} icon={IconDots} onClick={() => setMenu(sec)} />
-                      </div>
-                      {isOpen && (
-                        <div className="nb-pages">
-                          <PageRows notes={pages} onOpen={(id) => setOpen({ id, fresh: false })} />
-                          <button type="button" className="nb-add-page" onClick={() => newPage(catId, sec.id)}>
-                            <IconPlus size={18} />
-                            Add page
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-                {loose.length > 0 && (
-                  <section className="group">
-                    {secs.length > 0 && <h2 className="group-title">Pages</h2>}
-                    <div className="group-card note-list">
-                      <PageRows notes={loose} onOpen={(id) => setOpen({ id, fresh: false })} />
-                    </div>
-                  </section>
-                )}
-                {!secs.length && !loose.length && (
-                  <Empty icon={IconNotes} title="Nothing here yet" text="Add a section (like a OneNote section), then pages inside it. Or tap + for a quick page." />
-                )}
-                <Button icon={IconPlus} className="nb-add-section" onClick={() => setAddingTo(catId)}>
-                  Add section
-                </Button>
-              </div>
-            )
-          }}
-        />
-      )}
-
-      <Fab label="New page" onClick={() => newPage(active, null)} />
-      <Screen open={!!open} onClose={() => setOpen(null)} title="Page" bare>
-        {open && <NoteDoc id={open.id} fresh={open.fresh} onBack={() => setOpen(null)} onGone={() => setOpen(null)} />}
-      </Screen>
-      <SectionSheets addingTo={addingTo} onAdded={(id) => (setAddingTo(null), toggleSec(id))} onCancel={() => setAddingTo(null)} menu={menu} onMenuClose={() => setMenu(null)} />
-      <NotebooksEditor open={editingBooks} onClose={() => setEditingBooks(false)} />
-      <TrashSheet open={trashOpen} onClose={() => setTrashOpen(false)} />
-      <OneNoteImport open={importing} onClose={() => setImporting(false)} />
-    </div>
-  )
-}
-
-/* ---------- Computer: notebooks and sections | pages | the page ---------- */
-
-function NotesDesk() {
-  const notes = useStore((s) => s.notes)
-  const categories = useStore((s) => s.noteCategories)
-  const sections = useStore((s) => s.noteSections)
-  const addNote = useStore((s) => s.addNote)
-  const [place, setPlaceState] = useState<Place>(() => readJSON(PLACE_KEY, { categoryId: 'personal', sectionId: null }))
+  const { place, setPlace } = usePlace()
   const [selected, setSelected] = useState<{ id: string; fresh: boolean } | null>(null)
   const [query, setQuery] = useState('')
   const [trashView, setTrashView] = useState(false)
@@ -265,108 +233,66 @@ function NotesDesk() {
   const [menu, setMenu] = useState<NoteSection | null>(null)
   const [importing, setImporting] = useState(false)
   const results = useSearch(query)
-  const placeName = usePlaceName()
 
-  const live = notes.filter((n) => !n.trashedAt)
-  const trash = notes.filter((n) => n.trashedAt)
-  const shown = categories.filter((c) => !c.hidden)
-  const setPlace = (p: Place) => {
-    setPlaceState(p)
+  const go = (p: Place) => {
+    setPlace(p)
     setTrashView(false)
     setQuery('')
-    writeJSON(PLACE_KEY, p)
+    setSelected(null)
   }
-  const pages = live.filter((n) => n.categoryId === place.categoryId && (n.sectionId ?? null) === place.sectionId).sort(byRecent)
-  const current = selected && notes.some((n) => n.id === selected.id && !n.trashedAt) ? selected : pages[0] ? { id: pages[0].id, fresh: false } : null
+  const live = notes.filter((n) => !n.trashedAt)
+  const here = live.filter((n) => n.categoryId === place.categoryId && (n.sectionId ?? null) === place.sectionId)
+  const items = ordered(here)
+  const current = selected && notes.some((n) => n.id === selected.id && !n.trashedAt) ? selected : items[0] ? { id: items[0].note.id, fresh: false } : null
+  const secName = place.sectionId ? sections.find((x) => x.id === place.sectionId)?.name ?? 'Section' : 'Pages'
+  const trashCount = notes.filter((n) => n.trashedAt).length
 
   return (
     <div className="notes-desk">
-      <SidePanel id="notes-nav" label="Notebooks" width={250} min={190} max={420} className="notes-nav">
+      <SidePanel id="notes-nav" label="Sections" width={220} min={170} max={380} className="notes-nav">
         <div className="notes-nav-head">
-          <h1>Notes</h1>
+          <NotebookPicker categoryId={place.categoryId} onPick={(id) => go({ categoryId: id, sectionId: null })} onEdit={() => setEditingBooks(true)} />
           <span className="notes-nav-actions">
             <IconButton label="Import from OneNote" icon={IconImport} onClick={() => setImporting(true)} />
-            <IconButton label="Edit notebooks" icon={IconEdit} onClick={() => setEditingBooks(true)} />
           </span>
         </div>
-        <SearchField value={query} onChange={setQuery} placeholder="Search all notes" />
-        {shown.map((c) => {
-          const secs = sections.filter((x) => x.categoryId === c.id)
-          const loose = live.filter((n) => n.categoryId === c.id && !n.sectionId).length
-          return (
-            <div key={c.id} className="nb">
-              <div className="nb-head">
-                <span className="nb-name">{c.name}</span>
-                <IconButton label={`Add a section to ${c.name}`} icon={IconPlus} onClick={() => setAddingTo(c.id)} />
-              </div>
-              {(loose > 0 || !secs.length) && (
-                <button
-                  type="button"
-                  data-nav
-                  className={cx('nb-item', !trashView && !query && place.categoryId === c.id && place.sectionId === null && 'is-current')}
-                  onClick={() => setPlace({ categoryId: c.id, sectionId: null })}
-                >
-                  <span>Pages</span>
-                  <span className="nb-count num">{loose}</span>
-                </button>
-              )}
-              {secs.map((sec) => (
-                <div key={sec.id} className={cx('nb-item-row', !trashView && !query && place.sectionId === sec.id && 'is-current')}>
-                  <button type="button" data-nav className="nb-item" onClick={() => setPlace({ categoryId: c.id, sectionId: sec.id })}>
-                    <span>{sec.name}</span>
-                    <span className="nb-count num">{live.filter((n) => n.sectionId === sec.id).length}</span>
-                  </button>
-                  <IconButton label={`Options for ${sec.name}`} icon={IconDots} onClick={() => setMenu(sec)} />
-                </div>
-              ))}
-            </div>
-          )
-        })}
-        <button type="button" data-nav className={cx('nb-item nb-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
-          <span>Recently deleted</span>
-          <span className="nb-count num">{trash.length}</span>
+        <SearchField value={query} onChange={setQuery} placeholder="Search notes" />
+        <SectionList categoryId={place.categoryId} current={trashView || query ? undefined : place.sectionId} onOpen={(sectionId) => go({ categoryId: place.categoryId, sectionId })} onAdd={() => setAddingTo(place.categoryId)} onMenu={setMenu} />
+        <button type="button" data-nav className={cx('sec-row sec-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
+          <span className="sec-btn">
+            <IconTrash size={16} />
+            <span className="sec-name">Recently deleted</span>
+            <span className="sec-count num">{trashCount}</span>
+          </span>
         </button>
       </SidePanel>
 
-      <SidePanel id="notes-pages" label="Pages" width={300} min={220} max={560} className="notes-pages">
+      <SidePanel id="notes-pages" label="Pages" width={250} min={180} max={480} className="notes-pages">
+        <div className="notes-pages-head">
+          <h2 title={query ? 'Search' : trashView ? 'Recently deleted' : secName}>{query ? 'Search' : trashView ? 'Recently deleted' : secName}</h2>
+        </div>
         {query.trim() ? (
-          <>
-            <div className="notes-pages-head">
-              <h2>Search</h2>
-            </div>
-            <div className="note-list">
-              {results.length ? (
-                <PageRows notes={results} onOpen={(id) => setSelected({ id, fresh: false })} showPlace selectedId={current?.id} />
-              ) : (
-                <p className="list-note">No pages match “{query}”.</p>
-              )}
-            </div>
-          </>
+          results.length ? <PageList items={results} current={current?.id} onOpen={(id) => setSelected({ id, fresh: false })} showPlace /> : <p className="list-note pg-note">No pages match “{query}”.</p>
         ) : trashView ? (
-          <>
-            <div className="notes-pages-head">
-              <h2>Recently deleted</h2>
-            </div>
+          <div className="pg-trash">
             <TrashList />
-          </>
+          </div>
         ) : (
           <>
-            <div className="notes-pages-head">
-              <h2 title={placeName(place)}>{placeName(place)}</h2>
-              <Button variant="primary" icon={IconPlus} className="btn-sm" onClick={() => setSelected({ id: addNote(place.categoryId, { sectionId: place.sectionId }), fresh: true })}>
-                Page
-              </Button>
-            </div>
-            <div className="note-list">
-              {pages.length ? <PageRows notes={pages} onOpen={(id) => setSelected({ id, fresh: false })} selectedId={current?.id} /> : <p className="list-note">No pages yet. Tap Page to add one.</p>}
-            </div>
+            <PageList
+              items={items}
+              current={current?.id}
+              onOpen={(id) => setSelected({ id, fresh: false })}
+              onAdd={() => setSelected({ id: addNote(place.categoryId, { sectionId: place.sectionId }), fresh: true })}
+            />
+            {!items.length && <p className="list-note pg-note">No pages yet.</p>}
           </>
         )}
       </SidePanel>
 
       <main className="notes-main">
         {current && !trashView ? (
-          <NoteDoc key={current.id} id={current.id} fresh={current.fresh} onGone={() => setSelected(null)} />
+          <NoteDoc key={current.id} id={current.id} fresh={current.fresh} onGone={() => setSelected(null)} onOpen={(id) => setSelected({ id, fresh: true })} />
         ) : (
           <div className="reviews-none">
             <Empty icon={IconNotes} title="No page open" text="Pick a page, or add one." />
@@ -377,9 +303,8 @@ function NotesDesk() {
       <SectionSheets
         addingTo={addingTo}
         onAdded={(id) => {
-          const sec = useStore.getState().noteSections.find((x) => x.id === id)
           setAddingTo(null)
-          if (sec) setPlace({ categoryId: sec.categoryId, sectionId: id })
+          go({ categoryId: place.categoryId, sectionId: id })
         }}
         onCancel={() => setAddingTo(null)}
         menu={menu}
@@ -391,11 +316,103 @@ function NotesDesk() {
   )
 }
 
+/* ---------- Phone: sections, then a section's pages, then the page ---------- */
+
+function NotesPhone() {
+  const notes = useStore((s) => s.notes)
+  const sections = useStore((s) => s.noteSections)
+  const addNote = useStore((s) => s.addNote)
+  const { place, setPlace } = usePlace()
+  const [query, setQuery] = useState('')
+  const [sectionOpen, setSectionOpen] = useState<Place | null>(null)
+  const [page, setPage] = useState<{ id: string; fresh: boolean } | null>(null)
+  const [editingBooks, setEditingBooks] = useState(false)
+  const [addingTo, setAddingTo] = useState<string | null>(null)
+  const [menu, setMenu] = useState<NoteSection | null>(null)
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const results = useSearch(query)
+  const live = notes.filter((n) => !n.trashedAt)
+  const trashCount = notes.filter((n) => n.trashedAt).length
+
+  const openSection = (sectionId: string | null) => {
+    const p = { categoryId: place.categoryId, sectionId }
+    setPlace(p)
+    setSectionOpen(p)
+  }
+  const sec = sectionOpen
+  const secPages = sec ? ordered(live.filter((n) => n.categoryId === sec.categoryId && (n.sectionId ?? null) === sec.sectionId)) : []
+  const secName = sec?.sectionId ? sections.find((x) => x.id === sec.sectionId)?.name ?? 'Section' : 'Pages'
+
+  return (
+    <div className="page page-fab notes-phone">
+      <PageHeader
+        title="Notes"
+        subtitle={`${live.length} page${live.length === 1 ? '' : 's'}`}
+        actions={
+          <>
+            <IconButton label="Import from OneNote" icon={IconImport} onClick={() => setImporting(true)} />
+            <IconButton label={`Recently deleted (${trashCount})`} icon={IconTrash} onClick={() => setTrashOpen(true)} />
+          </>
+        }
+      />
+      <SearchField value={query} onChange={setQuery} placeholder="Search all notes" />
+
+      {query.trim() ? (
+        results.length ? (
+          <div className="group-card">
+            <PageList items={results} onOpen={(id) => setPage({ id, fresh: false })} showPlace />
+          </div>
+        ) : (
+          <p className="list-note">No pages match “{query}”.</p>
+        )
+      ) : (
+        <>
+          <NotebookPicker categoryId={place.categoryId} onPick={(id) => setPlace({ categoryId: id, sectionId: null })} onEdit={() => setEditingBooks(true)} />
+          <div className="group-card">
+            <SectionList categoryId={place.categoryId} current={undefined} onOpen={openSection} onAdd={() => setAddingTo(place.categoryId)} onMenu={setMenu} />
+          </div>
+        </>
+      )}
+
+      <Fab label="New page" onClick={() => setPage({ id: addNote(place.categoryId, { sectionId: null }), fresh: true })} />
+
+      <Screen
+        open={!!sectionOpen}
+        onClose={() => setSectionOpen(null)}
+        title={secName}
+        actions={
+          sec && (
+            <IconButton label="Add page" icon={IconPlus} onClick={() => setPage({ id: addNote(sec.categoryId, { sectionId: sec.sectionId }), fresh: true })} />
+          )
+        }
+      >
+        <div className="group-card">
+          <PageList items={secPages} onOpen={(id) => setPage({ id, fresh: false })} onAdd={() => sec && setPage({ id: addNote(sec.categoryId, { sectionId: sec.sectionId }), fresh: true })} />
+        </div>
+        {!secPages.length && <p className="list-note">No pages yet.</p>}
+      </Screen>
+
+      <Screen open={!!page} onClose={() => setPage(null)} title="Page" bare>
+        {page && <NoteDoc key={page.id} id={page.id} fresh={page.fresh} onBack={() => setPage(null)} onGone={() => setPage(null)} onOpen={(id) => setPage({ id, fresh: true })} />}
+      </Screen>
+
+      <SectionSheets addingTo={addingTo} onAdded={(id) => (setAddingTo(null), openSection(id))} onCancel={() => setAddingTo(null)} menu={menu} onMenuClose={() => setMenu(null)} />
+      <NotebooksEditor open={editingBooks} onClose={() => setEditingBooks(false)} />
+      <TrashSheet open={trashOpen} onClose={() => setTrashOpen(false)} />
+      <OneNoteImport open={importing} onClose={() => setImporting(false)} />
+    </div>
+  )
+}
+
 /* ===================== One page ===================== */
 
-function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; onBack?: () => void; onGone: () => void }) {
+function NoteDoc({ id, fresh, onBack, onGone, onOpen }: { id: string; fresh: boolean; onBack?: () => void; onGone: () => void; onOpen: (id: string) => void }) {
   const note = useStore((s) => s.notes.find((n) => n.id === id))
+  const parent = useStore((s) => (note?.parentId ? s.notes.find((n) => n.id === note.parentId) : undefined))
+  const subCount = useStore((s) => s.notes.filter((n) => n.parentId === id && !n.trashedAt).length)
   const update = useStore((s) => s.updateNote)
+  const addNote = useStore((s) => s.addNote)
   const trash = useStore((s) => s.trashNote)
   const restore = useStore((s) => s.restoreNote)
   const remove = useStore((s) => s.deleteNote)
@@ -411,7 +428,8 @@ function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; on
   useEffect(
     () => () => {
       const n = useStore.getState().notes.find((x) => x.id === id)
-      if (n && !n.trashedAt && !n.title.trim() && !n.body.trim()) useStore.getState().deleteNote(id)
+      const hasSubs = useStore.getState().notes.some((x) => x.parentId === id && !x.trashedAt)
+      if (n && !n.trashedAt && !hasSubs && !n.title.trim() && !n.body.trim()) useStore.getState().deleteNote(id)
     },
     [id],
   )
@@ -422,37 +440,48 @@ function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; on
     addTask({ list: list.id, title: text })
     toast(`Added to To-do · ${list.name}`)
   }
+  const addSubpage = () => {
+    const top = note.parentId ?? note.id
+    onOpen(addNote(note.categoryId, { sectionId: note.sectionId, parentId: top }))
+  }
   const words = wordCount(`${note.title}\n${note.body}`)
 
   return (
     <>
       <div className={cx('doc-bar', onBack && 'is-header')}>
         {onBack && <IconButton label="Back to notes" icon={IconBack} onClick={onBack} />}
-        <button type="button" className="title-chip" onClick={() => setMoving(true)} aria-label={`In ${placeName(note)}. Move`}>
-          <span>{placeName(note)}</span>
+        <button type="button" className="title-chip" onClick={() => setMoving(true)} title={placeName(note)} aria-label={`In ${placeName(note)}. Move`}>
+          <span>{placeName(note).split(' › ').pop()}</span>
           <IconChevron size={16} className="title-chip-caret" />
         </button>
         <span className="doc-bar-gap" />
+        <IconButton label="Add page to this note" icon={IconPlus} onClick={addSubpage} />
         <IconButton label="Formatting" icon={IconFormat} className={cx(formatOpen && 'is-on')} aria-pressed={formatOpen} onClick={toggleFormat} />
         <IconButton label={note.pinned ? 'Unpin' : 'Pin to top'} icon={IconPin} className={cx(note.pinned && 'is-on')} onClick={() => update(note.id, { pinned: !note.pinned })} />
         <IconButton
           label="Delete page"
           icon={IconTrash}
           onClick={() => {
-            if (!note.title.trim() && !note.body.trim()) remove(id)
+            if (!note.title.trim() && !note.body.trim() && !subCount) remove(id)
             else {
               trash(id)
-              toast('Page deleted', { label: 'Undo', run: () => restore(id) })
+              toast(subCount ? `Page and ${subCount} subpage${subCount === 1 ? '' : 's'} deleted` : 'Page deleted', { label: 'Undo', run: () => restore(id) })
             }
             onGone()
           }}
         />
       </div>
       <div className="detail note-detail">
+        {parent && (
+          <button type="button" className="note-parent" onClick={() => onOpen(parent.id)}>
+            <IconBack size={14} />
+            {noteTitle(parent)}
+          </button>
+        )}
         <AutoTextarea
           className="detail-title"
           value={note.title}
-          placeholder="Title"
+          placeholder={parent ? 'Subpage title' : 'Title'}
           aria-label="Title"
           enterKeyHint="next"
           autoFocus={fresh}
@@ -464,6 +493,7 @@ function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; on
             }
           }}
         />
+        <p className="note-date">{fullDate(note.createdAt)}</p>
         <DocText
           key={bodyKey}
           value={note.body}
@@ -476,7 +506,8 @@ function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; on
           className="note-body"
         />
         <p className="fine-print note-foot">
-          Edited {edited(note.updatedAt)} · {words} word{words === 1 ? '' : 's'} · Created {fmtShortDate(new Date(note.createdAt))}
+          Edited {edited(note.updatedAt)} · {words} word{words === 1 ? '' : 's'}
+          {subCount ? ` · ${subCount} subpage${subCount === 1 ? '' : 's'}` : ''}
         </p>
       </div>
       <MoveSheet open={moving} onClose={() => setMoving(false)} note={note} />
@@ -484,13 +515,13 @@ function NoteDoc({ id, fresh, onBack, onGone }: { id: string; fresh: boolean; on
   )
 }
 
-/** Choose a notebook and section for a page. */
+/** Choose a notebook and section for a page (its subpages come too). */
 function MoveSheet({ open, onClose, note }: { open: boolean; onClose: () => void; note: Note }) {
   const categories = useStore((s) => s.noteCategories)
   const sections = useStore((s) => s.noteSections)
-  const update = useStore((s) => s.updateNote)
+  const move = useStore((s) => s.moveNote)
   const go = (categoryId: string, sectionId: string | null) => {
-    update(note.id, { categoryId, sectionId })
+    move(note.parentId ?? note.id, categoryId, sectionId)
     onClose()
   }
   const row = (key: string, label: string, on: boolean, run: () => void, child = false) => (
@@ -500,7 +531,7 @@ function MoveSheet({ open, onClose, note }: { open: boolean; onClose: () => void
     </button>
   )
   return (
-    <Sheet open={open} onClose={onClose} title="Move page to">
+    <Sheet open={open} onClose={onClose} title={note.parentId ? 'Move this note (with its pages) to' : 'Move page to'}>
       <div className="stack">
         {categories.map((c) => (
           <div key={c.id}>
@@ -652,7 +683,10 @@ function TrashList() {
   const notes = useStore((s) => s.notes)
   const restore = useStore((s) => s.restoreNote)
   const remove = useStore((s) => s.deleteNote)
-  const trash = notes.filter((n) => n.trashedAt).sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0))
+  // Subpages deleted along with their page come back with it, so only the page is listed.
+  const trash = notes
+    .filter((n) => n.trashedAt && !(n.parentId && notes.some((p) => p.id === n.parentId && p.trashedAt === n.trashedAt)))
+    .sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0))
   const daysLeft = (n: Note) => Math.max(0, NOTE_TRASH_DAYS - Math.floor((Date.now() - (n.trashedAt ?? 0)) / 86_400_000))
   if (!trash.length) return <p className="list-note">Nothing deleted recently.</p>
   return (

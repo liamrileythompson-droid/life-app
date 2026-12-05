@@ -3,7 +3,7 @@ import { Disclosure, Fab } from '../../components/controls'
 import { Confirm } from '../../components/overlays'
 import { SwipeTabs } from '../../components/SwipeTabs'
 import { AddRow } from '../../components/controls'
-import { useIsDesktop } from '../../lib/desktop'
+import { useMinWidth } from '../../lib/desktop'
 import { Button, Empty, IconButton, PageHeader } from '../../components/ui'
 import { IconCalendar, IconEdit, IconTasks } from '../../icons'
 import { addDays, dateKey, fmtDue, useToday } from '../../lib/date'
@@ -26,7 +26,8 @@ const readView = (): View => {
 }
 
 export function TodoPage() {
-  return useIsDesktop() ? <TodoBoard /> : <TodoMobile />
+  // The board needs room for every list side by side; narrower windows swipe between lists.
+  return useMinWidth(900) ? <TodoBoard /> : <TodoMobile />
 }
 
 function TodoMobile() {
