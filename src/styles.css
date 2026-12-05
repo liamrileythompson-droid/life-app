@@ -6098,3 +6098,203 @@ html.no-pull body {
   align-self: center;
   min-width: 0;
 }
+
+/* =====================================================================
+   Dream Home: floor plan in Life's colours (greys and yellow; garden by texture)
+   ===================================================================== */
+.dh-page {
+  --pl-paper: var(--surface-1);
+  --pl-ink: #d9d9d9;
+  --pl-mute: #7c7c7c;
+  --pl-rule: var(--border);
+  --pl-acc: var(--accent);
+  --pl-furn: #5c5c5c;
+  --pl-live: rgba(255, 198, 41, 0.14);
+  --pl-bed: #272727;
+  --pl-wet: #313131;
+  --pl-serv: #1f1f1f;
+  --pl-gar: #1b1b1b;
+  --pl-out: rgba(255, 198, 41, 0.06);
+  --pl-grass: #1c1c1c;
+  --pl-grass-dot: #4d4d4d;
+  --pl-soil: #222222;
+  --pl-soil-line: #3b3b3b;
+  --pl-tree: #575757;
+}
+
+.dh-top {
+  display: grid;
+  gap: 16px;
+}
+
+.dh-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.dh-intro {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dh-figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.dh-figs div {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.dh-figs b {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.dh-figs span {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.dh-sheet {
+  display: grid;
+  gap: 16px;
+}
+
+.dh-draw {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dh-fig {
+  position: relative;
+  background: var(--pl-paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+
+.dh-fig svg {
+  display: block;
+  width: 100%;
+}
+
+.dh-fig svg text {
+  font-family: var(--font);
+  paint-order: stroke;
+  stroke: var(--pl-paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.dh-fig .rn { font-size: 14px; font-weight: 600; fill: var(--pl-ink); }
+.dh-fig .rd { font-size: 13px; font-weight: 500; fill: var(--pl-mute); }
+.dh-fig .dimt { font-size: 13px; font-weight: 600; fill: var(--pl-acc); }
+.dh-fig .wall { fill: none; stroke: var(--pl-ink); stroke-linejoin: miter; stroke-linecap: square; }
+.dh-fig .zone { fill: none; stroke: var(--pl-mute); stroke-width: 1; stroke-dasharray: 5 4; }
+.dh-fig .gap { stroke: var(--pl-paper); stroke-linecap: butt; }
+.dh-fig .leaf { stroke: var(--pl-ink); stroke-width: 1.6; }
+.dh-fig .swing { fill: none; stroke: var(--pl-mute); stroke-width: 1; stroke-dasharray: 3 3; }
+.dh-fig .wl { stroke: var(--pl-ink); stroke-width: 1; }
+.dh-fig .gl { stroke: var(--pl-acc); stroke-width: 2; }
+.dh-fig .fu { fill: var(--pl-paper); fill-opacity: 0.55; stroke: var(--pl-furn); stroke-width: 1; }
+.dh-fig .fl { stroke: var(--pl-furn); stroke-width: 1; fill: none; }
+.dh-fig .tread { stroke: var(--pl-ink); stroke-width: 1; }
+.dh-fig .above { fill: none; stroke: var(--pl-mute); stroke-width: 1; stroke-dasharray: 4 3; }
+.dh-fig .dim { stroke: var(--pl-acc); stroke-width: 1; }
+.dh-fig .grid { stroke: var(--pl-rule); stroke-width: 0.6; }
+.dh-fig .hit { fill: transparent; cursor: pointer; }
+.dh-fig .hit:hover { fill: rgba(255, 198, 41, 0.1); }
+.dh-fig .sel { fill: rgba(255, 198, 41, 0.18); stroke: var(--pl-acc); stroke-width: 2.5; }
+
+.dh-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.dh-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+
+.dh-live { background: var(--pl-live); }
+.dh-bed { background: var(--pl-bed); }
+.dh-wet { background: var(--pl-wet); }
+.dh-serv { background: var(--pl-serv); }
+.dh-out { background: var(--pl-out); }
+.dh-grass { background: var(--pl-grass) radial-gradient(var(--pl-grass-dot) 0.9px, transparent 1px) 0 0 / 4px 4px; }
+
+.dh-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+}
+
+.dh-card h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.dh-size {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dh-card p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dh-card small {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+@media (min-width: 700px) {
+  .app-desktop .page.dh-page {
+    max-width: 1240px;
+  }
+
+  .dh-top {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+@media (min-width: 1000px) {
+  .dh-sheet {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .dh-card {
+    position: sticky;
+    top: 16px;
+  }
+}

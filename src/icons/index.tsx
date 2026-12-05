@@ -368,3 +368,12 @@ export const IconFormat: Icon = (p) => (
     <path d="M19.9 12.4v6.1" />
   </Svg>
 )
+
+/** A house: Dream Home. */
+export const IconHome: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M4 10.5 12 4l8 6.5" />
+    <path d="M6 9v10.5h12V9" />
+    <path d="M10 19.5v-5h4v5" />
+  </Svg>
+)

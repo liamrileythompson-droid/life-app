@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconMore, IconSettings, IconSidebar, type Icon } from './icons'
 import { useToast } from './lib/toast'
 import { useIsDesktop } from './lib/desktop'
@@ -46,7 +46,10 @@ export default function App() {
 
 function Shell() {
   const allOrder = useStore((s) => s.tabOrder)
-  const hidden = useStore((s) => s.hiddenPages)
+  const savedHidden = useStore((s) => s.hiddenPages)
+  // Dream Home only shows once a plan has been imported on this account.
+  const hasPlan = useStore((s) => s.homePlans.length > 0)
+  const hidden = useMemo(() => (hasPlan ? savedHidden : [...savedHidden, 'home' as PageId]), [hasPlan, savedHidden])
   const order = allOrder.filter((p) => !hidden.includes(p))
   const [tabPref, setTab] = useState<TabId>(() => readLastTab() ?? order[0])
   // A page that was hidden (or no longer exists) falls back to the first shown page.

@@ -1,4 +1,4 @@
-export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews' | 'home'
 
 export interface Habit {
   id: string
@@ -206,6 +206,131 @@ export interface ReviewEntry {
   updatedAt: number
 }
 
+/* ---------- Dream Home (a floor plan, imported privately) ---------- */
+
+/** [x0, y0, x1, y1] in metres. */
+export type Rect = [number, number, number, number]
+export type Pt = [number, number]
+
+export interface PlanRoom {
+  id: string
+  /** Name, and a shorter one for tight spots. */
+  n?: string
+  s?: string
+  r?: Rect
+  poly?: Pt[]
+  /** Bounding box for a polygon without r. */
+  bb?: Rect
+  /** Label position. */
+  lp?: Pt
+  /** Fill type: live, bed, wet, serv, gar, circ, out, grass, soil, none. */
+  t: string
+  /** 0 = no walls (a zone). */
+  w?: number
+  /** No label / not selectable / outdoor / dashed suggestion. */
+  nl?: number
+  ns?: number
+  out?: number
+  dash?: number
+  /** Taps select this room instead. */
+  ref?: string
+  /** Custom label and size text. */
+  lab?: string
+  sz?: string
+  note?: string
+}
+
+export interface PlanDoor {
+  k?: 'slide' | 'open' | 'roller'
+  a?: Pt
+  b?: Pt
+  h?: Pt
+  ax?: 'x' | 'y'
+  w?: number
+  d?: number
+  s?: number
+}
+
+/** Extra linework drawn in plan coordinates (stairs, trees, garden beds, screens…). */
+export interface PlanMark {
+  k: 'rect' | 'poly' | 'line' | 'circle' | 'dot' | 'square' | 'arrow' | 'curve' | 'text'
+  r?: Rect
+  pts?: Pt[]
+  a?: Pt
+  b?: Pt
+  c?: Pt
+  /** Radius in metres (circle) or pixels (dot). */
+  rad?: number
+  cls?: string
+  fill?: string
+  stroke?: string
+  sw?: number
+  /** Stroke width in metres (scaled). */
+  swm?: number
+  dash?: string
+  opacity?: number
+  t?: string
+  anchor?: string
+  /** Text: where to put it when the drawing is turned for a phone, and its anchor then. */
+  rotAt?: Pt
+  rotAnchor?: string
+  /** Text: offset in pixels (normally, and when turned for a phone). */
+  dx?: number
+  dy?: number
+  rdx?: number
+  rdy?: number
+  /** Text: turned 90° with the drawing on a phone. */
+  turn?: number
+  /** When it's drawn: with the ground (default), after the site's boundary, or over the furniture. */
+  layer?: 'under' | 'boundary' | 'over'
+}
+
+export interface PlanSheet {
+  title: string
+  sum: string
+  note: string
+  /** Drawing bounds [x0, y0, x1, y1] in metres. */
+  b: Rect
+  outline?: Pt[]
+  rooms: PlanRoom[]
+  doors?: PlanDoor[]
+  wins?: Array<{ a: Pt; b: Pt; k?: string }>
+  furn?: Array<[string, ...number[]]>
+  dims?: Array<{ a: Pt; b: Pt; t: string }>
+  labels?: Array<{ x: number; y: number; t: string; c: string; a?: string; dx?: number; dy?: number; sub?: string; rp?: Pt }>
+  marks?: PlanMark[]
+  /** Scale bar length in metres. */
+  scale?: number
+  /** Site sheets: plain labels (no sizes). */
+  site?: number
+}
+
+export interface ScheduleRow {
+  id: string
+  sheet: string
+  label: string
+  size?: string
+  area?: number
+}
+
+export interface HomePlan {
+  id: string
+  title: string
+  intro: string
+  figures: Array<{ value: string; label: string }>
+  sheets: Record<string, PlanSheet>
+  /** Sheet order, e.g. site, ground, first. */
+  order: string[]
+  start: string
+  footnote: string
+  key: Array<{ t: string; label: string }>
+  schedule: Array<{ title: string; rows: ScheduleRow[]; totalLabel: string; extra?: ScheduleRow[]; extraTitle?: string; grandLabel?: string }>
+  brief: { title: string; lead: string; items: Array<{ b: string; t: string }> }
+  recs: { title: string; lead: string; items: Array<{ h: string; p: string[] }> }
+  next: { title: string; lead: string; items: Array<{ b: string; t: string }> }
+  updatedAt: number
+}
+
 export interface Data {
   schema: 1
   tabOrder: PageId[]
@@ -242,4 +367,6 @@ export interface Data {
   familyReviews: Review[]
   familyEntries: ReviewEntry[]
   familyDeleted: Record<string, number>
+  /** Dream Home floor plan(s), from a private import file. */
+  homePlans: HomePlan[]
 }

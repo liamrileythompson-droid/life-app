@@ -1,8 +1,9 @@
 import type { ComponentType } from 'react'
-import { IconBook, IconGym, IconHabits, IconNotes, IconPeople, IconPrayer, IconReview, IconStories, IconTasks, type Icon } from '../icons'
+import { IconBook, IconGym, IconHabits, IconHome, IconNotes, IconPeople, IconPrayer, IconReview, IconStories, IconTasks, type Icon } from '../icons'
 import type { PageId } from '../store'
 import { GymPage } from './gym/GymPage'
 import { HabitsPage } from './Habits'
+import { HomePage } from './home/HomePage'
 import { NotesPage } from './notes/NotesPage'
 import { ReviewsPage } from './reviews/ReviewsPage'
 import { PeoplePage } from './People'
@@ -27,6 +28,7 @@ export const PAGES: Record<PageId, PageDef> = {
   people: { label: 'Church', icon: IconPeople, Component: PeoplePage },
   notes: { label: 'Notes', icon: IconNotes, Component: NotesPage },
   reviews: { label: 'Reviews', icon: IconReview, Component: ReviewsPage },
+  home: { label: 'Dream Home', icon: IconHome, Component: HomePage },
 }
 
 /** How many pages fit on the bar before the rest move under More. */

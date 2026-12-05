@@ -8,9 +8,9 @@ import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './revie
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews', 'home']
 /** Pages added in later versions: appended to an existing bar rather than inserted. */
-const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews']
+const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews', 'home']
 
 export const DEFAULT_LISTS: TodoList[] = [
   { id: 'personal', name: 'Personal', hidden: false },
@@ -90,6 +90,7 @@ export function defaultData(): Data {
     familyReviews: [],
     familyEntries: [],
     familyDeleted: {},
+    homePlans: [],
     books: [],
     deleted: {},
     stamps: {},
@@ -221,7 +222,7 @@ interface Actions {
   importRecords: (data: Partial<Data>) => Record<ImportKey, number>
 }
 
-export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const
+export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries', 'homePlans'] as const
 export type ImportKey = (typeof IMPORT_KEYS)[number]
 
 export type Store = Data & Actions
@@ -817,7 +818,14 @@ export const useStore = create<Store>()(
         setState((s) => {
           const next: Partial<Data> = {}
           for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
-            const incoming = (data[key] ?? []) as Array<{ id: string }>
+            const incoming = (data[key] ?? []) as Array<{ id: string; updatedAt?: number }>
+            if (key === 'homePlans') {
+              // A revised plan replaces the one it updates.
+              const newer = incoming.filter((r) => r && typeof r.id === 'string' && (s.homePlans.find((h) => h.id === r.id)?.updatedAt ?? -1) < (r.updatedAt ?? 0))
+              counts[key] = newer.length
+              next.homePlans = [...s.homePlans.filter((h) => !newer.some((r) => r.id === h.id)), ...(newer as unknown as Data['homePlans'])]
+              continue
+            }
             const have = new Set((s[key] as Array<{ id: string }>).map((r) => r.id))
             const fresh = incoming.filter((r) => r && typeof r.id === 'string' && !have.has(r.id))
             counts[key] = fresh.length
@@ -912,6 +920,7 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   d.notes = d.notes.map((n) => (n.sectionId && noteSecs.get(n.sectionId) !== n.categoryId ? { ...n, categoryId: noteSecs.get(n.sectionId)! } : n))
   for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []
   if (!d.familyDeleted || typeof d.familyDeleted !== 'object') d.familyDeleted = {}
+  if (!Array.isArray(d.homePlans)) d.homePlans = []
 
   d.showToday = d.showToday !== false
   if (!Array.isArray(d.books)) d.books = []
@@ -982,6 +991,7 @@ export const SYNCED_COLLECTIONS = [
   'noteSections',
   'reviews',
   'reviewEntries',
+  'homePlans',
 ] as const
 /** Shared between two Microsoft accounts through the family file, not your own OneDrive file. */
 export const FAMILY_COLLECTIONS = ['familyReviews', 'familyEntries'] as const
