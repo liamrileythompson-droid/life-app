@@ -117,9 +117,15 @@ export interface GymSession {
   skipped?: string[]
   /** One-off exercises added to this session only; linked across sessions by name. */
   extras?: Exercise[]
+  /** Trained (or tried to) while sick or injured: left out of Statistics unless asked for. */
+  condition?: GymCondition | null
+  /** What was wrong, e.g. "sore shoulder". */
+  conditionNote?: string
   createdAt: number
   updatedAt: number
 }
+
+export type GymCondition = 'sick' | 'injured'
 
 /* ---------- Church ---------- */
 

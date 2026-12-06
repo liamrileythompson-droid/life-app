@@ -6298,3 +6298,63 @@ html.no-pull body {
     top: 16px;
   }
 }
+
+/* ---------- Gym: sick / injured ---------- */
+.session-cond {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.session-cond .fine-print {
+  margin: 0 4px;
+}
+
+.cond-tag {
+  margin-left: 6px;
+  height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+  border-radius: 6px;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+}
+
+.exercise-last .cond-tag {
+  top: 0;
+}
+
+.row-title-line {
+  display: block;
+}
+
+.exercise-prev-cond {
+  margin: -2px 0 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.unwell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.unwell .tile {
+  background: var(--surface-2);
+}
+
+.unwell-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.stats-table .cond-tag {
+  margin-left: 6px;
+}

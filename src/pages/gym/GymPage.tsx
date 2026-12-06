@@ -4,6 +4,7 @@ import { Empty, IconButton, PageHeader } from '../../components/ui'
 import { IconChevron, IconEdit, IconGym, IconStats } from '../../icons'
 import { dateKey, fmtDue, parseKey, useToday } from '../../lib/date'
 import { useStore, type GymSession } from '../../store'
+import { CONDITION_LABEL } from './exercises'
 import { GymStats } from './GymStats'
 import { SessionScreen, type SessionTarget } from './Session'
 import { WorkoutsEditor } from './WorkoutsEditor'
@@ -32,7 +33,7 @@ export function GymPage() {
   const logged = useMemo(
     () =>
       sessions
-        .filter((s) => setsLogged(s) > 0 || Object.keys(s.sets).length > 0)
+        .filter((s) => setsLogged(s) > 0 || Object.keys(s.sets).length > 0 || !!s.condition)
         .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.createdAt - a.createdAt)),
     [sessions],
   )
@@ -113,8 +114,14 @@ export function GymPage() {
                   onClick={() => w && setTarget({ workoutId: s.workoutId, date: s.date, sessionId: s.id })}
                 >
                   <span className="row-label">
-                    {w?.name ?? 'Deleted workout'}
-                    <span className="row-sub">{fmtDue(s.date, today)}</span>
+                    <span className="row-title-line">
+                      {w?.name ?? 'Deleted workout'}
+                      {s.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[s.condition]}</span>}
+                    </span>
+                    <span className="row-sub">
+                      {fmtDue(s.date, today)}
+                      {s.conditionNote?.trim() ? ` · ${s.conditionNote.trim()}` : ''}
+                    </span>
                   </span>
                   <span className="row-detail num">{setsLogged(s)} {setsLogged(s) === 1 ? 'set' : 'sets'}</span>
                   {w && <IconChevron size={20} className="row-chevron" />}

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Disclosure, Segmented } from '../../components/controls'
+import { Disclosure, Segmented, Switch } from '../../components/controls'
 import { LineChart } from '../../components/LineChart'
 import { Screen } from '../../components/overlays'
 import { fmtDayShort, parseKey } from '../../lib/date'
-import { useStore, type GymSession, type SetEntry, type Workout } from '../../store'
+import { useStore, type GymCondition, type GymSession, type SetEntry, type Workout } from '../../store'
 import { fmtSet } from './Session'
-import { exKey, setsByName } from './exercises'
+import { CONDITION_LABEL, conditionText, exKey, setsByName } from './exercises'
 
 const ONE_OFF = '__oneoff'
 const byDate = (a: GymSession, b: GymSession) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt)
@@ -26,6 +26,7 @@ interface Row {
   e1rm: number
   volume: number
   reps: number
+  condition: GymCondition | null
 }
 
 /** Every session that logged this exercise, in any workout or as a one-off (matched by name). */
@@ -42,6 +43,7 @@ function exerciseRows(sessions: GymSession[], workouts: Workout[], name: string)
         e1rm: round1(Math.max(0, ...sets.map(e1rm))),
         volume: Math.round(sets.reduce((n, e) => n + (e.weight ?? 0) * (e.reps ?? 0), 0)),
         reps: sets.reduce((n, e) => n + (e.reps ?? 0), 0),
+        condition: s.condition ?? null,
       }
     })
     .filter((r): r is Row => !!r)
@@ -49,11 +51,15 @@ function exerciseRows(sessions: GymSession[], workouts: Workout[], name: string)
 
 export function GymStats({ open, onClose }: { open: boolean; onClose: () => void }) {
   const workouts = useStore((s) => s.workouts)
-  const allSessions = useStore((s) => s.gymSessions)
+  const stored = useStore((s) => s.gymSessions)
   const [pick, setPick] = useState<string | null>(null)
   const [metric, setMetric] = useState<Metric>('top')
+  const [includeUnwell, setIncludeUnwell] = useState(false)
   const workout: Workout | undefined = pick === ONE_OFF ? undefined : workouts.find((w) => w.id === pick) ?? workouts[0]
+  // Sick and injured sessions are left out unless you ask for them.
+  const allSessions = useMemo(() => (includeUnwell ? stored : stored.filter((s) => !s.condition)), [stored, includeUnwell])
   const everything = useMemo(() => [...allSessions].sort(byDate), [allSessions])
+  const unwell = useMemo(() => stored.filter((s) => s.condition).sort((a, b) => -byDate(a, b)), [stored])
 
   /** One-off exercises that aren't part of any workout, linked by name. */
   const oneOffs = useMemo(() => {
@@ -91,6 +97,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
   return (
     <Screen open={open} onClose={onClose} title="Statistics" wide>
       <div className="stack stats">
+        {unwell.length > 0 && <UnwellCard sessions={unwell} workouts={workouts} include={includeUnwell} onInclude={setIncludeUnwell} />}
         {(workouts.length > 1 || oneOffs.length > 0) && (
           <Segmented<string>
             label="Workout"
@@ -152,6 +159,70 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
   )
 }
 
+/** How often you trained (or tried to) while sick or injured, and whether those sessions count in the charts. */
+function UnwellCard({
+  sessions,
+  workouts,
+  include,
+  onInclude,
+}: {
+  sessions: GymSession[]
+  workouts: Workout[]
+  include: boolean
+  onInclude: (v: boolean) => void
+}) {
+  const [showList, setShowList] = useState(false)
+  // Count days, so being sick for two workouts on the same day counts once.
+  const days = (c: GymCondition, from?: Date) =>
+    new Set(sessions.filter((s) => s.condition === c && (!from || parseKey(s.date) >= from)).map((s) => s.date)).size
+  const yearAgo = new Date()
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1)
+  const lastOf = (c: GymCondition) => sessions.find((s) => s.condition === c)
+  const hint = (c: GymCondition) => {
+    const last = lastOf(c)
+    return last ? `last ${short(last.date)} · ${days(c, yearAgo)} in 12 months` : 'none logged'
+  }
+  return (
+    <section className="card unwell">
+      <h2 className="card-title">Sick &amp; injured</h2>
+      <div className="tiles">
+        <Tile label="Sick" value={String(days('sick'))} hint={hint('sick')} />
+        <Tile label="Injured" value={String(days('injured'))} hint={hint('injured')} />
+      </div>
+      <label className="unwell-switch">
+        <span>
+          Include these sessions in the charts
+          <span className="row-sub">{include ? 'Counted below, marked in tables and charts' : 'Left out below so they don’t drag your numbers down'}</span>
+        </span>
+        <Switch checked={include} onChange={onInclude} label="Include sick and injured sessions" />
+      </label>
+      <Disclosure open={showList} onToggle={() => setShowList((v) => !v)}>
+        {showList ? 'Hide list' : `Show all ${sessions.length}`}
+      </Disclosure>
+      {showList && (
+        <table className="stats-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Workout</th>
+              <th>What</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sessions.map((s) => (
+              <tr key={s.id}>
+                <td>{short(s.date)}</td>
+                <td>{workouts.find((w) => w.id === s.workoutId)?.name ?? 'Deleted workout'}</td>
+                <td>{conditionText(s)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="tile">
@@ -209,7 +280,11 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
         <LineChart
           label={`${name} ${METRIC_LABEL[metric]}`}
           unit={unit}
-          points={rows.map((r) => ({ x: short(r.date), y: r[metric], detail: r.sets.map(fmtSet).join(', ') }))}
+          points={rows.map((r) => ({
+            x: short(r.date),
+            y: r[metric],
+            detail: r.sets.map(fmtSet).join(', ') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
+          }))}
         />
       ) : (
         <p className="list-note">One session so far. The trend appears after your next one.</p>
@@ -229,7 +304,10 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
           <tbody>
             {[...rows].reverse().map((r, i) => (
               <tr key={i}>
-                <td>{short(r.date)}</td>
+                <td>
+                  {short(r.date)}
+                  {r.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[r.condition]}</span>}
+                </td>
                 <td className="num">{r.sets.map(fmtSet).join(', ')}</td>
                 <td className="r num">{r.volume.toLocaleString('en-AU')}</td>
               </tr>

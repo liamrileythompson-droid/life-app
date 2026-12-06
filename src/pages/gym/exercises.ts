@@ -1,4 +1,4 @@
-import type { GymSession, SetEntry, Workout } from '../../store'
+import type { GymCondition, GymSession, SetEntry, Workout } from '../../store'
 
 /** Exercises are linked across workouts and one-offs by name (case and spacing ignored). */
 export const exKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -36,3 +36,9 @@ export function knownExerciseNames(sessions: GymSession[], workouts: Workout[]):
   for (const s of sessions) for (const ex of sessionExercises(s, workouts)) if ((s.sets[ex.id] ?? []).some(hasSet)) note(ex.name, s.date)
   return [...seen.values()].sort((a, b) => (b.last > a.last ? 1 : b.last < a.last ? -1 : a.name.localeCompare(b.name))).map((x) => x.name)
 }
+
+export const CONDITION_LABEL: Record<GymCondition, string> = { sick: 'Sick', injured: 'Injured' }
+
+/** "Sick", "Injured · sore shoulder" or ''. */
+export const conditionText = (s: Pick<GymSession, 'condition' | 'conditionNote'> | undefined, withNote = true) =>
+  s?.condition ? [CONDITION_LABEL[s.condition], withNote ? s.conditionNote?.trim() : ''].filter(Boolean).join(' · ') : ''

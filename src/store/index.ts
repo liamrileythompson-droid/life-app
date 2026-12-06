@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { uid } from '../lib/util'
-import type { Book, Data, Exercise, Habit, ListId, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { Book, Data, Exercise, GymCondition, Habit, ListId, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
@@ -177,6 +177,8 @@ interface Actions {
   setGymDefaultSets: (n: number) => void
   deleteSession: (id: string) => void
   toggleSkip: (sessionId: string, exerciseId: string) => void
+  /** Marks a session as sick or injured (null = normal), with an optional note. */
+  setSessionCondition: (sessionId: string, condition: GymCondition | null, note?: string) => void
   addExtra: (sessionId: string, name: string) => string
   removeExtra: (sessionId: string, extraId: string) => void
   addWorkout: (name: string) => string
@@ -580,6 +582,15 @@ export const useStore = create<Store>()(
           }),
         })),
 
+      setSessionCondition: (sessionId, condition, note) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) =>
+            g.id === sessionId
+              ? { ...g, condition, conditionNote: condition ? (note ?? g.conditionNote ?? '') : '', updatedAt: now() }
+              : g,
+          ),
+        })),
+
       addExtra: (sessionId, name) => {
         const id = uid()
         setState((s) => ({
@@ -939,7 +950,15 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
       while (end > 0 && isEmpty(list[end - 1])) end--
       sets[ex] = list.slice(0, end)
     }
-    return { ...g, sets, skipped: Array.isArray(g.skipped) ? g.skipped : [], extras: Array.isArray(g.extras) ? g.extras : [] }
+    const condition = g.condition === 'sick' || g.condition === 'injured' ? g.condition : null
+    return {
+      ...g,
+      sets,
+      skipped: Array.isArray(g.skipped) ? g.skipped : [],
+      extras: Array.isArray(g.extras) ? g.extras : [],
+      condition,
+      conditionNote: condition && typeof g.conditionNote === 'string' ? g.conditionNote : '',
+    }
   })
   d.schema = 1
   return d

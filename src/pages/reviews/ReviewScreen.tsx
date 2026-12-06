@@ -48,7 +48,7 @@ function glance(s: Data, from: string, to: string) {
   return {
     days: days.length,
     habits: possible ? Math.round((ticks / possible) * 100) : null,
-    gym: s.gymSessions.filter((g) => inRange(g.date) && Object.values(g.sets).some((l) => l.some((e) => e.reps != null || e.weight != null))).length,
+    gym: s.gymSessions.filter((g) => inRange(g.date) && !g.condition && Object.values(g.sets).some((l) => l.some((e) => e.reps != null || e.weight != null))).length,
     books: s.books.filter((b) => b.status === 'finished' && inRange(b.finished)).length,
     answered: s.prayers.filter((p) => inRange(p.answered?.date)).length,
     prayed: s.prayers.reduce((n, p) => n + (p.prayedOn ?? []).filter(inRange).length, 0),

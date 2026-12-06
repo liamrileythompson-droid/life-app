@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
+import { Segmented } from '../../components/controls'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { Button, IconButton } from '../../components/ui'
 import { IconMinus, IconPlus, IconTrash } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
-import { MAX_SETS, useStore, type GymSession, type SetEntry } from '../../store'
-import { exKey, knownExerciseNames, setsByName } from './exercises'
+import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry } from '../../store'
+import { CONDITION_LABEL, exKey, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
   workoutId: string
@@ -16,6 +17,10 @@ export interface SessionTarget {
 
 const hasValues = (s: GymSession | undefined) =>
   !!s && Object.values(s.sets).some((sets) => sets.some((e) => e.weight != null || e.reps != null))
+/** Worth keeping: something logged, or marked sick/injured (even with nothing lifted). */
+const worthKeeping = (s: GymSession | undefined) => hasValues(s) || !!s?.condition
+
+type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string }
 
 const fmtNum = (n: number | null | undefined) => (n == null ? '' : String(n))
 
@@ -32,6 +37,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
   const start = useStore((s) => s.startSession)
   const deleteSession = useStore((s) => s.deleteSession)
   const addExtra = useStore((s) => s.addExtra)
+  const setCondition = useStore((s) => s.setSessionCondition)
 
   // The session id is created on the first change, so opening a workout never leaves an empty log.
   const [createdId, setCreatedId] = useState<string | null>(null)
@@ -57,7 +63,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
 
   /** For each exercise, the most recent earlier session that logged it, in any workout (matched by name). */
   const previous = useMemo(() => {
-    const out: Record<string, { sets: SetEntry[]; date: string }> = {}
+    const out: Record<string, Prev> = {}
     if (!t) return out
     const earlier = sessions
       .filter((s) => s.id !== sessionId && s.date <= t.date)
@@ -67,7 +73,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
       for (const s of earlier) {
         const sets = setsByName(s, workouts, key)
         if (sets.length) {
-          out[ex.id] = { sets, date: s.date }
+          out[ex.id] = { sets, date: s.date, condition: s.condition ?? null, note: s.conditionNote?.trim() ?? '' }
           break
         }
       }
@@ -86,7 +92,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
 
   const close = (finished: boolean) => {
     const s = useStore.getState().gymSessions.find((x) => x.id === sessionId)
-    if (s && !hasValues(s)) deleteSession(s.id)
+    if (s && !worthKeeping(s)) deleteSession(s.id)
     else if (finished && s) toast('Workout saved')
     onClose()
   }
@@ -100,10 +106,41 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
       onClose={() => close(true)}
       title={workout.name}
       actions={
-        hasValues(session) ? <IconButton label="Delete this workout log" icon={IconTrash} onClick={() => setConfirm(true)} /> : undefined
+        worthKeeping(session) ? <IconButton label="Delete this workout log" icon={IconTrash} onClick={() => setConfirm(true)} /> : undefined
       }
     >
       <p className="session-date">{isToday ? `Today · ${fmtLongDate(parseKey(t.date))}` : fmtLongDate(parseKey(t.date))}</p>
+
+      <div className={cx('session-cond', session?.condition && 'is-marked')}>
+        <Segmented<'normal' | GymCondition>
+          label="How you were this session"
+          value={session?.condition ?? 'normal'}
+          onChange={(v) => {
+            setCondition(ensureSession(), v === 'normal' ? null : v)
+            haptic()
+          }}
+          options={[
+            { value: 'normal', label: 'Normal' },
+            { value: 'sick', label: 'Sick' },
+            { value: 'injured', label: 'Injured' },
+          ]}
+        />
+        {session?.condition && (
+          <>
+            <input
+              className="field-input"
+              value={session.conditionNote ?? ''}
+              onChange={(e) => setCondition(session.id, session.condition ?? null, e.target.value)}
+              placeholder={session.condition === 'sick' ? 'What was wrong? (optional, e.g. cold)' : 'What was hurt? (optional, e.g. sore shoulder)'}
+              aria-label={session.condition === 'sick' ? 'What was wrong' : 'What was hurt'}
+              enterKeyHint="done"
+              maxLength={80}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+            <p className="fine-print">Left out of Statistics, and counted under {CONDITION_LABEL[session.condition].toLowerCase()} there. Nothing lifted? It still saves.</p>
+          </>
+        )}
+      </div>
 
       <div className="stack">
         {items.map((ex) => (
@@ -159,7 +196,7 @@ function ExerciseBlock({
 }: {
   ex: { id: string; name: string; oneOff: boolean }
   session: GymSession | undefined
-  prev: { sets: SetEntry[]; date: string } | undefined
+  prev: Prev | undefined
   skipped: boolean
   ensureSession: () => string
 }) {
@@ -190,8 +227,24 @@ function ExerciseBlock({
         {ex.name}
         {ex.oneOff && <span className="tag exercise-tag">One-off</span>}
       </h2>
-      {skipped ? <span className="exercise-last">Skipped</span> : prev && <span className="exercise-last">Last {fmtShort(prev.date)}</span>}
+      {skipped ? (
+        <span className="exercise-last">Skipped</span>
+      ) : (
+        prev && (
+          <span className="exercise-last">
+            Last {fmtShort(prev.date)}
+            {prev.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[prev.condition]}</span>}
+          </span>
+        )
+      )}
     </div>
+  )
+  // Say why last time's numbers may be low.
+  const prevNote = !skipped && prev?.condition && (
+    <p className="exercise-prev-cond">
+      {prev.condition === 'sick' ? 'You were sick last time' : 'You were injured last time'}
+      {prev.note ? `: ${prev.note}` : ''}
+    </p>
   )
 
   if (skipped) {
@@ -211,6 +264,7 @@ function ExerciseBlock({
   return (
     <section className="card exercise">
       {head}
+      {prevNote}
       <div className="set-grid" role="table" aria-label={`${ex.name} sets`}>
         <div className="set-row set-row-head" role="row">
           <span role="columnheader">Set</span>
