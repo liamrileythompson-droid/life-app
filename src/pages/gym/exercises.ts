@@ -3,6 +3,13 @@ import type { GymCondition, GymSession, SetEntry, Workout } from '../../store'
 /** Exercises are linked across workouts and one-offs by name (case and spacing ignored). */
 export const exKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
+/**
+ * Assisted exercises (e.g. assisted pull-ups): the weight is the counterweight
+ * helping you up, not weight lifted. Less is better, and it never counts as
+ * weight lifted, volume or 1RM. Recognised by name.
+ */
+export const isAssisted = (name: string) => /assist/i.test(name)
+
 export const hasSet = (e: SetEntry) => e.weight != null || e.reps != null
 
 /** Every exercise done in a session: the workout's own (unless skipped) and its one-offs. */

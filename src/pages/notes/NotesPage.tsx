@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { AutoTextarea, Fab, SearchField } from '../../components/controls'
 import { DocText, plainText, wordCount } from '../../components/DocText'
 import { NamedListEditor } from '../../components/NamedListEditor'
@@ -10,7 +14,7 @@ import { fmtShortDate } from '../../lib/date'
 import { useIsDesktop } from '../../lib/desktop'
 import { useFormatBar } from '../../lib/format'
 import { toast } from '../../lib/toast'
-import { cx } from '../../lib/util'
+import { cx, haptic, moveItem } from '../../lib/util'
 import { NOTE_TRASH_DAYS, useStore, type Note, type NoteSection } from '../../store'
 import { OneNoteImport } from './OneNoteImport'
 
@@ -123,38 +127,25 @@ function useSearch(query: string) {
 
 /* ===================== Shared pieces ===================== */
 
-/** Notebook switcher: "Personal ▾". */
-function NotebookPicker({ categoryId, onPick, onEdit }: { categoryId: string; onPick: (id: string) => void; onEdit: () => void }) {
+/** Notebooks as tabs across the top: Personal | Work | Ministry. */
+function NotebookTabs({ categoryId, onPick }: { categoryId: string; onPick: (id: string) => void }) {
   const categories = useStore((s) => s.noteCategories)
-  const notes = useStore((s) => s.notes)
-  const [open, setOpen] = useState(false)
-  const name = categories.find((c) => c.id === categoryId)?.name ?? 'Notebook'
+  const shown = categories.filter((c) => !c.hidden || c.id === categoryId)
   return (
-    <>
-      <button type="button" className="title-chip nb-picker" onClick={() => setOpen(true)} aria-label={`Notebook: ${name}. Change`}>
-        <IconNotes size={18} className="nb-picker-icon" />
-        <span>{name}</span>
-        <IconChevron size={16} className="title-chip-caret" />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Notebooks">
-        <div className="stack">
-          <div className="group-card">
-            {categories
-              .filter((c) => !c.hidden)
-              .map((c) => (
-                <button key={c.id} type="button" className={cx('row', c.id === categoryId && 'is-current')} onClick={() => (onPick(c.id), setOpen(false))}>
-                  <span className="row-label">{c.name}</span>
-                  <span className="row-detail num">{notes.filter((n) => n.categoryId === c.id && !n.trashedAt).length}</span>
-                  {c.id === categoryId && <IconCheck size={20} className="review-pick-on" />}
-                </button>
-              ))}
-          </div>
-          <Button icon={IconEdit} onClick={() => (setOpen(false), onEdit())}>
-            Edit notebooks
-          </Button>
-        </div>
-      </Sheet>
-    </>
+    <div className="nb-tabs" role="tablist" aria-label="Notebooks">
+      {shown.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          role="tab"
+          aria-selected={c.id === categoryId}
+          className={cx('nb-tab', c.id === categoryId && 'is-on')}
+          onClick={() => c.id !== categoryId && onPick(c.id)}
+        >
+          {c.name}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -165,15 +156,27 @@ function SectionList({ categoryId, current, onOpen, onAdd, onMenu }: { categoryI
   const live = notes.filter((n) => !n.trashedAt && n.categoryId === categoryId)
   const secs = sections.filter((x) => x.categoryId === categoryId)
   const loose = live.filter((n) => !n.sectionId).length
-  const row = (key: string, name: string, count: number, sectionId: string | null, sec?: NoteSection) => (
-    <div key={key} className={cx('sec-row', current === sectionId && 'is-current')}>
+  const reorder = useStore((s) => s.reorderNoteSections)
+  // Drag with the mouse; on a phone, press and hold a section, then drag.
+  const sensors = useSensors(
+    useSensor(TouchSensor, { activationConstraint: { delay: 320, tolerance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+  )
+  const ids = secs.map((x) => x.id)
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    reorder(categoryId, moveItem(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
+    haptic()
+  }
+  const row = (name: string, count: number, sectionId: string | null, sec?: NoteSection) => (
+    <>
       <button type="button" data-nav className="sec-btn" onClick={() => onOpen(sectionId)}>
         <span className="sec-tab" aria-hidden="true" />
         <span className="sec-name">{name}</span>
         <span className="sec-count num">{count}</span>
       </button>
       {sec && <IconButton label={`Options for ${name}`} icon={IconDots} className="sec-more" onClick={() => onMenu(sec)} />}
-    </div>
+    </>
   )
   return (
     <div className="sec-list">
@@ -181,8 +184,44 @@ function SectionList({ categoryId, current, onOpen, onAdd, onMenu }: { categoryI
         <IconPlus size={18} />
         Add section
       </button>
-      {secs.map((x) => row(x.id, x.name, live.filter((n) => n.sectionId === x.id).length, x.id, x))}
-      {(loose > 0 || !secs.length) && row('loose', 'Pages', loose, null)}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+        autoScroll={{ threshold: { x: 0, y: 0.2 } }}
+        onDragStart={() => haptic(12)}
+        onDragEnd={onDragEnd}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <div className="sec-sortable">
+            {secs.map((x) => (
+              <SectionDrag key={x.id} id={x.id} current={current === x.id}>
+                {row(x.name, live.filter((n) => n.sectionId === x.id).length, x.id, x)}
+              </SectionDrag>
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+      {(loose > 0 || !secs.length) && <div className={cx('sec-row', current === null && 'is-current')}>{row('Pages', loose, null)}</div>}
+    </div>
+  )
+}
+
+function SectionDrag({ id, current, children }: { id: string; current: boolean; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div
+      ref={setNodeRef}
+      className={cx('sec-row', current && 'is-current', isDragging && 'is-dragging')}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      role="listitem"
+      tabIndex={-1}
+      title="Drag to reorder"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {children}
     </div>
   )
 }
@@ -251,20 +290,29 @@ function NotesColumns() {
     <div className="notes-desk">
       <SidePanel id="notes-nav" label="Sections" width={220} min={170} max={380} className="notes-nav">
         <div className="notes-nav-head">
-          <NotebookPicker categoryId={place.categoryId} onPick={(id) => go({ categoryId: id, sectionId: null })} onEdit={() => setEditingBooks(true)} />
-          <span className="notes-nav-actions">
-            <IconButton label="Import from OneNote" icon={IconImport} onClick={() => setImporting(true)} />
-          </span>
+          <NotebookTabs categoryId={place.categoryId} onPick={(id) => go({ categoryId: id, sectionId: null })} />
         </div>
         <SearchField value={query} onChange={setQuery} placeholder="Search notes" />
         <SectionList categoryId={place.categoryId} current={trashView || query ? undefined : place.sectionId} onOpen={(sectionId) => go({ categoryId: place.categoryId, sectionId })} onAdd={() => setAddingTo(place.categoryId)} onMenu={setMenu} />
-        <button type="button" data-nav className={cx('sec-row sec-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
-          <span className="sec-btn">
-            <IconTrash size={16} />
-            <span className="sec-name">Recently deleted</span>
-            <span className="sec-count num">{trashCount}</span>
+        <div className="sec-foot">
+          <button type="button" data-nav className={cx('sec-row sec-trash', trashView && 'is-current')} onClick={() => (setTrashView(true), setQuery(''))}>
+            <span className="sec-btn">
+              <IconTrash size={16} />
+              <span className="sec-name">Recently deleted</span>
+              <span className="sec-count num">{trashCount}</span>
+            </span>
+          </button>
+          <span className="sec-foot-tools">
+            <button type="button" className="sec-tool" onClick={() => setEditingBooks(true)}>
+              <IconEdit size={15} />
+              Notebooks
+            </button>
+            <button type="button" className="sec-tool" onClick={() => setImporting(true)}>
+              <IconImport size={15} />
+              OneNote import
+            </button>
           </span>
-        </button>
+        </div>
       </SidePanel>
 
       <SidePanel id="notes-pages" label="Pages" width={250} min={180} max={480} className="notes-pages">
@@ -351,11 +399,13 @@ function NotesPhone() {
         subtitle={`${live.length} page${live.length === 1 ? '' : 's'}`}
         actions={
           <>
+            <IconButton label="Edit notebooks" icon={IconEdit} onClick={() => setEditingBooks(true)} />
             <IconButton label="Import from OneNote" icon={IconImport} onClick={() => setImporting(true)} />
             <IconButton label={`Recently deleted (${trashCount})`} icon={IconTrash} onClick={() => setTrashOpen(true)} />
           </>
         }
       />
+      <NotebookTabs categoryId={place.categoryId} onPick={(id) => setPlace({ categoryId: id, sectionId: null })} />
       <SearchField value={query} onChange={setQuery} placeholder="Search all notes" />
 
       {query.trim() ? (
@@ -368,10 +418,10 @@ function NotesPhone() {
         )
       ) : (
         <>
-          <NotebookPicker categoryId={place.categoryId} onPick={(id) => setPlace({ categoryId: id, sectionId: null })} onEdit={() => setEditingBooks(true)} />
           <div className="group-card">
             <SectionList categoryId={place.categoryId} current={undefined} onOpen={openSection} onAdd={() => setAddingTo(place.categoryId)} onMenu={setMenu} />
           </div>
+          {sections.filter((x) => x.categoryId === place.categoryId).length > 1 && <p className="list-hint">Press and hold a section, then drag, to change the order.</p>}
         </>
       )}
 

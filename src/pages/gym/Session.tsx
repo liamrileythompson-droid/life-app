@@ -7,7 +7,7 @@ import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
 import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry } from '../../store'
-import { CONDITION_LABEL, exKey, knownExerciseNames, setsByName } from './exercises'
+import { CONDITION_LABEL, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
   workoutId: string
@@ -209,6 +209,7 @@ function ExerciseBlock({
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   const write = (i: number, patch: Partial<SetEntry>) => setEntry(ensureSession(), ex.id, i, patch)
+  const assisted = isAssisted(ex.name)
   const cur = session?.sets[ex.id]
   const logged = (cur ?? []).some((e) => e.weight != null || e.reps != null)
   const rows = Math.max(defaultSets, cur?.length ?? 0)
@@ -269,7 +270,9 @@ function ExerciseBlock({
         <div className="set-row set-row-head" role="row">
           <span role="columnheader">Set</span>
           <span role="columnheader">Last time</span>
-          <span role="columnheader">kg</span>
+          <span role="columnheader" title={assisted ? 'Counterweight helping you (kg): less is better' : undefined}>
+            {assisted ? 'Help kg' : 'kg'}
+          </span>
           <span role="columnheader">Reps</span>
         </div>
         {Array.from({ length: rows }, (_, i) => {
@@ -302,7 +305,7 @@ function ExerciseBlock({
                 carried={kgIsCarried}
                 placeholder=""
                 decimal
-                label={`${ex.name} set ${i + 1} weight in kg`}
+                label={assisted ? `${ex.name} set ${i + 1} assistance in kg` : `${ex.name} set ${i + 1} weight in kg`}
                 onCommit={(v) => write(i, { weight: v })}
               />
               <NumCell

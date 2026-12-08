@@ -5,7 +5,7 @@ import { Screen } from '../../components/overlays'
 import { fmtDayShort, parseKey } from '../../lib/date'
 import { useStore, type GymCondition, type GymSession, type SetEntry, type Workout } from '../../store'
 import { fmtSet } from './Session'
-import { CONDITION_LABEL, conditionText, exKey, setsByName } from './exercises'
+import { CONDITION_LABEL, conditionText, exKey, isAssisted, sessionExercises, setsByName } from './exercises'
 
 const ONE_OFF = '__oneoff'
 const byDate = (a: GymSession, b: GymSession) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt)
@@ -29,19 +29,25 @@ interface Row {
   condition: GymCondition | null
 }
 
-/** Every session that logged this exercise, in any workout or as a one-off (matched by name). */
+/**
+ * Every session that logged this exercise, in any workout or as a one-off (matched by name).
+ * For an assisted exercise, `top` is the least help used (lower is better) and e1RM and
+ * volume stay 0: the counterweight isn't weight lifted.
+ */
 function exerciseRows(sessions: GymSession[], workouts: Workout[], name: string): Row[] {
   const key = exKey(name)
+  const assisted = isAssisted(name)
   return sessions
     .map((s) => {
       const sets = setsByName(s, workouts, key)
       if (!sets.length) return null
+      const help = sets.filter((e) => e.weight != null).map((e) => e.weight!)
       return {
         date: s.date,
         sets,
-        top: Math.max(0, ...sets.map((e) => e.weight ?? 0)),
-        e1rm: round1(Math.max(0, ...sets.map(e1rm))),
-        volume: Math.round(sets.reduce((n, e) => n + (e.weight ?? 0) * (e.reps ?? 0), 0)),
+        top: assisted ? (help.length ? Math.min(...help) : 0) : Math.max(0, ...sets.map((e) => e.weight ?? 0)),
+        e1rm: assisted ? 0 : round1(Math.max(0, ...sets.map(e1rm))),
+        volume: assisted ? 0 : Math.round(sets.reduce((n, e) => n + (e.weight ?? 0) * (e.reps ?? 0), 0)),
         reps: sets.reduce((n, e) => n + (e.reps ?? 0), 0),
         condition: s.condition ?? null,
       }
@@ -79,7 +85,11 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
   )
 
   const summary = useMemo(() => {
-    const vol = (s: GymSession) => Object.values(s.sets).reduce((n, list) => n + logged(list).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
+    // Assisted exercises' weight is help, not weight lifted, so it's left out of volume.
+    const vol = (s: GymSession) =>
+      sessionExercises(s, workouts)
+        .filter((ex) => !isAssisted(ex.name))
+        .reduce((n, ex) => n + logged(s.sets[ex.id]).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
     const last = sessions[sessions.length - 1]
     const prev = sessions[sessions.length - 2]
     const eightWeeks = new Date()
@@ -92,7 +102,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
       lastVol: last ? Math.round(vol(last)) : 0,
       volChange: last && prev && vol(prev) ? Math.round(((vol(last) - vol(prev)) / vol(prev)) * 100) : null,
     }
-  }, [sessions])
+  }, [sessions, workouts])
 
   return (
     <Screen open={open} onClose={onClose} title="Statistics" wide>
@@ -147,6 +157,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
                 : metric === 'e1rm'
                   ? 'Estimated one-rep max from your best set (weight × (1 + reps ÷ 30)). Rises when you add weight or reps.'
                   : 'Total kg moved per session: weight × reps, added across sets.'}
+              {workout.exercises.some((e) => isAssisted(e.name)) && ' Assisted exercises show the help you used instead (less is better) and aren’t counted as weight lifted.'}
             </p>
 
             {workout.exercises.map((ex) => (
@@ -243,6 +254,7 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
       </section>
     )
   }
+  if (isAssisted(name)) return <AssistedCard name={name} rows={rows} metric={metric} showTable={showTable} onToggle={() => setShowTable((v) => !v)} />
   const first = rows[0]
   const last = rows[rows.length - 1]
   const bestSet = rows
@@ -310,6 +322,100 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
                 </td>
                 <td className="num">{r.sets.map(fmtSet).join(', ')}</td>
                 <td className="r num">{r.volume.toLocaleString('en-AU')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+/**
+ * An assisted exercise: the weight is the counterweight helping you, so the
+ * story is less help and more reps. Top weight / est. 1RM chart the least help
+ * used; Volume charts total reps.
+ */
+function AssistedCard({ name, rows, metric, showTable, onToggle }: { name: string; rows: Row[]; metric: Metric; showTable: boolean; onToggle: () => void }) {
+  const byReps = metric === 'volume'
+  const value = (r: Row) => (byReps ? r.reps : r.top)
+  const first = rows[0]
+  const last = rows[rows.length - 1]
+  const change = round1(value(last) - value(first))
+  // Less help is progress; more reps is progress.
+  const better = byReps ? change > 0 : change < 0
+  const worse = byReps ? change < 0 : change > 0
+  const withHelp = rows.flatMap((r) => r.sets).filter((e) => e.weight != null)
+  const leastHelp = withHelp.length
+    ? withHelp.reduce((a, b) => ((b.weight ?? 0) < (a.weight ?? 0) || ((b.weight ?? 0) === (a.weight ?? 0) && (b.reps ?? 0) > (a.reps ?? 0)) ? b : a))
+    : null
+  const mostReps = Math.max(0, ...rows.flatMap((r) => r.sets.map((e) => e.reps ?? 0)))
+  const unit = byReps ? ' reps' : ' kg'
+  const deltaText = byReps
+    ? `${change > 0 ? '+' : ''}${change} reps since ${short(first.date)}`
+    : `${Math.abs(change)} kg ${change < 0 ? 'less' : 'more'} help since ${short(first.date)}`
+
+  return (
+    <section className="card ex-stats">
+      <div className="ex-stats-head">
+        <h2 className="card-title">
+          {name}
+          <span className="tag exercise-tag">Assisted</span>
+        </h2>
+        {rows.length > 1 && change !== 0 && (
+          <span className={better ? 'delta is-up' : worse ? 'delta is-down' : 'delta'}>
+            {better ? '▲ ' : '▼ '}
+            {deltaText}
+          </span>
+        )}
+      </div>
+      <p className="stats-note ex-assist-note">The weight is the counterweight helping you up, so less is better. It isn’t counted as weight lifted, volume or 1RM.</p>
+      <div className="ex-facts">
+        <span>
+          Least help <strong className="num">{leastHelp ? fmtSet(leastHelp) : '–'}</strong>
+        </span>
+        <span>
+          Most reps in a set <strong className="num">{mostReps}</strong>
+        </span>
+        <span>
+          Sessions <strong className="num">{rows.length}</strong>
+        </span>
+      </div>
+      {rows.length > 1 ? (
+        <LineChart
+          label={`${name} ${byReps ? 'total reps' : 'assistance (lower is better)'}`}
+          unit={unit}
+          points={rows.map((r) => ({
+            x: short(r.date),
+            y: value(r),
+            detail: r.sets.map(fmtSet).join(', ') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
+          }))}
+        />
+      ) : (
+        <p className="list-note">One session so far. The trend appears after your next one.</p>
+      )}
+      <p className="stats-note">{byReps ? 'Total reps per session.' : 'Least help used per session. Going down means you’re lifting more of yourself.'}</p>
+      <Disclosure open={showTable} onToggle={onToggle}>
+        All sessions
+      </Disclosure>
+      {showTable && (
+        <table className="stats-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Sets (help kg × reps)</th>
+              <th className="r">Reps</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...rows].reverse().map((r, i) => (
+              <tr key={i}>
+                <td>
+                  {short(r.date)}
+                  {r.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[r.condition]}</span>}
+                </td>
+                <td className="num">{r.sets.map(fmtSet).join(', ')}</td>
+                <td className="r num">{r.reps}</td>
               </tr>
             ))}
           </tbody>

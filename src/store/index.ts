@@ -202,6 +202,8 @@ interface Actions {
   addNoteSection: (categoryId: string, name: string) => string
   renameNoteSection: (id: string, name: string) => void
   moveNoteSection: (id: string, dir: -1 | 1) => void
+  /** New order for one notebook's sections (other notebooks' sections keep their places). */
+  reorderNoteSections: (categoryId: string, ids: string[]) => void
   /** Removes the section; its pages go to Recently deleted. */
   deleteNoteSection: (id: string) => void
   trashNote: (id: string) => void
@@ -742,6 +744,16 @@ export const useStore = create<Store>()(
           const b = list.indexOf(other)
           ;[list[a], list[b]] = [list[b], list[a]]
           return { noteSections: list }
+        }),
+      reorderNoteSections: (categoryId, ids) =>
+        setState((s) => {
+          const byId = new Map(s.noteSections.map((x) => [x.id, x]))
+          const queue = ids.map((id) => byId.get(id)).filter((x): x is NoteSection => !!x && x.categoryId === categoryId)
+          // Anything not in the list (e.g. added on another device meanwhile) keeps its place after them.
+          const rest = s.noteSections.filter((x) => x.categoryId === categoryId && !ids.includes(x.id))
+          const fill = [...queue, ...rest]
+          let i = 0
+          return { noteSections: s.noteSections.map((x) => (x.categoryId === categoryId ? fill[i++] : x)) }
         }),
       deleteNoteSection: (id) =>
         setState((s) => ({
