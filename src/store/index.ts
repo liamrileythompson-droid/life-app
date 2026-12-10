@@ -2,15 +2,15 @@ import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
-import { uid } from '../lib/util'
-import type { Book, Data, Exercise, GymCondition, Habit, ListId, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import { moveItem, uid } from '../lib/util'
+import type { Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews', 'home']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews', 'home', 'topics']
 /** Pages added in later versions: appended to an existing bar rather than inserted. */
-const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews', 'home']
+const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews', 'home', 'topics']
 
 export const DEFAULT_LISTS: TodoList[] = [
   { id: 'personal', name: 'Personal', hidden: false },
@@ -91,6 +91,7 @@ export function defaultData(): Data {
     familyEntries: [],
     familyDeleted: {},
     homePlans: [],
+    ministryTopics: [],
     books: [],
     deleted: {},
     stamps: {},
@@ -204,6 +205,16 @@ interface Actions {
   moveNoteSection: (id: string, dir: -1 | 1) => void
   /** New order for one notebook's sections (other notebooks' sections keep their places). */
   reorderNoteSections: (categoryId: string, ids: string[]) => void
+
+  /** Adds the starter topics once (ids are fixed, so devices don't double up; edits always win). */
+  seedTopics: (topics: MinistryTopic[]) => void
+  addTopic: (name: string, category: string) => string
+  updateTopic: (id: string, patch: Partial<Omit<MinistryTopic, 'id' | 'createdAt' | 'updatedAt'>>) => void
+  deleteTopic: (id: string) => void
+  addPassage: (topicId: string, ref: string, note: string) => void
+  updatePassage: (topicId: string, passageId: string, patch: Partial<Omit<TopicPassage, 'id'>>) => void
+  removePassage: (topicId: string, passageId: string) => void
+  movePassage: (topicId: string, from: number, to: number) => void
   /** Removes the section; its pages go to Recently deleted. */
   deleteNoteSection: (id: string) => void
   trashNote: (id: string) => void
@@ -226,7 +237,7 @@ interface Actions {
   importRecords: (data: Partial<Data>) => Record<ImportKey, number>
 }
 
-export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries', 'homePlans'] as const
+export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries', 'homePlans', 'ministryTopics'] as const
 export type ImportKey = (typeof IMPORT_KEYS)[number]
 
 export type Store = Data & Actions
@@ -755,6 +766,43 @@ export const useStore = create<Store>()(
           let i = 0
           return { noteSections: s.noteSections.map((x) => (x.categoryId === categoryId ? fill[i++] : x)) }
         }),
+      seedTopics: (topics) =>
+        setState((s) => {
+          if (s.stamps['seed:topics']) return {}
+          const have = new Set(s.ministryTopics.map((t) => t.id))
+          const fresh = topics.filter((t) => !have.has(t.id) && s.deleted[t.id] === undefined)
+          return { ministryTopics: [...s.ministryTopics, ...fresh], stamps: { ...s.stamps, 'seed:topics': now() } }
+        }),
+      addTopic: (name, category) => {
+        const id = uid()
+        const t: MinistryTopic = { id, name: name.trim(), category: category.trim(), summary: '', passages: [], notes: '', status: null, lastTaught: null, createdAt: now(), updatedAt: now() }
+        setState((s) => ({ ministryTopics: [...s.ministryTopics, t] }))
+        return id
+      },
+      updateTopic: (id, patch) =>
+        setState((s) => ({ ministryTopics: s.ministryTopics.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: now() } : t)) })),
+      deleteTopic: (id) => setState((s) => ({ ministryTopics: s.ministryTopics.filter((t) => t.id !== id) })),
+      addPassage: (topicId, ref, note) =>
+        setState((s) => ({
+          ministryTopics: s.ministryTopics.map((t) =>
+            t.id === topicId ? { ...t, passages: [...t.passages, { id: uid(), ref: ref.trim(), note: note.trim() }], updatedAt: now() } : t,
+          ),
+        })),
+      updatePassage: (topicId, passageId, patch) =>
+        setState((s) => ({
+          ministryTopics: s.ministryTopics.map((t) =>
+            t.id === topicId ? { ...t, passages: t.passages.map((p) => (p.id === passageId ? { ...p, ...patch } : p)), updatedAt: now() } : t,
+          ),
+        })),
+      removePassage: (topicId, passageId) =>
+        setState((s) => ({
+          ministryTopics: s.ministryTopics.map((t) => (t.id === topicId ? { ...t, passages: t.passages.filter((p) => p.id !== passageId), updatedAt: now() } : t)),
+        })),
+      movePassage: (topicId, from, to) =>
+        setState((s) => ({
+          ministryTopics: s.ministryTopics.map((t) => (t.id === topicId ? { ...t, passages: moveItem(t.passages, from, to), updatedAt: now() } : t)),
+        })),
+
       deleteNoteSection: (id) =>
         setState((s) => ({
           noteSections: s.noteSections.filter((x) => x.id !== id),
@@ -944,6 +992,21 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []
   if (!d.familyDeleted || typeof d.familyDeleted !== 'object') d.familyDeleted = {}
   if (!Array.isArray(d.homePlans)) d.homePlans = []
+  const STATUSES = ['idea', 'studying', 'ready', 'taught']
+  d.ministryTopics = (Array.isArray(d.ministryTopics) ? d.ministryTopics : [])
+    .filter((t) => t && typeof t.id === 'string')
+    .map((t) => ({
+      ...t,
+      name: typeof t.name === 'string' ? t.name : '',
+      category: typeof t.category === 'string' ? t.category : '',
+      summary: typeof t.summary === 'string' ? t.summary : '',
+      notes: typeof t.notes === 'string' ? t.notes : '',
+      passages: Array.isArray(t.passages) ? t.passages.filter((p) => p && typeof p.id === 'string').map((p) => ({ id: p.id, ref: String(p.ref ?? ''), note: String(p.note ?? '') })) : [],
+      status: STATUSES.includes(t.status as string) ? t.status : null,
+      lastTaught: typeof t.lastTaught === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.lastTaught) ? t.lastTaught : null,
+      createdAt: Number(t.createdAt) || 0,
+      updatedAt: Number(t.updatedAt) || 0,
+    }))
 
   d.showToday = d.showToday !== false
   if (!Array.isArray(d.books)) d.books = []
@@ -1023,6 +1086,7 @@ export const SYNCED_COLLECTIONS = [
   'reviews',
   'reviewEntries',
   'homePlans',
+  'ministryTopics',
 ] as const
 /** Shared between two Microsoft accounts through the family file, not your own OneDrive file. */
 export const FAMILY_COLLECTIONS = ['familyReviews', 'familyEntries'] as const

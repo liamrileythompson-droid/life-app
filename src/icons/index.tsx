@@ -377,3 +377,21 @@ export const IconHome: Icon = (p) => (
     <path d="M10 19.5v-5h4v5" />
   </Svg>
 )
+
+/** Ministry topics: an open Bible with a bookmark. */
+export const IconTopics: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M12 6.5c-1.8-1.3-4.3-2-7.5-2v13c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2v-13c-3.2 0-5.7.7-7.5 2Z" />
+    <path d="M12 6.5v13" />
+    <path d="M15 5.2v5.3l1.5-1.1 1.5 1.1V4.6" />
+  </Svg>
+)
+
+/** Opens somewhere outside the app. */
+export const IconExternal: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M14 4.5h5.5V10" />
+    <path d="M19.5 4.5 11 13" />
+    <path d="M17 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8.5A1.5 1.5 0 0 1 6 7h4" />
+  </Svg>
+)

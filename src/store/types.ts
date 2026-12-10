@@ -1,4 +1,4 @@
-export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews' | 'home'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews' | 'home' | 'topics'
 
 export interface Habit {
   id: string
@@ -337,6 +337,33 @@ export interface HomePlan {
   updatedAt: number
 }
 
+/* ---------- Ministry topics ---------- */
+
+export type TopicStatus = 'idea' | 'studying' | 'ready' | 'taught'
+
+export interface TopicPassage {
+  id: string
+  /** e.g. "Revelation 20:1–10" */
+  ref: string
+  /** What it says about the topic, in a line. */
+  note: string
+}
+
+export interface MinistryTopic {
+  id: string
+  name: string
+  category: string
+  summary: string
+  passages: TopicPassage[]
+  /** Background notes (main views, key terms…), in the same light markup as Notes. */
+  notes: string
+  status: TopicStatus | null
+  /** YYYY-MM-DD you last preached or taught it. */
+  lastTaught: string | null
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Data {
   schema: 1
   tabOrder: PageId[]
@@ -375,4 +402,5 @@ export interface Data {
   familyDeleted: Record<string, number>
   /** Dream Home floor plan(s), from a private import file. */
   homePlans: HomePlan[]
+  ministryTopics: MinistryTopic[]
 }
