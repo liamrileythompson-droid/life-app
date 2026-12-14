@@ -3,14 +3,14 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { moveItem, uid } from '../lib/util'
-import type { Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, TopicStatus, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { BibleProgress, Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, TopicStatus, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
 
-export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews', 'home', 'topics']
+export const ALL_PAGES: PageId[] = ['todo', 'prayer', 'habits', 'stories', 'reading', 'gym', 'people', 'notes', 'reviews', 'home', 'topics', 'bible']
 /** Pages added in later versions: appended to an existing bar rather than inserted. */
-const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews', 'home', 'topics']
+const LATER_PAGES: PageId[] = ['reading', 'notes', 'reviews', 'home', 'topics', 'bible']
 
 export const DEFAULT_LISTS: TodoList[] = [
   { id: 'personal', name: 'Personal', hidden: false },
@@ -92,6 +92,7 @@ export function defaultData(): Data {
     familyDeleted: {},
     homePlans: [],
     ministryTopics: [],
+    bibleBooks: [],
     books: [],
     deleted: {},
     stamps: {},
@@ -216,6 +217,8 @@ interface Actions {
   updatePassage: (topicId: string, passageId: string, patch: Partial<Omit<TopicPassage, 'id'>>) => void
   removePassage: (topicId: string, passageId: string) => void
   movePassage: (topicId: string, from: number, to: number) => void
+  /** Status, notes or saved verse text for a book (created the first time). */
+  updateBibleBook: (bookId: string, patch: Partial<Pick<BibleProgress, 'status' | 'notes' | 'verses'>>) => void
   /** Removes the section; its pages go to Recently deleted. */
   deleteNoteSection: (id: string) => void
   trashNote: (id: string) => void
@@ -238,7 +241,7 @@ interface Actions {
   importRecords: (data: Partial<Data>) => Record<ImportKey, number>
 }
 
-export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries', 'homePlans', 'ministryTopics'] as const
+export const IMPORT_KEYS = ['tasks', 'prayers', 'stories', 'people', 'notes', 'noteSections', 'reviews', 'reviewEntries', 'familyReviews', 'familyEntries', 'homePlans', 'ministryTopics', 'bibleBooks'] as const
 export type ImportKey = (typeof IMPORT_KEYS)[number]
 
 export type Store = Data & Actions
@@ -804,6 +807,14 @@ export const useStore = create<Store>()(
         setState((s) => ({
           ministryTopics: s.ministryTopics.map((t) => (t.id === topicId ? { ...t, passages: t.passages.filter((p) => p.id !== passageId), updatedAt: now() } : t)),
         })),
+      updateBibleBook: (bookId, patch) =>
+        setState((s) => {
+          const id = `bible-${bookId}`
+          const have = s.bibleBooks.find((b) => b.id === id)
+          if (have) return { bibleBooks: s.bibleBooks.map((b) => (b.id === id ? { ...b, ...patch, updatedAt: now() } : b)) }
+          const fresh: BibleProgress = { id, status: null, notes: '', verses: {}, createdAt: now(), updatedAt: now(), ...patch }
+          return { bibleBooks: [...s.bibleBooks, fresh] }
+        }),
       movePassage: (topicId, from, to) =>
         setState((s) => ({
           ministryTopics: s.ministryTopics.map((t) => (t.id === topicId ? { ...t, passages: moveItem(t.passages, from, to), updatedAt: now() } : t)),
@@ -1025,6 +1036,17 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
       updatedAt: Number(t.updatedAt) || 0,
     }))
 
+  d.bibleBooks = (Array.isArray(d.bibleBooks) ? d.bibleBooks : [])
+    .filter((b) => b && typeof b.id === 'string' && b.id.startsWith('bible-'))
+    .map((b) => ({
+      id: b.id,
+      status: STATUS_MAP[b.status as string] ?? null,
+      notes: typeof b.notes === 'string' ? b.notes : '',
+      verses: b.verses && typeof b.verses === 'object' ? Object.fromEntries(Object.entries(b.verses).filter(([, v]) => typeof v === 'string')) : {},
+      createdAt: Number(b.createdAt) || 0,
+      updatedAt: Number(b.updatedAt) || 0,
+    }))
+
   d.showToday = d.showToday !== false
   if (!Array.isArray(d.books)) d.books = []
   if (!d.deleted || typeof d.deleted !== 'object') d.deleted = {}
@@ -1104,6 +1126,7 @@ export const SYNCED_COLLECTIONS = [
   'reviewEntries',
   'homePlans',
   'ministryTopics',
+  'bibleBooks',
 ] as const
 /** Shared between two Microsoft accounts through the family file, not your own OneDrive file. */
 export const FAMILY_COLLECTIONS = ['familyReviews', 'familyEntries'] as const

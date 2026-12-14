@@ -1,4 +1,4 @@
-export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews' | 'home' | 'topics'
+export type PageId = 'todo' | 'prayer' | 'habits' | 'stories' | 'reading' | 'gym' | 'people' | 'notes' | 'reviews' | 'home' | 'topics' | 'bible'
 
 export interface Habit {
   id: string
@@ -353,6 +353,19 @@ export interface TopicPassage {
   textRef?: string
 }
 
+/** Bible Overview: one per book you've touched. id is "bible-<book id>". */
+export interface BibleProgress {
+  id: string
+  /** null reads as New. */
+  status: TopicStatus | null
+  /** Your own notes on the book, in the same light markup as Notes. */
+  notes: string
+  /** ESV text of the key verses, by reference ([n] marks verse numbers). */
+  verses: Record<string, string>
+  createdAt: number
+  updatedAt: number
+}
+
 export interface MinistryTopic {
   id: string
   name: string
@@ -406,4 +419,6 @@ export interface Data {
   /** Dream Home floor plan(s), from a private import file. */
   homePlans: HomePlan[]
   ministryTopics: MinistryTopic[]
+  /** Your progress on each book of the Bible (the overview itself is built in). */
+  bibleBooks: BibleProgress[]
 }

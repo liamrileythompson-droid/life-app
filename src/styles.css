@@ -7010,6 +7010,172 @@ html.no-pull body {
   color: var(--text);
 }
 
+/* Bible Overview */
+.bb-progress {
+  margin: 0 2px;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+
+.bb-progress .num {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bb-section {
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.mt-doc .mt-meta.bb-meta,
+.mt-doc.is-wide .mt-meta.bb-meta {
+  max-width: 320px;
+}
+
+/* Phone: book, chapters and status fit the screen; the chips filter by section. */
+@media (max-width: 699px) {
+  .bb-col-section {
+    display: none;
+  }
+
+  .mt-table.bb-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .bb-table .bb-col-ch {
+    width: 52px;
+  }
+
+  .bb-table .bb-col-status {
+    width: 124px;
+  }
+
+  .bb-table .mt-cell-select {
+    width: 100%;
+  }
+
+  .bb-table .mt-col-name {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.bb-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bb-sub {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+
+.bb-block .mt-h {
+  margin-bottom: 8px;
+}
+
+.bb-purpose {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.bb-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.bb-facts {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-l);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.bb-facts dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-top: 2px;
+}
+
+.bb-facts dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.bb-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bb-list li::marker {
+  color: var(--accent);
+}
+
+.bb-outline li::marker {
+  font-weight: 700;
+}
+
+.bb-verse {
+  padding-right: 14px;
+}
+
+.bb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+.bb-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.bb-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.bb-nav-btn:hover {
+  background: var(--surface-1);
+  color: var(--text);
+}
+
 /* Phone: a narrow, fixed topic column so the rest scrolls sideways beside it. */
 @media (max-width: 699px) {
   .mt-table {

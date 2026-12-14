@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AutoTextarea, Chip, ChipRow, SearchField } from '../../components/controls'
 import { DocText, plainText } from '../../components/DocText'
 import { Confirm, Screen } from '../../components/overlays'
@@ -7,7 +7,8 @@ import { IconBack, IconCheck, IconEdit, IconExternal, IconPlus, IconTrash } from
 import { useIsDesktop } from '../../lib/desktop'
 import { cx } from '../../lib/util'
 import { useStore, type MinistryTopic, type TopicPassage, type TopicStatus } from '../../store'
-import { ESV_COPYRIGHT, EsvError, fetchEsv, setEsvKey, useEsvKey } from './esv'
+import { ESV_COPYRIGHT } from './esv'
+import { EsvKeyForm, EsvText, useEsvFill } from './EsvParts'
 
 /*
  * Ministry Topics: a sortable, filterable table of topics. Open one for its
@@ -343,112 +344,22 @@ function TopicDoc({ topic: t, onDeleted, wide }: { topic: MinistryTopic; onDelet
   )
 }
 
-/** ESV text with its verse numbers raised. */
-function EsvText({ text }: { text: string }) {
-  const parts = text.split(/\[(\d+)\]\s*/)
-  return (
-    <blockquote className="mt-esv">
-      {parts.map((part, i) =>
-        i % 2 ? (
-          <sup key={i} className="mt-vn">
-            {part}
-          </sup>
-        ) : (
-          <Fragment key={i}>{part}</Fragment>
-        ),
-      )}
-    </blockquote>
-  )
-}
-
-/** Fetches ESV text for any passage that hasn't got it yet (once per reference per visit). */
-function useEsvText(t: MinistryTopic, paused: boolean) {
-  const key = useEsvKey()
-  const update = useStore((s) => s.updatePassage)
-  const tried = useRef(new Set<string>())
-  const running = useRef(false)
-  const mounted = useRef(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<EsvError | null>(null)
-  const [round, setRound] = useState(0)
-  const missing = t.passages.filter((p) => p.ref.trim() && (!p.text || p.textRef !== p.ref))
-  const todo = missing.filter((p) => !tried.current.has(`${p.id}|${p.ref}`))
-  const pending = todo.map((p) => `${p.id}|${p.ref}`).join(',')
-
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!key || paused || running.current || !todo.length) return
-    running.current = true
-    setBusy(true)
-    setError(null)
-    void (async () => {
-      for (const p of todo) {
-        tried.current.add(`${p.id}|${p.ref}`)
-        try {
-          const text = await fetchEsv(p.ref, key)
-          update(t.id, p.id, { text, textRef: p.ref })
-        } catch (e) {
-          if (mounted.current) setError(e instanceof EsvError ? e : new EsvError(String(e)))
-          break
-        }
-      }
-      running.current = false
-      if (mounted.current) setBusy(false)
-    })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, paused, pending, busy, round])
-
-  const retry = () => {
-    tried.current.clear()
-    setError(null)
-    setRound((r) => r + 1)
-  }
-  return { key, busy, error, missing: missing.length, retry }
-}
-
-function EsvKeyForm({ onSaved }: { onSaved?: () => void }) {
-  const [value, setValue] = useState('')
-  return (
-    <form
-      className="mt-esv-key"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!value.trim()) return
-        setEsvKey(value)
-        setValue('')
-        onSaved?.()
-      }}
-    >
-      <p className="mt-esv-key-text">
-        To show the ESV text here, add your ESV API key (free from{' '}
-        <a href="https://api.esv.org/account/create-application/" target="_blank" rel="noopener noreferrer">
-          api.esv.org
-        </a>
-        ). It stays on this device; the text is saved with your topics and syncs to your other devices.
-      </p>
-      <div className="mt-esv-key-row">
-        <input className="field-input" value={value} onChange={(e) => setValue(e.target.value)} placeholder="ESV API key" aria-label="ESV API key" autoComplete="off" spellCheck={false} />
-        <Button type="submit" variant="primary" disabled={!value.trim()}>
-          Save
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 function Passages({ topic: t }: { topic: MinistryTopic }) {
   const addPassage = useStore((s) => s.addPassage)
   const [ref, setRef] = useState('')
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
   const [changeKey, setChangeKey] = useState(false)
-  const esv = useEsvText(t, editing !== null)
+  const update = useStore((s) => s.updatePassage)
+  const missingRefs = [...new Set(t.passages.filter((p) => p.ref.trim() && (!p.text || p.textRef !== p.ref)).map((p) => p.ref))]
+  const esv = useEsvFill(
+    missingRefs,
+    (ref, text) => {
+      const now = useStore.getState().ministryTopics.find((x) => x.id === t.id)
+      for (const p of now?.passages ?? []) if (p.ref === ref) update(t.id, p.id, { text, textRef: ref })
+    },
+    editing !== null,
+  )
   const add = () => {
     if (!ref.trim()) return
     addPassage(t.id, ref, note)

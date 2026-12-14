@@ -387,6 +387,16 @@ export const IconTopics: Icon = (p) => (
   </Svg>
 )
 
+/** Bible overview: a scroll. */
+export const IconScroll: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M7.5 4.5h10a2 2 0 0 1 2 2v1.5h-4" />
+    <path d="M15.5 6.5v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-1.5h10" />
+    <path d="M7.5 4.5a2 2 0 0 0-2 2V16" />
+    <path d="M9 9h3.5M9 12h3.5" />
+  </Svg>
+)
+
 /** Opens somewhere outside the app. */
 export const IconExternal: Icon = (p) => (
   <Svg {...p}>
