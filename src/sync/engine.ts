@@ -27,9 +27,55 @@ class NeedsConsent extends Error {}
 /** Local test runs can supply a token instead of signing in (never on the real site). */
 const testToken = () => (location.hostname === 'localhost' ? localStorage.getItem('life.testToken') : null)
 
+/*
+ * Keeping the sign-in across restarts. Microsoft's sign-in library locks its saved
+ * sign-in with a key kept in a browser-session cookie, so closing the browser (or
+ * the phone closing the app in the background) throws the key away, and with it
+ * the sign-in: the Sign in prompt every time you came back. Life keeps that key:
+ * the cookie is made long-lived, and a copy stays on this device to put it back if
+ * the cookie is cleared anyway. It never leaves the device.
+ */
+const KEY_COOKIE = 'msal.cache.encryption'
+const KEY_COPY = 'life.msalKey'
+
+function readKeyCookie(): string | null {
+  for (const part of document.cookie.split(';')) {
+    const c = part.trim()
+    if (c.startsWith(`${KEY_COOKIE}=`)) return c.slice(KEY_COOKIE.length + 1) || null
+  }
+  return null
+}
+
+function writeKeyCookie(raw: string) {
+  const expires = new Date(Date.now() + 400 * 86_400_000).toUTCString()
+  document.cookie = `${KEY_COOKIE}=${raw};path=/;SameSite=None;expires=${expires};Secure`
+}
+
+function restoreKey() {
+  try {
+    if (readKeyCookie()) return
+    const copy = localStorage.getItem(KEY_COPY)
+    if (copy) writeKeyCookie(copy)
+  } catch {
+    /* cookies or storage blocked: Microsoft's own behaviour applies */
+  }
+}
+
+function keepKey() {
+  try {
+    const raw = readKeyCookie()
+    if (!raw) return
+    localStorage.setItem(KEY_COPY, raw)
+    writeKeyCookie(raw)
+  } catch {
+    /* as above */
+  }
+}
+
 let pca: Promise<PublicClientApplication> | null = null
 function msal() {
   pca ??= (async () => {
+    restoreKey()
     const app = new PublicClientApplication({
       auth: {
         clientId: CLIENT_ID,
@@ -39,6 +85,7 @@ function msal() {
       cache: { cacheLocation: 'localStorage' },
     })
     await app.initialize()
+    keepKey()
     return app
   })()
   return pca
@@ -58,11 +105,17 @@ function currentAccount(app: PublicClientApplication): AccountInfo | null {
 const AUTO_KEY = 'life.autoSignInAt'
 const AUTO_GAP = 15 * 60 * 1000
 
+/** Typing somewhere (a focused button after a tap doesn't count). */
+function typing() {
+  const el = document.activeElement as HTMLElement | null
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+}
+
 /** True when sending the app off to Microsoft for a moment won't interrupt anything. */
 const idle = () =>
   document.visibilityState === 'visible' &&
   navigator.onLine !== false &&
-  (!document.activeElement || document.activeElement === document.body) &&
+  !typing() &&
   !document.querySelector('.sheet-layer, .screen')
 
 /** After Microsoft has said no, don't keep flashing to it: try again in a few hours. */
@@ -82,7 +135,10 @@ async function autoSignIn() {
   if (testToken() || triedRecently() || !idle()) return
   const app = await msal()
   const account = currentAccount(app)
-  if (!account) return
+  // The saved sign-in can be gone entirely (older versions lost it on every restart):
+  // the account name this device remembers is enough for Microsoft to recognise you.
+  const hint = account?.username ?? useSync.getState().account
+  if (!hint) return
   try {
     localStorage.setItem(AUTO_KEY, String(Date.now()))
   } catch {
@@ -95,7 +151,7 @@ async function autoSignIn() {
   try {
     // A sign-in step left half-finished (e.g. the app was closed mid-way) would block this one.
     await app.handleRedirectPromise().catch(() => null)
-    await app.acquireTokenRedirect({ scopes: SCOPES, account, loginHint: account.username, prompt: 'none' })
+    await app.acquireTokenRedirect({ scopes: SCOPES, ...(account ? { account } : {}), loginHint: hint, prompt: 'none' })
   } catch (e) {
     writeAutoLog({ at: Date.now(), result: 'error', detail: e instanceof Error ? `${(e as { errorCode?: string }).errorCode ?? ''} ${e.message}`.trim() : String(e) })
   }
@@ -124,11 +180,40 @@ export async function signIn() {
   await app.loginRedirect(account ? { scopes: SCOPES, loginHint: account.username } : { scopes: SCOPES, prompt: 'select_account' })
 }
 
+/*
+ * The saved sign-in is missing but this device knows who you are: ask Microsoft
+ * quietly in the background (no page change). Works wherever the browser lets
+ * Microsoft see its own "Stay signed in" cookie from inside the app; elsewhere it
+ * fails fast and the quick hop to Microsoft (autoSignIn) takes over.
+ */
+let quiet: Promise<AccountInfo | null> | null = null
+let quietAt = 0
+function quietRestore(app: PublicClientApplication): Promise<AccountInfo | null> {
+  const hint = useSync.getState().account
+  if (!hint || hint === 'test@example.com') return Promise.resolve(null)
+  if (quiet) return quiet
+  if (Date.now() - quietAt < AUTO_GAP) return Promise.resolve(null)
+  quietAt = Date.now()
+  quiet = app
+    .ssoSilent({ scopes: SCOPES, loginHint: hint })
+    .then((r) => {
+      app.setActiveAccount(r.account)
+      keepKey()
+      writeAutoLog({ at: Date.now(), result: 'renewed', detail: 'background' })
+      return r.account
+    })
+    .catch(() => null)
+    .finally(() => {
+      quiet = null
+    })
+  return quiet
+}
+
 async function getToken(scopes: string[] = SCOPES): Promise<string> {
   const t = testToken()
   if (t) return t
   const app = await msal()
-  const account = currentAccount(app)
+  const account = currentAccount(app) ?? (await quietRestore(app))
   if (!account) throw new NeedsSignIn()
   try {
     const r = await app.acquireTokenSilent({ scopes, account })
