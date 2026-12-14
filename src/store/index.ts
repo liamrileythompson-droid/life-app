@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { moveItem, uid } from '../lib/util'
-import type { Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, TopicStatus, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
@@ -207,7 +207,8 @@ interface Actions {
   reorderNoteSections: (categoryId: string, ids: string[]) => void
 
   /** Adds the starter topics once (ids are fixed, so devices don't double up; edits always win). */
-  seedTopics: (topics: MinistryTopic[]) => void
+  /** Starter topics the first time; later, the second starter set over untouched first-set topics. */
+  seedTopics: (topics: MinistryTopic[], upgrade: (list: MinistryTopic[]) => MinistryTopic[]) => void
   addTopic: (name: string, category: string) => string
   updateTopic: (id: string, patch: Partial<Omit<MinistryTopic, 'id' | 'createdAt' | 'updatedAt'>>) => void
   deleteTopic: (id: string) => void
@@ -766,16 +767,21 @@ export const useStore = create<Store>()(
           let i = 0
           return { noteSections: s.noteSections.map((x) => (x.categoryId === categoryId ? fill[i++] : x)) }
         }),
-      seedTopics: (topics) =>
+      seedTopics: (topics, upgrade) =>
         setState((s) => {
-          if (s.stamps['seed:topics']) return {}
-          const have = new Set(s.ministryTopics.map((t) => t.id))
-          const fresh = topics.filter((t) => !have.has(t.id) && s.deleted[t.id] === undefined)
-          return { ministryTopics: [...s.ministryTopics, ...fresh], stamps: { ...s.stamps, 'seed:topics': now() } }
+          const stamps = { ...s.stamps }
+          let list = s.ministryTopics
+          if (!stamps['seed:topics']) {
+            const have = new Set(list.map((t) => t.id))
+            list = [...list, ...topics.filter((t) => !have.has(t.id) && s.deleted[t.id] === undefined)]
+            stamps['seed:topics'] = now()
+          } else if (!stamps['seed:topics2']) list = upgrade(list)
+          stamps['seed:topics2'] = stamps['seed:topics2'] ?? now()
+          return { ministryTopics: list, stamps }
         }),
       addTopic: (name, category) => {
         const id = uid()
-        const t: MinistryTopic = { id, name: name.trim(), category: category.trim(), summary: '', passages: [], notes: '', status: null, lastTaught: null, createdAt: now(), updatedAt: now() }
+        const t: MinistryTopic = { id, name: name.trim(), category: category.trim(), summary: '', passages: [], notes: '', status: null, createdAt: now(), updatedAt: now() }
         setState((s) => ({ ministryTopics: [...s.ministryTopics, t] }))
         return id
       },
@@ -992,18 +998,29 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   for (const k of ['reviews', 'reviewEntries', 'familyReviews', 'familyEntries'] as const) if (!Array.isArray(d[k])) (d as unknown as Record<string, unknown>)[k] = []
   if (!d.familyDeleted || typeof d.familyDeleted !== 'object') d.familyDeleted = {}
   if (!Array.isArray(d.homePlans)) d.homePlans = []
-  const STATUSES = ['idea', 'studying', 'ready', 'taught']
+  // Earlier statuses map onto New / Learning / Memorised.
+  const STATUS_MAP: Record<string, TopicStatus> = { new: 'new', learning: 'learning', memorised: 'memorised', idea: 'new', studying: 'learning', ready: 'learning', taught: 'memorised' }
   d.ministryTopics = (Array.isArray(d.ministryTopics) ? d.ministryTopics : [])
     .filter((t) => t && typeof t.id === 'string')
+    // "Last taught" was dropped in 0.25.
+    .map(({ lastTaught: _dropped, ...t }: MinistryTopic & { lastTaught?: unknown }) => t)
     .map((t) => ({
       ...t,
       name: typeof t.name === 'string' ? t.name : '',
       category: typeof t.category === 'string' ? t.category : '',
       summary: typeof t.summary === 'string' ? t.summary : '',
       notes: typeof t.notes === 'string' ? t.notes : '',
-      passages: Array.isArray(t.passages) ? t.passages.filter((p) => p && typeof p.id === 'string').map((p) => ({ id: p.id, ref: String(p.ref ?? ''), note: String(p.note ?? '') })) : [],
-      status: STATUSES.includes(t.status as string) ? t.status : null,
-      lastTaught: typeof t.lastTaught === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.lastTaught) ? t.lastTaught : null,
+      passages: Array.isArray(t.passages)
+        ? t.passages
+            .filter((p) => p && typeof p.id === 'string')
+            .map((p) => ({
+              id: p.id,
+              ref: String(p.ref ?? ''),
+              note: String(p.note ?? ''),
+              ...(typeof p.text === 'string' && p.text ? { text: p.text, textRef: String(p.textRef ?? p.ref ?? '') } : {}),
+            }))
+        : [],
+      status: STATUS_MAP[t.status as string] ?? null,
       createdAt: Number(t.createdAt) || 0,
       updatedAt: Number(t.updatedAt) || 0,
     }))

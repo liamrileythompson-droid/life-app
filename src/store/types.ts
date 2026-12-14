@@ -339,7 +339,7 @@ export interface HomePlan {
 
 /* ---------- Ministry topics ---------- */
 
-export type TopicStatus = 'idea' | 'studying' | 'ready' | 'taught'
+export type TopicStatus = 'new' | 'learning' | 'memorised'
 
 export interface TopicPassage {
   id: string
@@ -347,6 +347,10 @@ export interface TopicPassage {
   ref: string
   /** What it says about the topic, in a line. */
   note: string
+  /** The passage's ESV text, fetched once with your ESV API key ([n] marks verse numbers). */
+  text?: string
+  /** The reference `text` was fetched for (so an edited reference fetches afresh). */
+  textRef?: string
 }
 
 export interface MinistryTopic {
@@ -357,9 +361,8 @@ export interface MinistryTopic {
   passages: TopicPassage[]
   /** Background notes (main views, key terms…), in the same light markup as Notes. */
   notes: string
+  /** null reads as New. */
   status: TopicStatus | null
-  /** YYYY-MM-DD you last preached or taught it. */
-  lastTaught: string | null
   createdAt: number
   updatedAt: number
 }

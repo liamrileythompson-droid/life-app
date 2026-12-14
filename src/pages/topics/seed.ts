@@ -1,13 +1,10 @@
 import type { MinistryTopic } from '../../store'
 
 /*
- * Starter ministry topics: key passages (with a line on what each says) and
- * background notes laid out in the same light markup as Notes. They're a
- * starting point to edit, add to or delete. Loaded only the first time the
- * Topics page opens.
- *
- * Notes present the main positions fairly, naming who holds them, without
- * deciding between them.
+ * Starter ministry topics: three key passages each (with a line on what each
+ * says) and objective background notes: the common positions, who holds them,
+ * and the texts each leans on, without deciding between them. They're a
+ * starting point to edit, add to or delete. Loaded only when needed.
  */
 
 type Seed = [id: string, name: string, category: string, summary: string, passages: Array<[ref: string, note: string]>, notes: string]
@@ -25,41 +22,33 @@ const SEED: Seed[] = [
     DOCTRINE,
     "The last things: Christ's return, resurrection, judgement and the new creation.",
     [
-      ['Matthew 24:36–44', 'No one knows the day or hour; stay ready.'],
-      ['Acts 1:9–11', 'Jesus will come back in the same way he went.'],
-      ['1 Thessalonians 4:13–18', 'The Lord comes down, the dead in Christ rise, and we meet him; comfort one another.'],
-      ['2 Thessalonians 2:1–12', 'The man of lawlessness is revealed before the day of the Lord.'],
-      ['1 Corinthians 15:50–58', 'In a moment the dead are raised imperishable; death is swallowed up in victory.'],
-      ['Daniel 7:13–14', 'One like a son of man receives an everlasting kingdom.'],
-      ['Daniel 9:24–27', "The seventy 'sevens': a key text in dispensational timelines."],
-      ['Revelation 20:1–10', 'Satan bound, the saints reign a thousand years, the first resurrection.'],
-      ['Revelation 21:1–5', 'A new heaven and new earth; God dwells with his people.'],
-      ['2 Peter 3:8–13', 'The Lord is patient; the day of the Lord will come like a thief.'],
-      ['Titus 2:11–14', 'Waiting for our blessed hope, the appearing of our great God and Saviour.'],
+      ['1 Thessalonians 4:13–18', 'The Lord descends, the dead in Christ rise, and the living are caught up to meet him.'],
+      ['Revelation 20:1–6', 'Satan bound, the saints reign a thousand years, the first resurrection.'],
+      ['Matthew 24:36–44', 'No one knows the day or hour; the Son of Man comes at an unexpected time.'],
     ],
-    `# What Christians agree on
+    `# Points held in common
 - Jesus will return personally and visibly.
-- The dead will be raised and everyone will face judgement.
+- The dead will be raised and all will face judgement.
 - God will end evil and make all things new.
 # Views of the millennium (Revelation 20)
-- **Premillennialism**: Christ returns before a literal thousand-year reign on earth.
-  - **Historic premillennialism**: the church goes through the tribulation, then Christ returns and reigns (e.g. George Ladd).
-  - **Dispensational premillennialism**: Israel and the church are kept distinct; usually a pre-tribulation rapture, a seven-year tribulation, then the millennium (e.g. the Scofield Bible, Charles Ryrie).
-- **Amillennialism**: the thousand years stands for this present age. Christ reigns now from heaven and Satan is bound so the gospel goes to the nations; one return, one resurrection, one judgement (Augustine; many Reformed, Lutheran and Anglican churches).
-- **Postmillennialism**: the gospel will gradually bring a long age of flourishing before Christ returns (Jonathan Edwards, many Puritans).
-# Timing of the rapture (mostly a premillennial question)
-- **Pre-tribulation**: the church is caught up before the tribulation.
-- **Mid-tribulation** or **pre-wrath**: partway through, before God's wrath is poured out.
-- **Post-tribulation**: the church is gathered at Christ's one return, after the tribulation.
-# Ways of reading Revelation
-- **Preterist**: mostly fulfilled in the first century (e.g. the fall of Jerusalem in AD 70); partial preterists still expect Christ's return.
-- **Historicist**: a map of church history from the apostles to the end.
-- **Futurist**: chapters 4–22 are mostly still to come.
-- **Idealist**: timeless pictures of the battle between God and evil.
-- Many read it eclectically, drawing on several of these.
-# Pastoral notes
-- The hope of Christ's return is given for comfort (1 Thess 4:18), holiness (1 John 3:2–3) and readiness, not fear or date-setting.
-- Hold millennial views with humility: faithful Christians have differed throughout history.`,
+- Premillennialism: Christ returns before a thousand-year reign on earth.
+  - Historic premillennialism: the church goes through the tribulation, then Christ returns and reigns (Irenaeus; George Ladd).
+  - Dispensational premillennialism: Israel and the church are kept distinct; usually a pre-tribulation rapture, a seven-year tribulation, then the millennium (Scofield Bible; Charles Ryrie; John Walvoord).
+- Amillennialism: the thousand years stands for the present age; Christ reigns now from heaven and Satan is bound so the gospel goes to the nations; one return, one general resurrection, one judgement (Augustine; most Reformed, Lutheran, Anglican, Catholic and Orthodox teaching).
+- Postmillennialism: the gospel will bring a long age of flourishing before Christ returns (Jonathan Edwards; many Puritans; B. B. Warfield).
+# Timing of the rapture (mainly a premillennial question)
+- Pre-tribulation: the church is caught up before the tribulation.
+- Mid-tribulation: the church is caught up halfway through.
+- Pre-wrath: the church is caught up before God's wrath falls, late in the tribulation (Robert Van Kampen).
+- Post-tribulation: the church is gathered at Christ's single return, after the tribulation.
+# Approaches to Revelation
+- Preterist: mostly fulfilled in the first century, around the fall of Jerusalem in AD 70; partial preterists still expect Christ's return and the resurrection.
+- Historicist: a sequence covering church history from the apostles to the end (many Reformers).
+- Futurist: chapters 4–22 are mostly still to come.
+- Idealist: timeless pictures of the conflict between God and evil.
+- Eclectic: combines elements of several (G. K. Beale).
+# Texts at the centre of the debate
+- Daniel 9:24–27 (the seventy weeks), Matthew 24 (the Olivet Discourse), 2 Thessalonians 2:1–12 (the man of lawlessness), Revelation 20:1–10 (the thousand years).`,
   ],
   [
     'trinity',
@@ -67,33 +56,31 @@ const SEED: Seed[] = [
     DOCTRINE,
     'One God in three persons: Father, Son and Holy Spirit.',
     [
-      ['Deuteronomy 6:4', 'The Lord our God, the Lord is one.'],
+      ['Deuteronomy 6:4–5', 'The Lord our God, the Lord is one.'],
       ['Matthew 3:16–17', 'The Son is baptised, the Spirit descends, the Father speaks.'],
-      ['Matthew 28:19', 'Baptise in the name (singular) of the Father, Son and Holy Spirit.'],
-      ['John 1:1–3, 14', 'The Word was with God and was God, and became flesh.'],
-      ['John 14:16–17, 26', 'The Father sends another Helper, the Spirit, in the Son’s name.'],
-      ['2 Corinthians 13:14', 'The grace of Christ, the love of God, the fellowship of the Spirit.'],
-      ['Ephesians 1:3–14', 'Chosen by the Father, redeemed by the Son, sealed by the Spirit.'],
-      ['1 Peter 1:2', 'The Father’s foreknowledge, the Spirit’s sanctifying, obedience to Jesus Christ.'],
+      ['John 1:1–3', 'The Word was with God and was God; all things were made through him.'],
     ],
     `# The core claims
 - There is one God.
 - The Father is God, the Son is God and the Holy Spirit is God.
 - The Father, Son and Spirit are distinct persons, not three modes or three parts.
+# Key terms
+- Essence or substance (Greek ousia): what God is; one.
+- Person (Greek hypostasis): who God is; three.
+- Homoousios: "of the same being"; the Nicene term for the Son's relation to the Father.
+- Perichoresis: the mutual indwelling of the three persons.
+- Immanent and economic Trinity: God as he is in himself, and God as he acts in creation and salvation.
 # Historic statements
-- **Nicene Creed** (325, expanded 381): the Son is "of one being (homoousios) with the Father"; the Spirit is "the Lord, the giver of life… worshipped and glorified".
-- **Athanasian Creed**: "we worship one God in Trinity, and Trinity in unity, neither confusing the persons nor dividing the substance."
-# Errors the church rejected
-- **Modalism** (Sabellianism): one person wearing three masks or acting in three modes.
-- **Arianism**: the Son is the first and highest created being (Jehovah's Witnesses hold a similar view today).
-- **Tritheism**: three separate gods.
-- **Partialism**: each person is a third of God.
-# Illustrations and their limits
-- Water as ice, liquid and steam leans to modalism; a three-leaf clover leans to partialism. It is better to stay with what Scripture says and admit mystery.
-# Why it matters
-- God is love from all eternity, within himself (John 17:24).
-- Salvation is Trinitarian: the Father sends, the Son redeems, the Spirit applies (Eph 1).
-- We pray to the Father, through the Son, by the Spirit (Eph 2:18).`,
+- Nicene Creed (325, expanded at Constantinople in 381): the Son is "of one being with the Father"; the Spirit is "the Lord, the giver of life".
+- Athanasian Creed (5th–6th century): "we worship one God in Trinity, and Trinity in unity, neither confusing the persons nor dividing the substance."
+# Positions rejected by the historic creeds
+- Modalism (Sabellianism): one person appearing in three modes. Held today by Oneness Pentecostals.
+- Arianism: the Son is the first and highest created being. Jehovah's Witnesses hold a similar view.
+- Tritheism: three separate gods.
+- Partialism: each person is a third of God.
+# Debated within orthodox theology
+- The filioque: whether the Spirit proceeds from the Father "and the Son" (Western churches) or from the Father alone (Eastern Orthodox). A cause of the East–West split in 1054.
+- Eternal subordination: some hold the Son eternally submits to the Father in role while equal in being (Wayne Grudem, Bruce Ware); others hold this conflicts with Nicene teaching that the persons share one will (Kevin Giles, Michael Bird).`,
   ],
   [
     'person-of-christ',
@@ -101,32 +88,30 @@ const SEED: Seed[] = [
     DOCTRINE,
     'The person of Christ: one person with a divine and a human nature.',
     [
-      ['John 1:1–18', 'The Word who was God became flesh and dwelt among us.'],
       ['Philippians 2:5–11', 'In the form of God, he emptied himself, taking the form of a servant.'],
-      ['Colossians 1:15–20', 'The image of the invisible God; all things created through him.'],
-      ['Colossians 2:9', 'The whole fullness of deity dwells in him bodily.'],
-      ['Hebrews 1:1–4', 'The radiance of God’s glory and the exact imprint of his nature.'],
-      ['Hebrews 2:14–18; 4:15', 'Made like us in every way, tempted as we are, yet without sin.'],
-      ['Mark 2:1–12', 'Who can forgive sins but God alone?'],
-      ['John 8:58', 'Before Abraham was, I am.'],
-      ['John 20:28', 'Thomas: "My Lord and my God!"'],
-      ['Luke 2:52', 'Jesus grew in wisdom and stature.'],
-      ['Titus 2:13', 'Our great God and Saviour Jesus Christ.'],
+      ['Colossians 1:15–20', 'The image of the invisible God; in him all the fullness of God was pleased to dwell.'],
+      ['Hebrews 2:14–18', 'Made like his brothers in every respect, to make propitiation and to help those tempted.'],
     ],
-    `# Chalcedon (AD 451)
+    `# The Chalcedonian Definition (AD 451)
 - One person in two natures, divine and human, "without confusion, without change, without division, without separation".
-# Errors the church rejected
-- **Arianism**: the Son is a created being (Nicaea, 325).
-- **Apollinarianism**: Jesus had a divine mind in place of a human one (Constantinople, 381).
-- **Nestorianism**: two persons joined together (Ephesus, 431).
-- **Eutychianism** (monophysitism): the natures blended into one (Chalcedon, 451).
-- **Docetism**: Jesus only seemed to be human (1 John 4:2–3).
+- Accepted by Catholic, Orthodox and most Protestant churches. The Oriental Orthodox churches (Coptic, Armenian, Ethiopian) did not accept it and use a "one incarnate nature" formula (miaphysitism).
+# Key terms
+- Incarnation: the eternal Son taking a full human nature.
+- Hypostatic union: the union of the two natures in the one person.
+- Communication of attributes: what is true of either nature can be said of the one person.
+# Positions rejected by the councils
+- Arianism: the Son is a created being (Nicaea, 325).
+- Apollinarianism: Jesus had a divine mind in place of a human one (Constantinople, 381).
+- Nestorianism: two persons joined together (Ephesus, 431).
+- Eutychianism: the natures blended into one (Chalcedon, 451).
+- Monothelitism: Christ had only one will (Constantinople, 681).
+- Docetism: Jesus only seemed to be human (opposed in 1 John 4:2–3).
 # Philippians 2:7, "he emptied himself"
-- **Classic reading**: he emptied himself by taking on a servant's nature, not by giving up being God.
-- **Kenotic theories**: he set aside the use of some divine attributes (e.g. knowing everything) while on earth; debated.
-# Why it matters
-- Only God can save, and only a man can stand in our place (Anselm; Heb 2:17).
-- He sympathises with our weakness because he shared it (Heb 4:15).`,
+- Classic reading: he emptied himself by taking on a servant's nature, not by giving up any divine attribute.
+- Kenotic views: he gave up, or did not use, some divine attributes (such as omniscience) during his earthly life (19th-century German and British theologians; some modern evangelicals).
+# Debated between traditions
+- The "extra Calvinisticum": Reformed theology holds the Son was not confined to his human body while incarnate; Lutheran theology emphasises that his human nature shares in divine attributes such as omnipresence.
+- Impeccability: whether Christ was able not to sin (peccability) or not able to sin (impeccability); both views affirm he did not sin.`,
   ],
   [
     'holy-spirit',
@@ -134,31 +119,25 @@ const SEED: Seed[] = [
     DOCTRINE,
     "The Spirit's person and work, and the debate over the miraculous gifts.",
     [
-      ['John 14:15–17, 26', 'Another Helper, the Spirit of truth, with you forever.'],
-      ['John 16:7–15', 'The Spirit convicts the world and guides into all truth.'],
-      ['Acts 2:1–21', 'Pentecost: the Spirit poured out, as Joel promised.'],
-      ['Romans 8:9–17', 'The Spirit dwells in us, leads us and cries "Abba, Father".'],
-      ['1 Corinthians 12:4–11', 'Different gifts, the same Spirit, given for the common good.'],
-      ['1 Corinthians 13:8–13', 'Prophecy and tongues will pass away "when the perfect comes"; love never ends.'],
-      ['1 Corinthians 14:1–5, 26–33', 'Pursue love, desire prophecy, and do everything in order.'],
-      ['Romans 12:3–8', 'Gifts that differ according to the grace given.'],
-      ['Ephesians 4:7–16', 'Apostles, prophets, evangelists, shepherds and teachers equip the saints.'],
-      ['Galatians 5:22–25', 'The fruit of the Spirit; keep in step with the Spirit.'],
-      ['1 Peter 4:10–11', 'Use whatever gift you have received to serve others.'],
+      ['John 14:15–17', 'Another Helper, the Spirit of truth, to be with you forever.'],
+      ['1 Corinthians 12:4–11', 'Varieties of gifts, the same Spirit, each given for the common good.'],
+      ['1 Corinthians 13:8–12', 'Prophecy and tongues will pass away "when the perfect comes".'],
     ],
-    `# The Spirit's work
-- Gives new birth (John 3), lives in believers (Rom 8:9), seals them (Eph 1:13), makes them holy (Gal 5), empowers witness (Acts 1:8), and gives gifts (1 Cor 12).
+    `# The Spirit's work in the New Testament
+- New birth (John 3:5–8), indwelling (Romans 8:9), sealing (Ephesians 1:13), sanctification (Galatians 5:16–25), power for witness (Acts 1:8) and gifts (1 Corinthians 12).
 # Views on the miraculous gifts
-- **Cessationism**: tongues, prophecy and healing confirmed the apostles and laid the church's foundation, and ceased with them (B. B. Warfield; many Reformed).
-- **Continuationism**: all the gifts continue today, tested by Scripture (Wayne Grudem, Sam Storms; charismatic churches).
-- **Pentecostal**: baptism in the Spirit is a distinct experience after conversion, often shown by speaking in tongues.
-- **Open but cautious**: the gifts may continue, but claims should be weighed carefully (D. A. Carson, "Showing the Spirit").
-# Passages at the centre of the debate
-- 1 Corinthians 13:8–12: is "the perfect" Christ's return or the finished New Testament?
-- Ephesians 2:20: apostles and prophets as the church's foundation.
-# Pastoral notes
-- Gifts are for building others up; love is "a still more excellent way" (1 Cor 12:31–13:13).
-- Fruit (character) is a surer sign of the Spirit than gifts (Matt 7:21–23).`,
+- Cessationism: tongues, prophecy and healing authenticated the apostles and laid the church's foundation, and ceased with them (B. B. Warfield; Richard Gaffin; John MacArthur).
+- Continuationism: all the gifts continue today, tested by Scripture (Wayne Grudem; Sam Storms; many charismatic evangelicals).
+- Pentecostal: all the gifts continue, and baptism in the Spirit is a distinct experience after conversion, usually evidenced by tongues (Assemblies of God and other Pentecostal denominations).
+- Open but cautious: the gifts may continue, but particular claims are weighed carefully (D. A. Carson, "Showing the Spirit").
+# Views on baptism in the Spirit
+- At conversion: every believer is baptised in the Spirit when they come to faith (1 Corinthians 12:13); later experiences are fillings.
+- Subsequent: a second experience after conversion that empowers for service (Pentecostal and Holiness traditions).
+- Sacramental: the Spirit is given in baptism and, in Catholic and Orthodox churches, in confirmation or chrismation.
+# Texts at the centre of the debate
+- 1 Corinthians 13:8–12: "the perfect" is read as Christ's return (continuationist) or as the completed New Testament or mature church (some cessationists).
+- Ephesians 2:20: apostles and prophets described as the church's foundation.
+- Acts 2, 8, 10 and 19: whether the pattern of the Spirit's coming in Acts is a model for today or unique to the church's beginnings.`,
   ],
   [
     'scripture',
@@ -166,29 +145,30 @@ const SEED: Seed[] = [
     DOCTRINE,
     'The Bible as God’s word: inspiration, authority, sufficiency and canon.',
     [
-      ['2 Timothy 3:14–17', 'All Scripture is breathed out by God and useful for every good work.'],
-      ['2 Peter 1:19–21', 'People spoke from God, carried along by the Holy Spirit.'],
+      ['2 Timothy 3:14–17', 'All Scripture is breathed out by God and profitable for teaching.'],
+      ['2 Peter 1:19–21', 'Men spoke from God as they were carried along by the Holy Spirit.'],
       ['Psalm 19:7–11', 'The law of the Lord is perfect, reviving the soul.'],
-      ['Psalm 119:105', 'Your word is a lamp to my feet and a light to my path.'],
-      ['Isaiah 55:10–11', 'My word will not return to me empty.'],
-      ['Hebrews 4:12', 'The word of God is living and active.'],
-      ['Matthew 5:17–18', 'Not the smallest letter will pass from the Law until all is accomplished.'],
-      ['John 10:35', 'Scripture cannot be broken.'],
-      ['Luke 24:25–27, 44–47', 'Jesus shows how all the Scriptures speak of him.'],
     ],
     `# Key terms
-- **Inspiration**: God breathed out Scripture through human authors.
-- **Inerrancy**: Scripture is without error in all that it affirms (Chicago Statement, 1978).
-- **Infallibility**: Scripture will not fail in its purpose; some use the word to mean trustworthy in faith and practice only.
-- **Sufficiency**: Scripture gives everything we need for salvation and godly living.
-- **Clarity** (perspicuity): its central message can be understood by ordinary readers.
-- **Canon**: the 66 books Protestants recognise; Catholic and Orthodox Bibles also include the deuterocanonical books (Apocrypha).
+- Inspiration: God breathed out Scripture through human authors.
+- Inerrancy: Scripture is without error in all that it affirms (Chicago Statement on Biblical Inerrancy, 1978).
+- Infallibility: Scripture does not fail in its purpose; some use the word to mean trustworthy in matters of faith and practice only.
+- Sufficiency: Scripture contains everything needed for salvation and godly living.
+- Clarity (perspicuity): its central message can be understood by ordinary readers.
+# Views of inspiration and truthfulness
+- Full inerrancy: without error in every subject it addresses, properly interpreted (B. B. Warfield; Chicago Statement).
+- Limited inerrancy or infallibility: without error in matters of faith and practice, not necessarily in history or science (Fuller Theological Seminary's 1972 statement of faith).
+- Neo-orthodox: Scripture is a human witness that becomes the word of God as God speaks through it (Karl Barth).
+- Liberal: a record of human religious experience, authoritative to varying degrees.
 # Views of authority
-- **Sola Scriptura** (Protestant): Scripture is the final authority; creeds and tradition sit under it.
-- **Roman Catholic**: Scripture and Sacred Tradition, interpreted by the Magisterium.
-- **Eastern Orthodox**: Scripture within Holy Tradition and the councils.
-# Pastoral notes
-- Teach people to read for themselves: context, genre, and the whole story pointing to Christ (Luke 24:27).`,
+- Sola Scriptura (Protestant): Scripture is the final authority; creeds and tradition are subordinate to it.
+- Roman Catholic: Scripture and Sacred Tradition form one deposit of faith, interpreted by the Magisterium.
+- Eastern Orthodox: Scripture lives within Holy Tradition, including the ecumenical councils.
+# The canon
+- Protestant Old Testament: 39 books, matching the Hebrew Bible.
+- Catholic Old Testament: adds the deuterocanonical books (Tobit, Judith, Wisdom, Sirach, Baruch, 1–2 Maccabees, and additions to Esther and Daniel), confirmed at Trent (1546).
+- Orthodox Old Testament: includes these and several more (such as 1 Esdras and 3 Maccabees).
+- New Testament: 27 books in all three traditions.`,
   ],
   [
     'creation',
@@ -196,60 +176,62 @@ const SEED: Seed[] = [
     DOCTRINE,
     'God as Creator, humanity in his image, and views on the days of Genesis 1.',
     [
-      ['Genesis 1:1–2:3', 'God creates by his word, calls it very good, and rests.'],
-      ['Genesis 2:4–25', 'The man formed from dust, the garden, and the first marriage.'],
-      ['Psalm 104', "God's ongoing care for everything he has made."],
-      ['Psalm 19:1–6', 'The heavens declare the glory of God.'],
-      ['Job 38–41', 'Where were you when I laid the foundation of the earth?'],
-      ['John 1:1–3', 'All things were made through the Word.'],
-      ['Colossians 1:15–20', 'All things created through him and for him, and held together in him.'],
-      ['Romans 1:18–20', 'His power and divine nature are seen in what has been made.'],
-      ['Hebrews 11:3', 'The universe was created by the word of God.'],
+      ['Genesis 1:1–5', 'In the beginning God created; the first day.'],
+      ['Genesis 1:26–31', 'Humanity made in God’s image; everything very good.'],
+      ['Genesis 2:1–3', 'God rests on the seventh day and blesses it.'],
     ],
-    `# Shared convictions
+    `# Points held in common
 - God created everything out of nothing (ex nihilo).
-- Creation is good, ordered and dependent on him.
-- Humans uniquely bear God's image (Gen 1:26–28).
+- Creation is good, ordered and dependent on God.
+- Humans uniquely bear God's image (Genesis 1:26–28).
 # Views on the days of Genesis 1
-- **Young-earth creationism**: six 24-hour days, around 6,000–10,000 years ago (Answers in Genesis; Creation Ministries International, founded in Australia).
-- **Old-earth / day-age**: each day is a long age (Hugh Ross, Reasons to Believe).
-- **Gap view**: a long gap between Genesis 1:1 and 1:2.
-- **Framework view**: the days are a literary structure, days 1–3 forming and days 4–6 filling, not a timeline (Meredith Kline).
-- **Cosmic temple**: Genesis 1 shows God taking up residence in creation as his temple (John Walton).
-- **Evolutionary creation** (theistic evolution): God created through evolutionary processes (BioLogos, Francis Collins).
-# Questions that often follow
-- Was Adam a historical individual? Most traditions say yes (Rom 5:12–21); some evolutionary creationists see Adam as representative.
-- Death before the fall: animal death only, or no death at all?
-# Pastoral notes
-- Separate the core truths from the debated details. People with scientific questions need room to explore without feeling their faith is on the line.`,
+- Young-earth creationism: six 24-hour days, about 6,000–10,000 years ago (Answers in Genesis; Creation Ministries International).
+- Day-age (old-earth): each day is a long age (Hugh Ross, Reasons to Believe).
+- Gap theory: a long gap between Genesis 1:1 and 1:2 (Scofield Bible).
+- Framework view: the days are a literary structure, days 1–3 forming realms and days 4–6 filling them, not a timeline (Meredith Kline; Henri Blocher).
+- Analogical days: God's workweek is presented by analogy with a human week (C. John Collins).
+- Cosmic temple: Genesis 1 describes God inaugurating creation as his temple, assigning functions rather than making material (John Walton).
+- Evolutionary creation (theistic evolution): God created through evolutionary processes (BioLogos; Francis Collins; Denis Alexander).
+# Views on Adam and Eve
+- Two historical individuals, the ancestors of all humanity, created directly by God (traditional view).
+- Historical individuals chosen as representative heads of a wider early population (John Stott; Denis Alexander; Tim Keller).
+- Archetypal or literary figures representing humanity (some evolutionary creationists).
+- Romans 5:12–21 and 1 Corinthians 15:21–22 are central to the discussion.
+# Views on death before the fall
+- No death of any kind before the fall (most young-earth creationists).
+- Animal death before the fall; human death came through sin (most old-earth views).
+# Views on the image of God
+- Substantive: capacities such as reason and moral awareness.
+- Relational: the capacity for relationship with God and others.
+- Functional: humanity's royal role of ruling creation on God's behalf (Genesis 1:26–28; Psalm 8).`,
   ],
   [
     'sin-and-the-fall',
     'Sin & the Fall',
     DOCTRINE,
-    "What went wrong: humanity's rebellion and its effects.",
+    "Humanity's rebellion and its effects.",
     [
-      ['Genesis 3:1–19', 'The temptation, the fall, the curse, and the first promise (3:15).'],
-      ['Romans 3:9–20, 23', 'None is righteous; all have sinned and fall short.'],
-      ['Romans 5:12–21', 'Sin and death through one man; grace and life through one man.'],
-      ['Psalm 51:1–12', 'Brought forth in iniquity; create in me a clean heart.'],
-      ['Jeremiah 17:9', 'The heart is deceitful above all things.'],
-      ['Ephesians 2:1–5', 'Dead in trespasses, made alive with Christ.'],
-      ['James 1:13–15', 'Desire conceives and gives birth to sin.'],
-      ['1 John 1:8–10', 'If we confess our sins, he is faithful to forgive.'],
+      ['Genesis 3:1–7', 'The serpent’s temptation; the man and woman eat and their eyes are opened.'],
+      ['Romans 5:12–19', 'Sin and death through one man; grace and life through one man.'],
+      ['Ephesians 2:1–3', 'Dead in trespasses and sins; by nature children of wrath.'],
     ],
-    `# Pictures of sin in Scripture
-- Missing the mark, rebellion, transgression, debt, defilement, slavery, spiritual death.
+    `# Biblical vocabulary
+- Hebrew chata and Greek hamartia: missing the mark.
+- Pesha and parabasis: rebellion, transgression.
+- Avon: iniquity, guilt.
+- Other pictures: debt (Matthew 6:12), slavery (John 8:34), defilement, death (Ephesians 2:1).
 # Views on original sin
-- **Augustinian / Reformed**: all humanity shares Adam's guilt and inherits a corrupted nature.
-- **Federal headship**: Adam acted as our representative, as Christ does for his people (Rom 5).
-- **Arminian / Wesleyan**: we inherit a corrupted nature, with prevenient grace enabling a response to God.
-- **Eastern Orthodox** ("ancestral sin"): we inherit mortality and a bent towards sin, not Adam's guilt.
-- **Pelagianism** (condemned at Carthage, 418): no inherited corruption; people can choose to live without sin.
-# Total depravity, rightly understood
-- Not that people are as bad as they could be, but that sin touches every part of us, so we cannot save ourselves.
-# Pastoral notes
-- Speak of sin honestly and with hope: the diagnosis serves the cure (Rom 5:20).`,
+- Augustinian (realist): all humanity was present in Adam and shares his guilt and corrupted nature.
+- Federal headship: Adam acted as humanity's representative, as Christ does for his people (Romans 5); his guilt is counted to all (most Reformed theology).
+- Arminian and Wesleyan: all inherit a corrupted nature; prevenient grace restores the ability to respond to God.
+- Eastern Orthodox ("ancestral sin"): all inherit mortality and a bent towards sin, not Adam's guilt.
+- Semi-Pelagianism: people can make the first move towards God unaided (rejected at Orange, 529).
+- Pelagianism: no inherited corruption; people can choose to live without sin (condemned at Carthage, 418).
+# Total depravity (Reformed)
+- Defined as sin affecting every part of human nature, so that people cannot turn to God unaided; not that people are as bad as they could be.
+# Origin of the soul
+- Traducianism: the soul is passed on from parents with the body (Tertullian; many Lutherans).
+- Creationism: God creates each soul directly (Catholic teaching; many Reformed).`,
   ],
   [
     'atonement',
@@ -257,31 +239,25 @@ const SEED: Seed[] = [
     DOCTRINE,
     "What Christ's death achieved, and how the church has explained it.",
     [
-      ['Isaiah 53:4–12', 'Pierced for our transgressions; by his wounds we are healed.'],
-      ['Mark 10:45', 'The Son of Man came to give his life as a ransom for many.'],
+      ['Isaiah 53:4–6', 'Pierced for our transgressions; the Lord laid on him the iniquity of us all.'],
       ['Romans 3:23–26', 'Put forward as a propitiation by his blood, to show God’s righteousness.'],
-      ['2 Corinthians 5:21', 'He made him who knew no sin to be sin for us.'],
-      ['Galatians 3:13', 'Christ redeemed us by becoming a curse for us.'],
-      ['Colossians 2:13–15', 'The record of debt cancelled; the powers disarmed.'],
-      ['Hebrews 2:14–15', 'Through death he destroyed the one who has the power of death.'],
-      ['Hebrews 9:11–14, 22', 'Christ entered once for all by his own blood.'],
-      ['1 Peter 2:21–25', 'He bore our sins in his body on the tree; also our example.'],
-      ['1 John 2:1–2', 'The propitiation for our sins, and for the whole world.'],
+      ['Colossians 2:13–15', 'The record of debt cancelled; the rulers and authorities disarmed.'],
     ],
-    `# Main explanations (many hold several together)
-- **Penal substitution**: Christ bore the penalty for sin in our place, satisfying God's justice (the Reformers; John Stott, "The Cross of Christ").
-- **Christus Victor**: Christ defeated sin, death and the devil (early church; Gustaf Aulén).
-- **Ransom**: Christ's life given to free captives (early church).
-- **Satisfaction**: Christ's death restores the honour due to God (Anselm, "Why God Became Man").
-- **Moral influence**: the cross displays God's love and moves us to repent (Abelard).
-- **Governmental**: the cross upholds God's moral government as he forgives (Grotius).
-- **Recapitulation**: Christ lives the human story faithfully as the new Adam (Irenaeus).
-# For whom did Christ die?
-- **Particular / definite atonement**: Christ died to save the elect, and certainly saves them.
-- **General / unlimited atonement**: Christ died for all; it is applied to those who believe.
-- **Amyraldian / hypothetical universalism**: in between: sufficient for all, effective for the elect.
-# Pastoral notes
-- The cross is both the measure of God's love (Rom 5:8) and the ground of assurance (Rom 8:1, 32–34).`,
+    `# Main explanations (many traditions hold several together)
+- Penal substitution: Christ bore the penalty for sin in place of sinners, satisfying God's justice (the Reformers; John Stott, "The Cross of Christ").
+- Christus Victor: Christ defeated sin, death and the devil (early church; Gustaf Aulén).
+- Ransom: Christ's life was given to free captives (early church; Mark 10:45).
+- Satisfaction: Christ's death restores the honour due to God (Anselm, "Why God Became Man", 1098).
+- Moral influence: the cross displays God's love and moves people to repent (Peter Abelard).
+- Governmental: the cross upholds God's moral government as he forgives (Hugo Grotius).
+- Recapitulation: Christ relives the human story faithfully as the new Adam (Irenaeus).
+# Key terms
+- Propitiation: turning away God's wrath. Expiation: removing or covering sin.
+- The translation of hilasterion (Romans 3:25) is debated: propitiation (Leon Morris) or expiation (C. H. Dodd).
+# Extent of the atonement
+- Particular (definite) atonement: Christ died to secure the salvation of the elect (Reformed).
+- General (unlimited) atonement: Christ died for all; its benefits are received by faith (Arminian, Wesleyan, Lutheran).
+- Hypothetical universalism (Amyraldianism): sufficient for all, effective for the elect (Moïse Amyraut; John Davenant).`,
   ],
   [
     'salvation',
@@ -290,31 +266,31 @@ const SEED: Seed[] = [
     'How a person is made right with God, and the views that differ.',
     [
       ['Ephesians 2:8–10', 'Saved by grace through faith, not by works; created for good works.'],
-      ['Romans 3:21–26', 'The righteousness of God through faith in Jesus Christ for all who believe.'],
-      ['Romans 4:1–8', 'Abraham believed God and it was counted to him as righteousness.'],
-      ['Romans 5:1–11', 'Justified by faith, we have peace with God.'],
-      ['Galatians 2:16', 'Justified by faith in Christ, not by works of the law.'],
-      ['Philippians 3:7–9', 'Not a righteousness of my own, but the righteousness from God by faith.'],
-      ['Titus 3:4–7', 'Saved by his mercy, through the washing of regeneration and renewal.'],
-      ['John 3:16–18', 'Whoever believes in him has eternal life.'],
-      ['James 2:14–26', 'Faith without works is dead.'],
-      ['2 Corinthians 5:17–21', 'A new creation, reconciled to God.'],
+      ['Romans 4:1–5', 'Abraham believed God, and it was counted to him as righteousness.'],
+      ['James 2:21–24', 'A person is justified by works and not by faith alone.'],
     ],
     `# Key terms
-- **Justification**: God declares the sinner righteous because of Christ (a legal verdict).
-- **Regeneration**: new birth by the Spirit (John 3:3–8).
-- **Sanctification**: growing in holiness, lifelong.
-- **Adoption**: brought into God's family (Gal 4:4–7).
-- **Glorification**: made perfect at Christ's return (Rom 8:30).
-# Views
-- **Protestant (Reformation)**: justified by faith alone (sola fide), Christ's righteousness counted (imputed) to the believer; good works are the fruit, not the ground.
-- **Roman Catholic**: justification is a process in which grace is infused, chiefly through the sacraments, with faith and works cooperating (Council of Trent).
-- **Eastern Orthodox**: salvation as theosis: union with God and transformation into his likeness.
-- **New Perspective on Paul** (E. P. Sanders, N. T. Wright, J. D. G. Dunn): "works of the law" are the badges of Jewish identity, and justification is God declaring who belongs to his covenant people. Debated among evangelicals.
+- Justification: God's declaration that a person is righteous.
+- Regeneration: new birth by the Spirit (John 3:3–8).
+- Sanctification: growth in holiness.
+- Adoption: being brought into God's family (Galatians 4:4–7).
+- Glorification: final perfection at Christ's return (Romans 8:30).
+# Views of justification
+- Protestant (Reformation): justified by faith alone (sola fide); Christ's righteousness is credited (imputed) to the believer; good works are the fruit, not the ground (Augsburg Confession; Westminster Confession).
+- Roman Catholic: justification is both an event and a process in which grace is infused, chiefly through the sacraments, with faith and works cooperating (Council of Trent, 1547).
+- Eastern Orthodox: salvation is theosis, union with God and transformation into his likeness.
+- New Perspective on Paul: "works of the law" are chiefly the markers of Jewish identity, and justification is God's declaration of who belongs to his covenant people (E. P. Sanders; N. T. Wright; James Dunn).
+# Order of salvation
+- Reformed: regeneration precedes and produces faith.
+- Arminian: prevenient grace enables faith, and regeneration follows faith.
 # Paul and James
-- Paul: works cannot earn a right standing with God (Rom 4).
-- James: genuine faith shows itself in works (Jas 2).
-- They answer different questions: how we are made right, and what saving faith looks like.`,
+- Different audiences and questions: Paul addresses the basis of right standing; James addresses what genuine faith looks like.
+- "Justified" in James 2 is read either as "shown to be righteous" or as the final verdict that takes works into account.
+# Perseverance
+- Perseverance of the saints: those truly regenerate will persevere to the end (Reformed).
+- Conditional security: a believer can fall away by abandoning faith (Arminian; Wesleyan).
+- Lutheran: a believer can lose faith and salvation, and can be restored.
+- Eternal security without perseverance: a person who once believed is saved regardless of later life (Free Grace theology; Zane Hodges).`,
   ],
   [
     'election',
@@ -322,58 +298,51 @@ const SEED: Seed[] = [
     DOCTRINE,
     "God's choosing and human response: Calvinist, Arminian and other views.",
     [
-      ['Ephesians 1:3–14', 'Chosen in him before the foundation of the world.'],
-      ['Romans 8:28–30', 'Foreknew, predestined, called, justified, glorified.'],
-      ['Romans 9:6–24', 'It depends not on human will or effort, but on God who has mercy.'],
-      ['John 6:37–44', 'All the Father gives me will come; no one can come unless drawn.'],
-      ['Acts 13:48', 'As many as were appointed to eternal life believed.'],
+      ['Ephesians 1:3–6', 'Chosen in him before the foundation of the world.'],
+      ['Romans 9:14–18', 'It depends not on human will or exertion, but on God who has mercy.'],
       ['1 Timothy 2:3–6', 'God desires all people to be saved.'],
-      ['2 Peter 3:9', 'Not wishing that any should perish, but that all should reach repentance.'],
-      ['Philippians 2:12–13', 'Work out your salvation, for it is God who works in you.'],
-      ['Matthew 23:37', 'How often I would have gathered your children, and you were not willing.'],
     ],
     `# Views
-- **Calvinist / Reformed**: God unconditionally chooses some for salvation and his grace is effective. Often summarised as TULIP: Total depravity, Unconditional election, Limited (particular) atonement, Irresistible (effectual) grace, Perseverance of the saints.
-- **Arminian / Wesleyan**: election rests on God's foreknowledge of faith, or is corporate (in Christ); prevenient grace enables everyone to respond, and grace can be resisted.
-- **Lutheran**: election to salvation is unconditional, but there is no election to damnation; those who are lost reject grace.
-- **Molinism**: God's "middle knowledge" of what free creatures would choose lets him sovereignly order a world where people respond freely (William Lane Craig).
-- **Corporate election**: God chooses a people in Christ, and individuals join that people by faith.
-# Common ground
+- Calvinist (Reformed): God unconditionally chooses some for salvation and his grace is effective. Often summarised as TULIP (Synod of Dort, 1619): total depravity, unconditional election, limited atonement, irresistible grace, perseverance of the saints.
+- Arminian: election is based on God's foreknowledge of faith, or is corporate in Christ; prevenient grace enables all to respond, and grace can be resisted (Jacobus Arminius; the Remonstrants; John Wesley).
+- Lutheran: election to salvation is unconditional, but there is no election to condemnation; those who are lost reject grace (Formula of Concord, 1577).
+- Molinism: God's "middle knowledge" of what free creatures would choose in any circumstance lets him order a world in which they freely respond (Luis de Molina; William Lane Craig).
+- Corporate election: God chooses a people in Christ, and individuals join that people by faith (Robert Shank; William Klein).
+- Single and double predestination: some Reformed theologians hold that God actively decrees reprobation; others that he passes over the non-elect.
+# How key texts are read
+- Romans 9: individual election to salvation (Reformed) or God's choice of peoples for roles in history (many Arminians).
+- John 6:44, "draws him": an effective drawing of the elect, or a drawing of all that can be resisted (compare John 12:32).
+- 1 Timothy 2:4 and 2 Peter 3:9: God's desire for all to be saved, read either as his revealed wish distinct from his decree, or as a reason election cannot be unconditional.
+# Points held in common
 - Salvation is by grace, not merit.
-- People are truly responsible to repent and believe.
-- The gospel should be offered freely to everyone.
-# Pastoral notes
-- Election is given to bring assurance, humility and praise (Eph 1:4–6), not anxiety or pride.
-- Spurgeon, asked to reconcile divine sovereignty and human responsibility: "I never reconcile friends."`,
+- People are responsible to repent and believe.
+- The gospel is to be offered to everyone.`,
   ],
   [
     'resurrection',
     'The resurrection',
     DOCTRINE,
-    "Jesus' bodily resurrection, our future resurrection, and the time between.",
+    "Jesus' bodily resurrection, the future resurrection, and the time between.",
     [
-      ['1 Corinthians 15:1–8', 'Of first importance: died, buried, raised, appeared.'],
-      ['1 Corinthians 15:12–22', 'If Christ is not raised, our faith is futile.'],
-      ['1 Corinthians 15:35–49', 'Sown perishable, raised imperishable; a spiritual body.'],
-      ['Luke 24:36–43', 'Touch me and see; he eats broiled fish.'],
-      ['John 20:1–18', 'The empty tomb; Mary meets the risen Jesus.'],
-      ['John 11:25–26', 'I am the resurrection and the life.'],
-      ['Romans 6:4–11', 'Raised with him to walk in newness of life.'],
-      ['Philippians 3:20–21', 'He will transform our lowly bodies to be like his glorious body.'],
-      ['Daniel 12:2', 'Those who sleep in the dust will awake.'],
+      ['1 Corinthians 15:3–8', 'Of first importance: died, buried, raised on the third day, appeared.'],
+      ['Luke 24:36–43', 'Touch me and see; a spirit does not have flesh and bones.'],
+      ['Philippians 3:20–21', 'He will transform our lowly body to be like his glorious body.'],
     ],
-    `# Why it matters
-- It shows Jesus to be the Son of God and Lord (Rom 1:4).
-- It secures our justification (Rom 4:25) and guarantees our own resurrection (1 Cor 15:20).
-- It affirms the goodness of the body and of creation.
-# Between death and resurrection (the intermediate state)
-- **With Christ, consciously** (most Christians): "away from the body and at home with the Lord" (2 Cor 5:8; Phil 1:23).
-- **Soul sleep**: the dead are unconscious until the resurrection (Seventh-day Adventists, Christadelphians).
-- **Purgatory** (Roman Catholic): a final purification before heaven.
-# The historical case (Gary Habermas, "minimal facts")
-- Jesus died by crucifixion; his disciples sincerely believed he appeared to them; Paul and James (his sceptical brother) were converted; the tomb was empty.
-- Alternative explanations (stolen body, swoon, hallucination, wrong tomb) each fail to account for all of these.
-- Further reading: N. T. Wright, "The Resurrection of the Son of God".`,
+    `# Its significance in the New Testament
+- Declares Jesus to be the Son of God (Romans 1:4).
+- Linked to justification (Romans 4:25).
+- The firstfruits of the general resurrection (1 Corinthians 15:20).
+# The intermediate state
+- Conscious presence with Christ: the majority view (2 Corinthians 5:8; Philippians 1:23).
+- Soul sleep: the dead are unconscious until the resurrection (Seventh-day Adventists; Christadelphians; some Anabaptists).
+- Purgatory: a final purification before heaven (Roman Catholic teaching).
+# The resurrection body
+- Continuity: the same body, transformed (1 Corinthians 15:42–44, 53).
+- "Spiritual body" (sōma pneumatikon) is read as a body animated by the Spirit, not a body made of spirit (N. T. Wright).
+# The historical arguments
+- The "minimal facts" approach (Gary Habermas; Michael Licona): facts granted by most scholars are the crucifixion, the disciples' belief that Jesus appeared to them, the conversion of Paul, the conversion of James, and (by a majority) the empty tomb.
+- Alternative explanations proposed by sceptics: hallucination, stolen body, swoon, wrong tomb, legendary development.
+- Major works: N. T. Wright, "The Resurrection of the Son of God" (2003); Michael Licona, "The Resurrection of Jesus" (2010); Dale Allison, "The Resurrection of Jesus" (2021).`,
   ],
   [
     'heaven-hell-judgement',
@@ -381,27 +350,24 @@ const SEED: Seed[] = [
     DOCTRINE,
     'The final judgement, the new creation, and views on hell.',
     [
-      ['Matthew 25:31–46', 'The sheep and the goats: eternal punishment and eternal life.'],
-      ['Revelation 20:11–15', 'The great white throne; the dead judged by what they had done.'],
-      ['Revelation 21:1–8; 22:1–5', 'No more tears; the river of life; they will see his face.'],
-      ['John 14:1–3', 'I go to prepare a place for you.'],
-      ['Luke 16:19–31', 'The rich man and Lazarus.'],
-      ['2 Thessalonians 1:5–10', 'Eternal destruction, away from the presence of the Lord.'],
-      ['Romans 2:5–11', 'God will repay each one according to his works.'],
-      ['Matthew 10:28', 'Fear him who can destroy both soul and body in hell.'],
-      ['2 Corinthians 5:10', 'We must all appear before the judgement seat of Christ.'],
+      ['Matthew 25:41–46', 'Eternal punishment and eternal life.'],
+      ['2 Thessalonians 1:6–10', 'Eternal destruction, away from the presence of the Lord.'],
+      ['Revelation 21:1–4', 'A new heaven and a new earth; God dwells with his people.'],
     ],
     `# Views on hell
-- **Eternal conscious punishment**: the traditional view of most of the church (Augustine, Aquinas, the Reformers).
-- **Conditional immortality / annihilationism**: those who reject God are finally destroyed rather than suffering forever (Edward Fudge, "The Fire That Consumes"; John Stott held it tentatively).
-- **Christian universalism**: all will in the end be reconciled to God (Origen; today e.g. Robin Parry). Rejected by most traditions.
-# Heaven and the new creation
-- The Christian hope is not mainly "going to heaven when we die" but resurrection life in a renewed creation where heaven and earth are joined (Rev 21; N. T. Wright, "Surprised by Hope").
-# Judgement of believers
-- Believers will not be condemned (Rom 8:1) but their works will be assessed and rewarded (1 Cor 3:10–15).
-# Pastoral notes
-- Speak of judgement with tears, not glee (Ezek 33:11; Rom 9:1–3).
-- For grieving families: the Judge of all the earth will do what is right (Gen 18:25).`,
+- Eternal conscious punishment: the traditional view of most of the church (Augustine; Aquinas; the Reformers; Jonathan Edwards).
+- Conditional immortality (annihilationism): the unrepentant are finally destroyed rather than suffering forever (Edward Fudge, "The Fire That Consumes"; John Stott tentatively; John Wenham).
+- Christian universalism: all will finally be reconciled to God (Origen; Gregory of Nyssa; today Robin Parry, David Bentley Hart).
+# Key terms
+- Sheol (Hebrew) and Hades (Greek): the realm of the dead.
+- Gehenna: the Valley of Hinnom outside Jerusalem, used by Jesus for final judgement.
+- Aiōnios: "eternal" or "of the age to come"; its meaning is central to the debate.
+# The new creation
+- Renewal: the present creation will be purified and renewed (Romans 8:19–21; most Reformed and Catholic theology; N. T. Wright, "Surprised by Hope").
+- Replacement: the present creation will be destroyed and replaced (a common reading of 2 Peter 3:10–12; some Lutheran and dispensational theology).
+# Judgement and believers
+- Believers are not condemned (Romans 8:1) but their works are assessed (1 Corinthians 3:10–15; 2 Corinthians 5:10).
+- Degrees of reward and of punishment are widely held from texts such as Luke 12:47–48 and Matthew 11:22.`,
   ],
   [
     'israel-and-the-church',
@@ -410,26 +376,22 @@ const SEED: Seed[] = [
     "How God's promises to Israel relate to the church.",
     [
       ['Genesis 12:1–3', 'In you all the families of the earth shall be blessed.'],
-      ['Jeremiah 31:31–34', 'The new covenant: the law written on the heart.'],
-      ['Romans 9:1–5', 'To my kinsmen belong the adoption, the covenants and the promises.'],
-      ['Romans 11:1–36', 'God has not rejected his people; "all Israel will be saved".'],
-      ['Galatians 3:7–9, 26–29', 'Those of faith are sons of Abraham and heirs of the promise.'],
-      ['Ephesians 2:11–22', 'The dividing wall broken down; one new humanity.'],
-      ['1 Peter 2:9–10', 'A chosen race, a royal priesthood, a holy nation.'],
-      ['Acts 15:12–18', "James quotes Amos: God rebuilds David's fallen tent for the nations."],
+      ['Romans 11:25–29', 'A partial hardening until the fullness of the Gentiles; all Israel will be saved.'],
+      ['Galatians 3:26–29', 'If you are Christ’s, you are Abraham’s offspring, heirs according to promise.'],
     ],
     `# Views
-- **Dispensationalism**: Israel and the church are distinct; God's promises to national Israel, including the land, will be fulfilled literally, often in a future millennium.
-- **Progressive dispensationalism**: more continuity: Christ already reigns as David's heir, with a future for ethnic Israel still to come.
-- **Covenant theology**: one people of God under one covenant of grace; the church is Israel renewed and expanded.
-- **Progressive covenantalism** (new covenant theology): the covenants unfold to their fulfilment in Christ, and the church is the new covenant people (Gentry and Wellum, "Kingdom through Covenant").
-- **Replacement theology** (supersessionism): the church replaces Israel. Often critiqued, especially where it has fed antisemitism.
+- Classic dispensationalism: Israel and the church are two distinct peoples with distinct destinies; the promises to national Israel, including the land, will be fulfilled literally in a future millennium (John Nelson Darby; Scofield Bible; Charles Ryrie).
+- Progressive dispensationalism: more continuity; Christ already reigns as David's heir, and a future for ethnic Israel remains (Craig Blaising; Darrell Bock).
+- Covenant theology: one people of God under one covenant of grace; the church is Israel renewed and expanded (Westminster Confession; O. Palmer Robertson).
+- Progressive covenantalism: the biblical covenants unfold to their fulfilment in Christ, and the church is the new covenant people (Peter Gentry and Stephen Wellum, "Kingdom through Covenant").
+- Supersessionism: the church fulfils or replaces Israel in God's purposes. The term covers views from strong replacement to fulfilment.
 # Romans 11:26, "all Israel will be saved"
-- A future large-scale turning of Jewish people to Christ; or
-- the full number of believing Jews through history; or
-- the whole people of God, Jew and Gentile together.
-# Pastoral notes
-- Conversations about the modern State of Israel need care to separate theology, politics and people.`,
+- A future large-scale turning of Jewish people to Christ (many dispensationalists and many Reformed, such as John Murray).
+- The full number of believing Jews through history.
+- The whole people of God, Jew and Gentile together (Calvin; N. T. Wright).
+# The land promise
+- A future literal fulfilment for national Israel.
+- Fulfilled typologically in Christ and expanded to the whole renewed earth (Romans 4:13; Hebrews 11:16).`,
   ],
   [
     'baptism',
@@ -437,27 +399,23 @@ const SEED: Seed[] = [
     CHURCH,
     'Who should be baptised, what it means, and how.',
     [
-      ['Matthew 28:18–20', 'Make disciples of all nations, baptising them.'],
       ['Acts 2:37–41', 'Repent and be baptised; about three thousand were added.'],
-      ['Acts 8:35–38', 'The Ethiopian: "What prevents me from being baptised?"'],
-      ['Acts 16:14–15, 30–34', 'Lydia and the jailer are baptised with their households.'],
-      ['Romans 6:1–4', 'Buried with him by baptism into death, raised to walk in new life.'],
+      ['Romans 6:1–4', 'Buried with him by baptism into death, to walk in newness of life.'],
       ['Colossians 2:11–12', 'A circumcision made without hands; buried with him in baptism.'],
-      ['Galatians 3:26–29', 'Baptised into Christ, you have put on Christ.'],
-      ['1 Peter 3:21', 'Baptism saves you, as an appeal to God for a good conscience.'],
     ],
     `# Who should be baptised
-- **Believer's baptism** (credobaptism): those who profess faith (Baptists, Pentecostals, many independent churches). Every clear New Testament example follows faith.
-- **Infant baptism** (paedobaptism): believers and their children (Anglicans, Presbyterians, Lutherans, Catholics, Orthodox). Argues from covenant continuity with circumcision (Col 2:11–12) and from household baptisms.
+- Believer's baptism (credobaptism): those who profess faith (Baptists, Pentecostals, Churches of Christ, many independent churches). Argues that every clear New Testament example follows faith.
+- Infant baptism (paedobaptism): believers and their children (Catholic, Orthodox, Anglican, Lutheran, Presbyterian, Methodist). Argues from covenant continuity with circumcision (Colossians 2:11–12) and the household baptisms (Acts 16:15, 33; 1 Corinthians 1:16).
 # What baptism does
-- **Sacramental**: God gives new birth through baptism (Catholic and Orthodox; Lutheran in its own way).
-- **Covenant sign and seal**: a sign of God's promise, sealed to those who believe (Reformed).
-- **Ordinance and testimony**: an act of obedience that shows faith already present (Baptist and many evangelicals).
+- Sacramental regeneration: God gives new birth through baptism (Catholic and Orthodox teaching; Lutherans in their own form).
+- Sign and seal of the covenant: a sign of God's promise, sealed to those who believe (Reformed).
+- Ordinance: an act of obedience that testifies to faith already present (Baptist and many evangelicals).
 # Mode
-- Immersion, pouring or sprinkling. The Greek baptizō usually means to dip or immerse; the Didache (c. AD 100) allows pouring when there isn't enough water.
-# Pastoral notes
-- Many churches welcome members from both practices: know your church's position and teach it graciously.
-- Re-baptism is sensitive: ask what the person understood and believed at the time.`,
+- Immersion, pouring (affusion) or sprinkling (aspersion).
+- The Greek baptizō commonly means to dip or immerse; the Didache (about AD 100) permits pouring when there is insufficient water.
+# Related questions
+- Rebaptism: most credobaptist churches baptise people baptised as infants; paedobaptist churches regard that as a repeat of a valid baptism.
+- Baptism and church membership: churches differ on whether believer's baptism is required for membership.`,
   ],
   [
     'lords-supper',
@@ -465,25 +423,26 @@ const SEED: Seed[] = [
     CHURCH,
     'Communion: what it means and how Christ is present.',
     [
-      ['Luke 22:14–20', 'Do this in remembrance of me; the new covenant in my blood.'],
-      ['Matthew 26:26–29', 'This is my body; I will drink it new in my Father’s kingdom.'],
-      ['1 Corinthians 10:16–17', 'The cup and the bread: a participation in Christ; one body.'],
-      ['1 Corinthians 11:17–34', 'Proclaim the Lord’s death until he comes; examine yourselves.'],
-      ['John 6:48–58', 'I am the bread of life; whoever feeds on my flesh has eternal life.'],
-      ['Acts 2:42', 'Devoted to the apostles’ teaching, fellowship, the breaking of bread and prayer.'],
+      ['Luke 22:17–20', 'This is my body; this cup is the new covenant in my blood.'],
+      ['1 Corinthians 10:16–17', 'A participation in the blood and body of Christ; one bread, one body.'],
+      ['1 Corinthians 11:23–26', 'As often as you eat and drink, you proclaim the Lord’s death until he comes.'],
     ],
-    `# Views of Christ's presence
-- **Transubstantiation** (Roman Catholic): the substance of the bread and wine becomes Christ's body and blood, while the appearance remains.
-- **Sacramental union** (Lutheran): Christ's body and blood are truly present "in, with and under" the bread and wine.
-- **Spiritual presence** (Reformed, following Calvin): Christ is truly present by the Spirit, and believers feed on him by faith.
-- **Memorial** (Zwingli; many Baptists): a remembrance and proclamation of Christ's death.
-# Practical questions
-- Who may take it: **open** (all believers), **close** (those of like faith), or **closed** (members only).
-- How often: weekly, monthly or quarterly.
-- Wine or grape juice; one cup or individual cups.
-# Pastoral notes
-- "Examine yourselves" (1 Cor 11:28) calls for repentance and faith and for treating the body (the church) rightly, not for being good enough.
-- It looks back (his death), up (communion with him), around (one body) and forward ("until he comes").`,
+    `# Names
+- The Lord's Supper, Holy Communion, the Eucharist ("thanksgiving"), the Mass, the Divine Liturgy, the breaking of bread.
+# Views of Christ's presence
+- Transubstantiation (Roman Catholic): the substance of the bread and wine becomes Christ's body and blood while the appearances remain (Fourth Lateran Council, 1215; Trent).
+- Eastern Orthodox: a real change in the elements, without defining how.
+- Sacramental union (Lutheran): Christ's body and blood are truly present "in, with and under" the bread and wine.
+- Spiritual real presence (Reformed): Christ is truly present by the Spirit, and believers feed on him by faith (Calvin; Westminster Confession 29).
+- Memorial (Zwingli; many Baptists): a remembrance and proclamation of Christ's death.
+# Sacrifice
+- Catholic and Orthodox teaching: the Mass makes present the one sacrifice of Christ.
+- Protestant teaching: a memorial of a finished sacrifice, offered once for all (Hebrews 10:10–14).
+# Practice
+- Admission: open (all baptised believers), close (those of like faith) or closed (members of that church or denomination).
+- Frequency: weekly, monthly or quarterly.
+- Elements: wine or grape juice; leavened or unleavened bread; one cup or individual cups.
+- Paedocommunion: whether baptised children may receive (practised by the Orthodox and some Reformed churches).`,
   ],
   [
     'church-leadership',
@@ -491,29 +450,26 @@ const SEED: Seed[] = [
     CHURCH,
     'Elders, deacons, models of church government, and women in ministry.',
     [
-      ['1 Timothy 3:1–13', 'Qualifications for overseers and deacons.'],
-      ['Titus 1:5–9', 'Appoint elders in every town; above reproach, able to teach.'],
-      ['Acts 6:1–7', 'Seven chosen to serve, so the apostles can devote themselves to prayer and the word.'],
-      ['Acts 14:23', 'Elders appointed in every church, with prayer and fasting.'],
-      ['Acts 15:1–29', 'The Jerusalem council: apostles and elders decide together.'],
-      ['1 Peter 5:1–5', 'Shepherd the flock willingly, not domineering, as examples.'],
-      ['Hebrews 13:7, 17', 'Leaders who keep watch over your souls.'],
-      ['Matthew 20:25–28', 'Not lording it over others: whoever would be great must serve.'],
-      ['1 Timothy 2:11–15', 'A key text in the debate over women teaching and leading.'],
-      ['Romans 16:1–7', 'Phoebe the deacon (or servant), Prisca, and Junia "well known to the apostles".'],
+      ['1 Timothy 3:1–7', 'Qualifications for an overseer.'],
+      ['1 Peter 5:1–4', 'Shepherd the flock of God, not domineering, but being examples.'],
+      ['1 Timothy 2:11–15', 'A central text in the debate over women teaching and exercising authority.'],
     ],
     `# Models of church government
-- **Episcopal**: bishops oversee clergy and churches (Anglican, Catholic, Orthodox, Methodist).
-- **Presbyterian**: elders govern locally (session) and in wider courts (presbytery, assembly).
-- **Congregational**: the local congregation is the final earthly authority under Christ (Baptists, many independent churches), often elder-led.
-# Elders and deacons
-- In the New Testament, elder, overseer and pastor (presbyteros, episkopos, poimēn) generally describe one office: teaching and shepherding.
-- Deacons meet practical needs (Acts 6 is often taken as the pattern).
-# Women in ministry (views)
-- **Complementarian**: men and women are equal in worth; the office of elder or senior pastor is for qualified men, and women serve in many other ministries (1 Tim 2:11–15; 1 Cor 14:34–35).
-- **Egalitarian**: every office is open to women and men according to gifting (Gal 3:28; Rom 16; Acts 2:17–18).
-# Pastoral notes
-- Leaders are shepherds and servants; build in accountability and watch for burnout.`,
+- Episcopal: bishops oversee clergy and congregations (Catholic, Orthodox, Anglican, many Methodists).
+- Presbyterian: elders govern locally (session) and in wider courts (presbytery, general assembly).
+- Congregational: the local congregation is the final earthly authority under Christ, often elder-led (Baptists, many independent churches).
+# Offices
+- Elder, overseer and pastor (presbyteros, episkopos, poimēn) are generally treated as one office in the New Testament by Protestant traditions; episcopal churches distinguish bishops from presbyters.
+- Deacons serve practical needs; Acts 6:1–6 is often taken as the pattern.
+- Single-elder (senior pastor) and plural-elder models are both practised.
+# Women in ministry
+- Complementarian: men and women are equal in worth; the office of elder or senior pastor is restricted to qualified men (Council on Biblical Manhood and Womanhood; Wayne Grudem; Thomas Schreiner). Views differ on women preaching, teaching mixed adult groups, and serving as deacons.
+- Egalitarian: every office is open to women and men according to gifting (Christians for Biblical Equality; Gordon Fee; Philip Payne).
+# Texts at the centre of the debate
+- 1 Timothy 2:12: the meaning of authentein ("exercise authority" or "domineer") and whether the restriction is universal or tied to the situation in Ephesus.
+- 1 Corinthians 14:34–35: silence in the churches, read alongside women praying and prophesying in 11:5.
+- Romans 16:1–7: Phoebe as diakonos (deacon or servant) and Junia "well known to the apostles" or "outstanding among the apostles".
+- Galatians 3:28: equality in Christ, applied to salvation only or also to roles.`,
   ],
   [
     'worship',
@@ -521,27 +477,24 @@ const SEED: Seed[] = [
     CHURCH,
     'Whole-life worship and the gathered church.',
     [
-      ['John 4:21–24', 'True worshippers worship the Father in spirit and truth.'],
-      ['Romans 12:1', 'Offer your bodies as living sacrifices: your spiritual worship.'],
-      ['Psalm 95:1–7', 'Come, let us sing; let us kneel before the Lord our Maker.'],
-      ['Psalm 150', 'Let everything that has breath praise the Lord.'],
-      ['Isaiah 6:1–8', 'Holy, holy, holy; "Here am I. Send me."'],
-      ['Colossians 3:16', 'Psalms, hymns and spiritual songs, teaching one another.'],
-      ['Ephesians 5:18–20', 'Addressing one another in song, giving thanks always.'],
-      ['Hebrews 12:28–29', 'Acceptable worship, with reverence and awe.'],
-      ['1 Corinthians 14:26–40', 'Let all things be done for building up, decently and in order.'],
-      ['Revelation 4–5', 'Worthy is the Lamb who was slain.'],
+      ['John 4:21–24', 'True worshippers will worship the Father in spirit and truth.'],
+      ['Romans 12:1–2', 'Present your bodies as a living sacrifice: your spiritual worship.'],
+      ['Colossians 3:16–17', 'Psalms, hymns and spiritual songs, teaching and admonishing one another.'],
     ],
-    `# What worship is
-- All of life offered to God (Rom 12:1), and the church gathered to meet God together (Heb 10:24–25).
+    `# Definitions
+- All of life offered to God (Romans 12:1).
+- The gathered church meeting with God and one another (Hebrews 10:24–25).
 # Principles for gathered worship
-- **Regulative principle** (Reformed): only what Scripture commands or clearly implies; some hold to singing psalms only.
-- **Normative principle** (Lutheran, Anglican, most evangelicals): anything Scripture does not forbid, ordered by wisdom.
-# Styles
-- Liturgical, traditional hymns, contemporary, charismatic, or blended.
-# Pastoral notes
-- Songs teach theology: choose words that are true, Christ-centred and singable.
-- We sing to one another as well as to God (Col 3:16).`,
+- Regulative principle: only what Scripture commands or clearly implies (Reformed and Presbyterian; Westminster Confession 21.1).
+- Normative principle: anything Scripture does not forbid, ordered by wisdom (Lutheran, Anglican, most evangelicals).
+# Debated practices
+- Exclusive psalmody: singing only the Psalms (some Presbyterian churches).
+- Instruments: unaccompanied singing only (Churches of Christ, some Reformed churches) or instruments permitted.
+- The church calendar: observed (Catholic, Orthodox, Anglican, Lutheran) or limited to the Lord's Day.
+# Forms
+- Liturgical: set orders of service and prayers (Book of Common Prayer; Catholic and Orthodox liturgies).
+- Free church: services shaped by the local church.
+- Charismatic: extended sung worship with space for spiritual gifts.`,
   ],
   [
     'evangelism',
@@ -550,194 +503,179 @@ const SEED: Seed[] = [
     'Sharing the gospel, and questions about those who have not heard.',
     [
       ['Matthew 28:18–20', 'Go and make disciples of all nations.'],
-      ['Acts 1:8', 'You will be my witnesses to the ends of the earth.'],
-      ['Romans 10:9–17', 'How will they hear without someone preaching?'],
-      ['1 Peter 3:15–16', 'Be prepared to give a reason for your hope, with gentleness and respect.'],
-      ['2 Corinthians 5:11–21', 'Ambassadors for Christ with the ministry of reconciliation.'],
-      ['Colossians 4:2–6', 'Let your speech be gracious, seasoned with salt.'],
-      ['Acts 17:16–34', 'Paul in Athens: the unknown god.'],
-      ['1 Corinthians 9:19–23', 'All things to all people, that by all means I might save some.'],
-      ['John 4:1–42', 'Jesus and the Samaritan woman at the well.'],
-      ['John 14:6; Acts 4:12', 'No one comes to the Father except through me; no other name.'],
+      ['Romans 10:13–17', 'How are they to hear without someone preaching?'],
+      ['1 Peter 3:15–16', 'Always be prepared to make a defence for the hope that is in you.'],
     ],
     `# Gospel outlines
-- **Two Ways to Live** (Matthias Media, Sydney): God's rule, our rebellion, God's judgement, Jesus' death, Jesus' resurrection, two ways to live.
-- **The Bridge** illustration; the **Romans Road** (3:23; 6:23; 5:8; 10:9).
-- **The big story**: creation, fall, redemption, new creation.
+- Two Ways to Live (Phillip Jensen and Tony Payne, Sydney): God's rule, our rebellion, God's judgement, Jesus' death, Jesus' resurrection, two ways to live.
+- The Bridge illustration; the Romans Road (Romans 3:23; 6:23; 5:8; 10:9).
+- The big story: creation, fall, redemption, new creation.
 # Approaches
-- Preaching, personal conversation, hospitality, apologetics, and practical love as part of the witness.
-- Life and words together: "always be prepared" assumes people will ask (1 Pet 3:15).
-# What about those who never hear? (views)
-- **Exclusivism**: conscious faith in Christ is necessary (John 14:6; Rom 10:14).
-- **Inclusivism**: some may be saved through Christ without knowing of him (Clark Pinnock; C. S. Lewis hinted at it).
-- **Pluralism**: many paths lead to God (rejected by evangelicals).
-# Resources
-- Rico Tice, "Honest Evangelism"; Sam Chan, "Evangelism in a Skeptical World".`,
+- Proclamation: preaching and public presentation.
+- Personal: conversation, hospitality and friendship.
+- Apologetic: answering objections.
+- Holistic mission: word and deed together (Lausanne Covenant, 1974).
+# Apologetic methods
+- Classical: arguments for God's existence first, then evidence for Christianity (William Lane Craig).
+- Evidential: historical evidence, especially for the resurrection (Gary Habermas).
+- Presuppositional: shows that non-Christian worldviews cannot account for reason and morality (Cornelius Van Til; Greg Bahnsen).
+- Cumulative case: many lines of evidence taken together (C. S. Lewis; Basil Mitchell).
+# Those who never hear the gospel
+- Exclusivism (particularism): conscious faith in Christ is necessary (John 14:6; Acts 4:12; Romans 10:14).
+- Inclusivism: some may be saved through Christ without explicit knowledge of him (Clark Pinnock; John Sanders; Catholic teaching since Vatican II).
+- Post-mortem evangelism: an opportunity to respond after death (George Lindbeck; some read 1 Peter 3:19 and 4:6 this way).
+- Pluralism: many religions are valid paths to God (John Hick). Rejected by the historic creeds.`,
   ],
   [
     'discipleship',
     'Discipleship',
     CHURCH,
-    'Helping people follow Jesus and grow to maturity.',
+    'Following Jesus and growing to maturity.',
     [
-      ['Matthew 28:19–20', 'Teaching them to observe all that I have commanded.'],
       ['Luke 9:23–25', 'Deny yourself, take up your cross daily, and follow me.'],
-      ['John 15:1–11', 'Abide in me and you will bear much fruit.'],
-      ['Acts 2:42–47', "The apostles' teaching, fellowship, breaking of bread and prayer."],
-      ['2 Timothy 2:1–2', 'Entrust what you have heard to faithful people who will teach others.'],
-      ['Colossians 1:28–29', 'Present everyone mature in Christ.'],
-      ['Hebrews 5:11–6:1', 'Move on from milk to solid food.'],
-      ['1 Timothy 4:7–8', 'Train yourself for godliness.'],
+      ['2 Timothy 2:1–2', 'Entrust what you have heard to faithful men who will teach others.'],
+      ['Colossians 1:28–29', 'That we may present everyone mature in Christ.'],
     ],
-    `# Models
-- **One-to-one Bible reading** (David Helm, "One-to-One Bible Reading").
-- **Small groups**, **mentoring**, and **courses** (e.g. Christianity Explained, Christianity Explored, Alpha).
-- **"The Trellis and the Vine"** (Colin Marshall and Tony Payne): invest in people (the vine) more than structures (the trellis).
+    `# The word
+- Greek mathētēs: a learner or apprentice; used about 260 times in the Gospels and Acts.
+# Models
+- One-to-one Bible reading (David Helm; Christianity Explained, Christianity Explored).
+- Small groups, mentoring and courses (such as Alpha).
+- Multiplication: training people who train others (2 Timothy 2:2; Colin Marshall and Tony Payne, "The Trellis and the Vine").
 # Spiritual disciplines
-- Bible reading, prayer, fasting, solitude, worship, service, giving, fellowship and confession.
-# Marks of maturity
-- Love (1 Cor 13), Christlike character (Gal 5:22–23), sound doctrine (Eph 4:14) and service.`,
+- Commonly listed: Bible reading and meditation, prayer, fasting, solitude, worship, service, giving, fellowship and confession (Richard Foster, "Celebration of Discipline"; Donald Whitney).
+# The Lordship salvation debate
+- Lordship salvation: saving faith includes submission to Christ as Lord, and true faith produces obedience (John MacArthur, "The Gospel According to Jesus").
+- Free Grace: salvation requires faith alone, and discipleship is a separate, later commitment (Zane Hodges; Charles Ryrie).
+# Marks of maturity in the New Testament
+- Love (1 Corinthians 13), Christlike character (Galatians 5:22–23), doctrinal stability (Ephesians 4:13–14) and service.`,
   ],
   [
     'church-unity',
     'Church unity & conflict',
     CHURCH,
-    'Keeping unity, handling disagreement, and church discipline.',
+    'Unity, disagreement and church discipline.',
     [
-      ['John 17:20–23', 'That they may all be one, so the world may believe.'],
+      ['John 17:20–23', 'That they may all be one, so that the world may believe.'],
       ['Ephesians 4:1–6', 'Eager to maintain the unity of the Spirit in the bond of peace.'],
-      ['Philippians 2:1–11', 'Count others more significant than yourselves; the mind of Christ.'],
-      ['Romans 14:1–15:7', 'Do not quarrel over opinions; welcome one another.'],
-      ['1 Corinthians 1:10–17', '"I follow Paul", "I follow Apollos": no divisions among you.'],
-      ['Matthew 18:15–20', 'If your brother sins, go to him; then one or two others; then the church.'],
-      ['Galatians 6:1–2', 'Restore gently; bear one another’s burdens.'],
-      ['1 Corinthians 5:1–13', 'Church discipline for unrepentant sin.'],
-      ['2 Corinthians 2:5–11', 'Forgive and comfort the one disciplined, so he is not overwhelmed.'],
-      ['James 4:1–3', 'What causes quarrels? Your passions at war within you.'],
+      ['Matthew 18:15–17', 'Go to your brother; then take one or two others; then tell it to the church.'],
     ],
     `# Theological triage (Albert Mohler)
-- **First-order**: essential to the gospel (the Trinity, the deity of Christ, justification by faith, the resurrection).
-- **Second-order**: usually divide churches but not the gospel (baptism, church government, women in ministry).
-- **Third-order**: believers can differ within one church (millennial views, worship style).
+- First-order: essential to the gospel (the Trinity, the deity of Christ, justification by faith, the resurrection).
+- Second-order: commonly divide churches and denominations but not the gospel (baptism, church government, women in ministry).
+- Third-order: Christians can differ within one church (millennial views, worship style).
+# Views of Christian unity
+- Visible institutional unity: the goal is one visible church (Catholic and Orthodox teaching; the World Council of Churches).
+- Spiritual unity: all true believers are already one in Christ, expressed through cooperation across denominations (Lausanne Movement; Evangelical Alliance).
 # Church discipline
-- Matthew 18's steps: privately, then with one or two, then the church. The aim is restoration (2 Cor 2:5–11).
-# Peacemaking (Ken Sande, "The Peacemaker")
-- Glorify God; take the log out of your own eye; gently restore; go and be reconciled.
-# Pastoral notes
-- "In essentials unity, in non-essentials liberty, in all things charity."`,
+- The steps of Matthew 18:15–17: privately, then with witnesses, then before the church.
+- Excommunication: 1 Corinthians 5:1–13. Restoration: 2 Corinthians 2:5–11; Galatians 6:1.
+- Practice ranges from formal discipline by elders or the congregation to little formal discipline at all.
+# Disputable matters
+- Romans 14:1–15:7: food and days, often applied to matters of conscience.
+- "In essentials unity, in non-essentials liberty, in all things charity" (Rupertus Meldenius, about 1627).`,
   ],
   [
     'prayer',
     'Prayer',
     LIVING,
-    'How and why we pray, and the hard questions about prayer.',
+    'How and why Christians pray, and the debated questions.',
     [
-      ['Matthew 6:5–15', 'Pray in secret; the Lord’s Prayer.'],
-      ['Luke 11:5–13', 'Ask, seek, knock; the friend at midnight.'],
-      ['Luke 18:1–8', 'Always pray and do not lose heart.'],
-      ['Philippians 4:6–7', 'In everything, by prayer with thanksgiving; the peace of God.'],
-      ['1 Thessalonians 5:16–18', 'Pray without ceasing; give thanks in all circumstances.'],
+      ['Matthew 6:9–13', 'The Lord’s Prayer.'],
+      ['Luke 11:9–13', 'Ask, seek, knock; the Father gives the Holy Spirit to those who ask.'],
       ['Romans 8:26–27', 'The Spirit helps us in our weakness and intercedes for us.'],
-      ['James 5:13–18', 'The prayer of a righteous person has great power.'],
-      ['1 John 5:14–15', 'If we ask anything according to his will, he hears us.'],
-      ['Psalm 62:8', 'Pour out your heart before him.'],
-      ['Mark 14:32–36', 'Gethsemane: not what I will, but what you will.'],
     ],
-    `# Shapes of prayer
-- **ACTS**: Adoration, Confession, Thanksgiving, Supplication.
-- **The Lord's Prayer as a pattern**: God's name, kingdom and will first; then daily bread, forgiveness and protection.
-- **Praying the Psalms**: lament, praise, trust and confession.
-- **Practices**: set times, prayer lists, praying Scripture, fasting, silence.
-# Hard questions
-- **Why pray if God is sovereign?** God ordains the means as well as the ends, and prayer is one of his means (Jas 4:2).
-- **Unanswered prayer**: "no", "wait", or "my grace is sufficient" (2 Cor 12:7–10). Jesus himself asked for the cup to pass.
-- **Praying for healing**: views range from "it is always God's will to heal now" (some Word of Faith teaching) to "God heals as he wills, and fully at the resurrection".
-# Resources
-- Tim Keller, "Prayer"; Paul Miller, "A Praying Life"; D. A. Carson, "Praying with Paul".`,
+    `# Forms of prayer
+- Adoration, confession, thanksgiving and supplication (often taught as ACTS).
+- Intercession: prayer for others.
+- Lament: complaint and petition in distress (about a third of the Psalms).
+- Liturgical prayer, extemporary prayer, praying Scripture, the daily office.
+# Prayer and God's sovereignty
+- Classical theism: God has ordained both outcomes and the prayers through which he brings them about (Augustine; Aquinas; Calvin).
+- Arminian: God responds to free requests he foreknew.
+- Open theism: the future is partly open, and prayer can change what God does (Clark Pinnock; Gregory Boyd). Rejected by most evangelical bodies.
+# Prayer for healing
+- Healing is guaranteed in the atonement for those with faith (Word of Faith teaching; Isaiah 53:5 read physically).
+- God heals as he wills now, with complete healing at the resurrection (most evangelical, Reformed and Catholic teaching).
+- Anointing with oil and prayer by elders (James 5:14–15); the Catholic sacrament of the anointing of the sick.
+# Praying to saints and for the dead
+- Catholic and Orthodox: asking departed saints to intercede, and praying for the dead.
+- Protestant: prayer is addressed to God alone through Christ (1 Timothy 2:5).`,
   ],
   [
     'holiness',
     'Holiness & sanctification',
     LIVING,
-    'Growing in holiness, fighting sin, and views on how change happens.',
+    'Growth in holiness and views on how change happens.',
     [
       ['1 Thessalonians 4:3–8', 'This is the will of God, your sanctification.'],
-      ['Romans 6:11–14', 'Consider yourselves dead to sin and alive to God.'],
-      ['Romans 12:1–2', 'Be transformed by the renewal of your mind.'],
-      ['Galatians 5:16–25', 'Walk by the Spirit; the fruit of the Spirit.'],
-      ['Philippians 2:12–13', 'Work out your salvation, for God works in you.'],
-      ['2 Corinthians 3:18', 'Transformed from one degree of glory to another.'],
-      ['Colossians 3:1–17', 'Put to death what is earthly; put on the new self.'],
-      ['Hebrews 12:1–14', 'Run with endurance; strive for holiness.'],
-      ['1 Peter 1:13–16', 'Be holy, for I am holy.'],
-      ['1 Corinthians 10:13', 'No temptation beyond what is common; God provides the way of escape.'],
+      ['Romans 6:11–14', 'Consider yourselves dead to sin and alive to God in Christ Jesus.'],
+      ['2 Corinthians 3:18', 'Being transformed into the same image from one degree of glory to another.'],
     ],
-    `# Views on how we grow
-- **Reformed**: lifelong, progressive growth by grace through ordinary means (the word, prayer, the sacraments, fellowship), with sin remaining until glory.
-- **Wesleyan / Holiness**: "entire sanctification" is possible in this life as a second work of grace: perfect love, not sinlessness.
-- **Keswick / Higher Life**: a crisis of surrender opens a "victorious life" lived by faith.
-- **Pentecostal**: empowerment through baptism in the Spirit.
-# Fighting temptation
-- Flee (2 Tim 2:22), answer with Scripture (Matt 4:1–11), confess to one another (Jas 5:16), and build in accountability.
-# Resources
-- J. C. Ryle, "Holiness"; Jerry Bridges, "The Pursuit of Holiness"; Kevin DeYoung, "The Hole in Our Holiness".`,
+    `# Two senses of sanctification
+- Definitive: set apart as holy at conversion (1 Corinthians 6:11).
+- Progressive: growth in holiness through life (2 Corinthians 3:18).
+# Views on how growth happens
+- Reformed: lifelong, progressive growth by grace through ordinary means (the word, prayer, sacraments, fellowship), with sin remaining until glorification (John Owen; J. I. Packer).
+- Lutheran: sanctification flows from continually returning to the gospel of justification (Gerhard Forde).
+- Wesleyan-Holiness: entire sanctification, a second work of grace in which love becomes perfect; not sinlessness (John Wesley; Church of the Nazarene).
+- Keswick (Higher Life): a crisis of surrender leads to a life of victory by faith (Hannah Whitall Smith; early Keswick Convention).
+- Pentecostal: empowerment through baptism in the Spirit.
+- Catholic: growth in sanctifying grace through the sacraments and cooperation with grace.
+# Romans 7:14–25
+- Paul describing his experience as a believer (Augustine in later life; Luther; Calvin; J. I. Packer).
+- Paul describing life under the law without the Spirit (many early church writers; Douglas Moo; much recent scholarship).`,
   ],
   [
     'forgiveness',
     'Forgiveness',
     LIVING,
-    "Receiving God's forgiveness and forgiving others.",
+    "God's forgiveness and forgiving others.",
     [
-      ['Matthew 6:12, 14–15', 'Forgive us our debts, as we also have forgiven our debtors.'],
-      ['Matthew 18:21–35', 'Seventy-seven times; the unforgiving servant.'],
+      ['Matthew 6:12–15', 'Forgive us our debts, as we also have forgiven our debtors.'],
       ['Luke 17:3–4', 'If he repents, forgive him.'],
-      ['Mark 11:25', 'When you stand praying, forgive, if you have anything against anyone.'],
-      ['Ephesians 4:31–32', 'Forgive one another, as God in Christ forgave you.'],
-      ['Colossians 3:12–13', 'Bear with one another and forgive.'],
-      ['Romans 12:17–21', 'Never avenge yourselves; overcome evil with good.'],
-      ['Psalm 32:1–5', 'Blessed is the one whose sin is covered.'],
-      ['Genesis 50:15–21', 'Joseph: you meant evil against me, but God meant it for good.'],
-      ['Luke 23:34', 'Father, forgive them, for they know not what they do.'],
+      ['Ephesians 4:31–32', 'Forgiving one another, as God in Christ forgave you.'],
     ],
-    `# Distinctions that help
-- **Forgiveness** releases the debt and the right to get even; **reconciliation** restores the relationship and needs repentance and rebuilt trust.
-- Forgiving is not excusing, forgetting, or removing consequences (including legal ones).
-- It can be a decision and also a process that takes time.
-# Views on conditions
-- **Conditional** (Luke 17:3): we keep a readiness to forgive, and forgiveness is granted fully when the offender repents.
-- **Unconditional** (Mark 11:25): we forgive from the heart whether or not they repent, even where reconciliation isn't possible.
-# Pastoral notes
-- With abuse, safety comes first: forgiveness never requires someone to stay in danger or stay silent. Report abuse to the authorities.
-- For people who can't forgive themselves: rest in God's verdict (Rom 8:1; 1 John 3:19–20).`,
+    `# Distinctions commonly drawn
+- Forgiveness: releasing the debt and the right to repay.
+- Reconciliation: restoring the relationship; requires repentance and rebuilt trust.
+- Forgiveness is distinguished from excusing, forgetting, or removing consequences, including legal ones.
+# Views on the conditions for forgiving others
+- Conditional: forgiveness is granted when the offender repents (Luke 17:3), with a constant readiness to forgive (Chris Brauns, "Unpacking Forgiveness").
+- Unconditional: forgiveness is extended from the heart whether or not the offender repents (Mark 11:25), even where reconciliation is not possible.
+# Confession and God's forgiveness
+- Catholic and Orthodox: the sacrament of confession (penance, reconciliation) with absolution by a priest.
+- Lutheran and Anglican: private confession and absolution available but not required.
+- Most Protestants: confession directly to God (1 John 1:9) and to one another (James 5:16).
+# The unforgivable sin (Mark 3:28–30)
+- Attributing the Spirit's work in Jesus to Satan, in that historical setting.
+- Final, persistent rejection of the Spirit's witness to Christ.`,
   ],
   [
     'marriage',
     'Marriage',
     LIVING,
-    'God’s design for marriage, views on roles, and divorce and remarriage.',
+    'Marriage in Scripture, views on roles, and divorce and remarriage.',
     [
-      ['Genesis 2:18–25', 'It is not good for the man to be alone; the two become one flesh.'],
-      ['Matthew 19:3–9', 'What God has joined together, let no one separate.'],
-      ['Ephesians 5:21–33', 'Submit to one another; husbands love as Christ loved the church.'],
-      ['Colossians 3:18–19', 'Wives and husbands; do not be harsh.'],
-      ['1 Peter 3:1–7', 'Husbands, live with your wives in an understanding way.'],
-      ['1 Corinthians 7:1–16', 'Marital duties; singleness and marriage are both gifts.'],
-      ['Hebrews 13:4', 'Let marriage be held in honour among all.'],
-      ['Proverbs 5:15–19', 'Rejoice in the wife of your youth.'],
-      ['Song of Songs 8:6–7', 'Love is strong as death; many waters cannot quench it.'],
+      ['Genesis 2:22–24', 'A man shall leave his father and mother and hold fast to his wife.'],
+      ['Matthew 19:3–9', 'What God has joined together, let not man separate.'],
+      ['Ephesians 5:21–28', 'Submitting to one another; husbands, love your wives as Christ loved the church.'],
     ],
-    `# Purposes of marriage
-- Companionship (Gen 2:18), one-flesh union, children and family (Gen 1:28), and a picture of Christ and the church (Eph 5:32).
+    `# Purposes named in Scripture and tradition
+- Companionship (Genesis 2:18), one-flesh union, children (Genesis 1:28), and a picture of Christ and the church (Ephesians 5:32).
+# Nature of marriage
+- Sacrament: Catholic and Orthodox teaching.
+- Covenant: most Protestant traditions (Malachi 2:14).
 # Views on roles
-- **Complementarian**: equal in worth with different roles; the husband leads in self-giving love and the wife responds to that leadership.
-- **Egalitarian**: mutual submission with no roles assigned by gender.
-# Divorce and remarriage (views)
-- **No divorce, or no remarriage**: marriage binds until death.
-- **Divorce allowed for adultery and desertion, with freedom to remarry** (Matt 19:9; 1 Cor 7:15): the common Protestant view (Westminster Confession 24.6).
-- **Wider grounds**: some include abuse and serious neglect as breaking the marriage covenant (David Instone-Brewer).
-# Pastoral notes
-- With domestic abuse, put safety first and refer to professionals and authorities; Scripture never asks a spouse to stay in danger.
-- Singleness is honoured, not second best (1 Cor 7:7–8, 32–35).`,
+- Complementarian: equal in worth with distinct roles; the husband leads in self-giving love and the wife responds to that leadership (Danvers Statement, 1987).
+- Egalitarian: mutual submission with no roles assigned by sex (Ephesians 5:21; Christians for Biblical Equality).
+# Divorce and remarriage
+- No divorce, or no remarriage while a spouse lives (Catholic teaching, with annulment; some Protestants, such as Gordon Wenham).
+- Divorce permitted for adultery and desertion, with freedom to remarry (Matthew 19:9; 1 Corinthians 7:15; Westminster Confession 24.5–6).
+- Wider grounds: neglect and abuse also break the marriage covenant, read from Exodus 21:10–11 (David Instone-Brewer).
+- Orthodox practice: remarriage permitted in some circumstances, with a penitential rite.
+# Singleness
+- Presented as a gift alongside marriage (1 Corinthians 7:7–8, 32–35; Matthew 19:12).`,
   ],
   [
     'parenting',
@@ -745,26 +683,23 @@ const SEED: Seed[] = [
     LIVING,
     'Raising children in the faith, discipline and family life.',
     [
-      ['Deuteronomy 6:4–9', 'Teach them when you sit, walk, lie down and rise.'],
-      ['Psalm 78:1–8', 'Tell the coming generation the glorious deeds of the Lord.'],
-      ['Psalm 127:3–5', 'Children are a heritage from the Lord.'],
+      ['Deuteronomy 6:4–9', 'Teach them diligently to your children when you sit, walk, lie down and rise.'],
+      ['Ephesians 6:1–4', 'Children, obey; fathers, do not provoke your children to anger.'],
       ['Proverbs 22:6', 'Train up a child in the way he should go.'],
-      ['Ephesians 6:1–4', 'Children obey; fathers, do not provoke but bring them up in the Lord.'],
-      ['Colossians 3:20–21', 'Do not provoke your children, lest they become discouraged.'],
-      ['Hebrews 12:5–11', 'The Lord disciplines the one he loves.'],
-      ['2 Timothy 1:5; 3:14–15', 'Sincere faith passed down; from childhood you have known the Scriptures.'],
-      ['Luke 15:11–32', 'The father runs to meet the son who comes home.'],
     ],
-    `# Themes
-- Faith is passed on through everyday life, not only formal teaching (Deut 6).
-- Discipline that is loving, consistent and aimed at the heart.
-- Grace for parents: children make their own choices, and Proverbs are wise patterns, not guarantees.
+    `# Themes in Scripture
+- Passing on faith through daily life as well as formal teaching (Deuteronomy 6; Psalm 78:1–8).
+- Discipline as an expression of love (Hebrews 12:5–11).
+- Children as a gift (Psalm 127:3–5).
+# Reading Proverbs 22:6
+- A promise that a well-trained child will remain faithful.
+- A general principle of wisdom rather than a guarantee (the majority view among commentators, e.g. Bruce Waltke).
+- "In the way he should go" is also read as "according to his way", that is, suited to the child.
 # Debated questions
-- **Physical discipline**: some read Proverbs 13:24 as approving smacking; others read "the rod" as a picture of discipline generally. Know the local law and child-safety standards.
-- **Schooling**: home, Christian or public schooling as each family's calling.
-- **Children and faith**: when to baptise, take communion, or treat a child's profession of faith as their own.
-# Pastoral notes
-- For parents of prodigals: the father in Luke 15 kept watching the road.`,
+- Physical discipline: some read "the rod" (Proverbs 13:24; 23:13–14) as approving smacking; others as a figure for discipline generally. Laws differ by country and state.
+- Schooling: home, Christian and public schooling are each defended.
+- Children and the covenant: paedobaptist traditions treat children of believers as members of the covenant community; credobaptist traditions look for a personal profession of faith.
+- Children who die before they can believe: views include an age of accountability, the salvation of all who die in infancy (Charles Spurgeon; B. B. Warfield), and the salvation of elect infants (Westminster Confession 10.3).`,
   ],
   [
     'generosity',
@@ -772,25 +707,24 @@ const SEED: Seed[] = [
     LIVING,
     'Money, giving, tithing and contentment.',
     [
-      ['2 Corinthians 8:1–9', 'The grace of giving; he became poor so you might become rich.'],
-      ['2 Corinthians 9:6–15', 'God loves a cheerful giver.'],
-      ['Malachi 3:8–12', 'Bring the full tithe into the storehouse.'],
-      ['Matthew 6:1–4, 19–21', 'Give in secret; store up treasure in heaven.'],
-      ['Luke 21:1–4', 'The widow’s two small coins.'],
-      ['1 Timothy 6:6–10, 17–19', 'The love of money is a root of all kinds of evil; be rich in good works.'],
-      ['Acts 4:32–35', 'No needy person among them.'],
-      ['1 Corinthians 16:1–2', 'On the first day of every week, set something aside.'],
-      ['Philippians 4:11–13', 'I have learned to be content in every situation.'],
+      ['2 Corinthians 9:6–8', 'Each one must give as he has decided; God loves a cheerful giver.'],
+      ['Malachi 3:8–10', 'Bring the full tithe into the storehouse.'],
+      ['1 Timothy 6:17–19', 'Charge the rich to do good, to be rich in good works, generous and ready to share.'],
     ],
-    `# Views on the tithe
-- **Binding standard**: ten per cent to the local church as a baseline (Malachi 3).
-- **Helpful starting point**: not commanded in the New Testament, but a good benchmark for generous giving.
-- **Grace giving**: the New Testament gives principles, not a percentage: regular, proportional, sacrificial and cheerful (1 Cor 16:2; 2 Cor 8–9).
-# Cautions
-- **Prosperity teaching**: giving to get wealth or health. Widely rejected by evangelicals (e.g. the Lausanne Movement's Cape Town Commitment, 2010).
-# Pastoral notes
-- Generosity flows from the gospel (2 Cor 8:9), not guilt.
-- Debt, budgeting and contentment belong in the conversation.`,
+    `# The tithe in Scripture
+- Abraham to Melchizedek (Genesis 14:20); Jacob's vow (Genesis 28:22).
+- The Mosaic law sets out several tithes, for the Levites, for festivals and for the poor (Numbers 18; Deuteronomy 14).
+- Jesus refers to tithing in Matthew 23:23.
+# Views on the tithe today
+- Binding standard: ten per cent to the local church as a baseline (Malachi 3:10).
+- Benchmark: not commanded in the New Testament, but a useful starting point for generous giving (Randy Alcorn).
+- Grace giving: the New Testament gives principles rather than a percentage: regular, proportional, sacrificial and cheerful (1 Corinthians 16:2; 2 Corinthians 8–9).
+- Storehouse: debated whether giving should go first to the local church or may go to any gospel work.
+# Prosperity teaching
+- Teaches that faith and giving bring financial blessing and health (Kenneth Copeland; Kenneth Hagin; Word of Faith movement).
+- Critiqued by many evangelical bodies, such as the Lausanne Movement's Cape Town Commitment (2010).
+# Contentment and wealth in the New Testament
+- Warnings about wealth (Matthew 6:19–24; 1 Timothy 6:9–10), contentment (Philippians 4:11–13), and provision for the poor (Galatians 2:10; Acts 4:32–35).`,
   ],
   [
     'work',
@@ -798,167 +732,150 @@ const SEED: Seed[] = [
     LIVING,
     'Work as good, frustrated and redeemed; every calling serving God.',
     [
-      ['Genesis 2:15', 'Put in the garden to work it and keep it.'],
-      ['Genesis 3:17–19', 'Thorns and sweat: work under the curse.'],
-      ['Colossians 3:22–24', 'Work heartily, as for the Lord.'],
-      ['Ecclesiastes 2:17–26', 'Toil under the sun, and enjoyment as God’s gift.'],
-      ['Proverbs 6:6–11', 'Go to the ant, you sluggard.'],
-      ['2 Thessalonians 3:6–13', 'If anyone is not willing to work, let him not eat.'],
-      ['Ephesians 4:28', 'Work honestly so you have something to share.'],
-      ['1 Corinthians 10:31', 'Whatever you do, do all to the glory of God.'],
+      ['Genesis 2:15', 'The man put in the garden to work it and keep it.'],
+      ['Ecclesiastes 2:22–25', 'Toil under the sun, and enjoyment as the gift of God.'],
+      ['Colossians 3:22–24', 'Work heartily, as for the Lord and not for men.'],
     ],
-    `# Themes
-- Work is good: given before the fall (Gen 2:15).
-- Work is frustrated: thorns and sweat after the fall (Gen 3:17–19).
-- Work is redeemed: done for the Lord and in service of our neighbour (Col 3:23).
-# Ways of thinking about it
-- **The sacred/secular divide** (to avoid): only "ministry" counts as serving God.
-- **Vocation** (Luther): every lawful calling serves God by serving neighbours; the farmer and the preacher alike.
-- **Cultural mandate** (Abraham Kuyper): work shapes creation and culture under God's rule.
-# Resources
-- Tim Keller, "Every Good Endeavor".`,
+    `# Themes in Scripture
+- Work given before the fall (Genesis 2:15).
+- Work frustrated after the fall (Genesis 3:17–19).
+- Work done for the Lord (Colossians 3:23).
+# Views
+- Sacred and secular divide: only church ministry counts as serving God. Widely critiqued, but common in practice.
+- Vocation (Luther): every lawful calling serves God by serving one's neighbour.
+- Cultural mandate (Abraham Kuyper; neo-Calvinism): work develops creation and culture under Christ's rule.
+- Two kingdoms (Lutheran and some Reformed): the church's mission is distinct from the common work of the civil sphere (David VanDrunen).
+# Does work carry into the new creation?
+- Continuity: good work will be purified and carried into the new creation (Isaiah 60; Revelation 21:24–26; Miroslav Volf; N. T. Wright).
+- Discontinuity: present work is good but temporary (2 Peter 3:10).
+# Other questions
+- Rest and work: the Sabbath pattern (Exodus 20:8–11).
+- Work and provision: 2 Thessalonians 3:10; 1 Timothy 5:8.`,
   ],
   [
     'rest-and-sabbath',
     'Rest & Sabbath',
     LIVING,
-    'The Sabbath command, rest in Christ, and rhythms of rest.',
+    'The Sabbath command, rest in Christ, and the Lord’s Day.',
     [
-      ['Genesis 2:1–3', 'God rested on the seventh day and made it holy.'],
       ['Exodus 20:8–11', 'Remember the Sabbath day, to keep it holy.'],
-      ['Deuteronomy 5:12–15', 'Remember you were slaves and the Lord brought you out.'],
-      ['Mark 2:23–28', 'The Sabbath was made for man; the Son of Man is Lord of the Sabbath.'],
-      ['Matthew 11:28–30', 'Come to me and I will give you rest.'],
-      ['Hebrews 4:1–11', 'A Sabbath rest remains for the people of God.'],
-      ['Colossians 2:16–17', 'Let no one judge you about a Sabbath: a shadow of what was to come.'],
-      ['Romans 14:5–6', 'One person esteems one day as better than another.'],
-      ['Acts 20:7', 'On the first day of the week they gathered to break bread.'],
-      ['Psalm 127:2', 'He gives to his beloved sleep.'],
+      ['Mark 2:23–28', 'The Sabbath was made for man; the Son of Man is lord even of the Sabbath.'],
+      ['Colossians 2:16–17', 'Let no one pass judgement on you about a Sabbath: a shadow of the things to come.'],
     ],
     `# Views
-- **Lord's Day Sabbath**: the Sabbath principle continues, moved to Sunday (Westminster Confession 21.7–8).
-- **Seventh-day Sabbath**: Saturday is still binding (Seventh-day Adventists, Seventh Day Baptists).
-- **Fulfilled in Christ**: the command is fulfilled in Christ's rest; a weekly rhythm of rest is wise but not commanded (many Baptists and Lutherans; Col 2:16–17).
-# Practice
-- Rest as trust: stopping says God, not I, holds the world together.
-- Rhythms: weekly rest, daily stillness, holidays.
-# For those in ministry
-- Sunday is a workday for pastors: plan another day off and guard it.`,
+- Christian Sabbath: the Sabbath command continues, transferred to Sunday, the Lord's Day (Westminster Confession 21.7–8; the Puritans).
+- Seventh-day Sabbath: Saturday remains binding (Seventh-day Adventists; Seventh Day Baptists).
+- Fulfilled in Christ: the Sabbath is fulfilled in the rest Christ gives; Sunday gathering is a New Testament pattern, and a rhythm of rest is wise but not commanded (many Lutherans and Baptists; D. A. Carson, ed., "From Sabbath to Lord's Day").
+# Hebrews 3:7–4:11
+- "A Sabbath rest remains for the people of God": read as salvation rest entered now by faith, a future rest, or both.
+# The Lord's Day in the early church
+- Gathering on the first day of the week (Acts 20:7; 1 Corinthians 16:2; Revelation 1:10).
+- The Didache (14) and Justin Martyr (First Apology 67, about AD 155) describe Sunday worship.
+# Romans 14:5–6
+- One person esteems one day above another: read as covering the Sabbath (fulfilment view) or only Jewish festival days (Christian Sabbath view).`,
   ],
   [
     'anxiety',
     'Anxiety & worry',
     PASTORAL,
-    'Bringing worry to God, with wise care for mind and body.',
+    'Worry in Scripture, and views on faith and mental health care.',
     [
-      ['Matthew 6:25–34', 'Do not be anxious; look at the birds; seek first the kingdom.'],
-      ['Philippians 4:4–9', 'Prayer with thanksgiving; the peace of God will guard your hearts.'],
-      ['1 Peter 5:6–7', 'Cast all your anxieties on him, because he cares for you.'],
-      ['Psalm 46', 'God is our refuge and strength; be still and know that I am God.'],
-      ['Psalm 94:18–19', 'When the cares of my heart are many, your consolations cheer my soul.'],
-      ['Isaiah 41:10', 'Fear not, for I am with you.'],
-      ['John 14:27', 'My peace I give to you; let not your hearts be troubled.'],
-      ['Mark 14:32–36', 'Jesus in Gethsemane, greatly distressed and troubled.'],
+      ['Matthew 6:31–34', 'Do not be anxious about tomorrow; seek first the kingdom of God.'],
+      ['Philippians 4:4–7', 'Do not be anxious about anything; the peace of God will guard your hearts.'],
+      ['1 Peter 5:6–7', 'Casting all your anxieties on him, because he cares for you.'],
     ],
-    `# Helpful framing
-- Anxiety is part of being human; Jesus himself was "greatly distressed and troubled" (Mark 14:33).
-- Scripture invites us to bring worries to God, not to pretend they aren't there.
-- Anxiety disorders are real health conditions: faith and professional help work together.
-# Ways to help
-- **Spiritual**: prayer, lament, meditating on God's care, community.
-- **Practical**: sleep, exercise, less news and screen time, slow breathing.
-- **Professional**: a GP, psychologist or counsellor (e.g. CBT).
-# Pastoral notes
-- Avoid "just pray more" or suggesting anxiety means weak faith.
-- Support in Australia: Lifeline 13 11 14; Beyond Blue 1300 22 4636. In an emergency call 000.`,
+    `# Vocabulary
+- Greek merimna and merimnaō: anxiety, care, concern. Used negatively (Matthew 6:25–34) and positively, as Paul's concern for the churches (2 Corinthians 11:28; Philippians 2:20).
+- Jesus is described as "greatly distressed and troubled" in Gethsemane (Mark 14:33–34).
+# Views on anxiety and sin
+- Worry as distrust of God, addressed directly by the commands not to be anxious.
+- A distinction between sinful worry and anxiety as an emotion or medical condition, which is not in itself sin.
+# Approaches to faith and mental health care
+- Biblical (nouthetic) counselling: Scripture is sufficient for counselling, and secular psychology is treated with caution (Jay Adams; the Association of Certified Biblical Counselors).
+- Integration: Scripture and psychology are both sources of truth to be integrated (Gary Collins; the Christian Association for Psychological Studies).
+- Christian psychology: develops psychology from Christian foundations (Eric Johnson).
+- Medical: anxiety disorders as health conditions treated with therapy and medication; widely held alongside the other approaches.`,
   ],
   [
     'suffering',
     'Suffering & the goodness of God',
     PASTORAL,
-    'Why God allows suffering, and how to walk with those who suffer.',
+    'The problem of evil and the main Christian responses.',
     [
-      ['Romans 8:18–39', 'Present sufferings, creation groaning, all things for good, nothing can separate us.'],
-      ['2 Corinthians 4:7–18', 'Jars of clay; this light momentary affliction.'],
-      ['2 Corinthians 12:7–10', 'My grace is sufficient; power made perfect in weakness.'],
-      ['James 1:2–4', 'Count it all joy; testing produces steadfastness.'],
-      ['1 Peter 4:12–19', 'Do not be surprised at the fiery trial.'],
-      ['Job 1–2; 38–42', "Job's losses, his complaint, and God's answer."],
-      ['Psalm 13', 'How long, O Lord?'],
-      ['Lamentations 3:19–33', 'His mercies are new every morning.'],
-      ['John 11:32–36', 'Jesus wept.'],
-      ['Revelation 21:4', 'He will wipe away every tear.'],
+      ['Romans 8:18–23', 'The sufferings of this present time; creation groans awaiting redemption.'],
+      ['2 Corinthians 4:16–18', 'This light momentary affliction is preparing an eternal weight of glory.'],
+      ['James 1:2–4', 'The testing of your faith produces steadfastness.'],
     ],
-    `# Why does God allow suffering? (theodicy)
-- **Free will**: love needs real freedom, which can be misused (Alvin Plantinga).
-- **Soul-making**: suffering can form character (John Hick; Rom 5:3–5).
-- **A fallen world**: suffering entered through the fall, and creation groans (Rom 8:20–22).
-- **Mystery**: God's reasons may be beyond us (Job 38–42; Deut 29:29).
-- **The cross**: God does not stand far off but suffers with us and for us.
-# Pastoral notes
-- Be present before you explain: Job's friends did best in their first seven silent days (Job 2:13).
-- Lament is faithful: around a third of the Psalms are laments.
-- Avoid easy answers ("everything happens for a reason") in raw moments.
-# Resources
-- Tim Keller, "Walking with God through Pain and Suffering"; C. S. Lewis, "A Grief Observed".`,
+    `# The problem of evil
+- Logical form: the existence of evil is said to be incompatible with an all-good, all-powerful God (J. L. Mackie).
+- Evidential form: the amount and kinds of evil make God's existence unlikely (William Rowe).
+# Responses (theodicies and defences)
+- Free will defence: a world with free creatures capable of love must allow the possibility of evil (Alvin Plantinga, "God, Freedom, and Evil", 1974).
+- Soul-making: suffering is part of forming mature moral character (Irenaeus; John Hick, "Evil and the God of Love").
+- The fall: natural and moral evil entered through human sin, and creation is subject to futility (Romans 8:20–22).
+- Greater good: God permits evil for goods that could not otherwise exist (Augustine; Aquinas).
+- Sceptical theism: humans are not in a position to know God's reasons (Stephen Wykstra; Job 38–42).
+- Christological: God enters suffering in Christ (Jürgen Moltmann, "The Crucified God").
+# Can God suffer?
+- Impassibility: God is not subject to emotional change or suffering in his divine nature; Christ suffered in his human nature (classical theism; the creeds; Thomas Weinandy).
+- Passibility: God suffers with his creation (Jürgen Moltmann; many modern theologians).
+# Lament in Scripture
+- Around a third of the Psalms are laments, and the book of Lamentations is wholly lament.`,
   ],
   [
     'grief',
     'Grief & loss',
     PASTORAL,
-    'Grieving with hope, and caring for the grieving.',
+    'Death, mourning and hope: what Scripture says and where Christians differ.',
     [
-      ['John 11:17–44', 'I am the resurrection and the life; Jesus wept.'],
-      ['1 Thessalonians 4:13–18', 'Grieve, but not as those who have no hope.'],
-      ['Psalm 23', 'Through the valley of the shadow of death, you are with me.'],
-      ['Psalm 34:18', 'The Lord is near to the brokenhearted.'],
-      ['Matthew 5:4', 'Blessed are those who mourn, for they shall be comforted.'],
-      ['2 Samuel 12:15–23', 'David’s child dies: "I shall go to him."'],
-      ['Ecclesiastes 3:1–8', 'A time to weep and a time to mourn.'],
-      ['Romans 12:15', 'Weep with those who weep.'],
-      ['Revelation 21:3–4', 'Death shall be no more.'],
+      ['1 Thessalonians 4:13–14', 'Grieve, but not as others who have no hope.'],
+      ['John 11:32–36', 'Jesus wept.'],
+      ['Revelation 21:3–4', 'Death shall be no more, neither mourning nor crying nor pain.'],
     ],
-    `# Understanding grief
-- Grief is love continuing; it is not a lack of faith.
-- It rarely moves in neat stages: it comes in waves, often around anniversaries.
-# Caring for the grieving
-- Turn up, listen, and help practically (meals, lifts, paperwork); remember the dates.
-- Say the person's name; don't rush to "they're in a better place".
-# Funerals
-- Honour the person, tell the truth about death, and offer the hope of Christ.
-# Hard situations
-- **Suicide**: speak of the person with compassion; Scripture does not teach that suicide is unforgivable.
-- **Miscarriage and infant loss**: many find comfort in 2 Samuel 12:23 and God's care for little ones.
-- **When the person did not profess faith**: trust the Judge of all the earth (Gen 18:25) and avoid speculating.
-# Support
-- In Australia, GriefLine 1300 845 745; Lifeline 13 11 14.`,
+    `# Mourning in Scripture
+- Practices included weeping, sackcloth, fasting and set periods of mourning (Genesis 50:10; 2 Samuel 1:11–12).
+- Lament psalms and Lamentations give voice to grief.
+- Jesus weeps at Lazarus' tomb (John 11:35).
+# Views on the dead
+- The intermediate state: conscious presence with Christ, soul sleep, or purgatory (see The resurrection).
+- Prayer for the dead: practised in Catholic and Orthodox churches (2 Maccabees 12:44–45); not practised in most Protestant churches.
+# Infants and young children who die
+- Age of accountability: those who die before they can understand are saved.
+- All who die in infancy are elect and saved (Charles Spurgeon; B. B. Warfield; Ronald Nash).
+- Elect infants are saved (Westminster Confession 10.3), leaving the question open.
+- Catholic teaching entrusts them to God's mercy (Catechism 1261); limbo was a historical theological opinion, never defined doctrine.
+- 2 Samuel 12:23, "I shall go to him", is read as hope of reunion or simply as a reference to death.
+# Suicide in church teaching
+- Historically treated as a grave sin, with funeral rites often refused (Augustine; Aquinas).
+- Current Catholic teaching notes that responsibility can be diminished, and that the Church prays for those who have taken their own lives (Catechism 2282–2283).
+- Most Protestant traditions hold that suicide does not cancel salvation for a believer.`,
   ],
   [
     'doubt',
     'Doubt & faith',
     PASTORAL,
-    'Kinds of doubt and how to help people through them.',
+    'Kinds of doubt, the nature of faith, and views on assurance.',
     [
       ['Mark 9:20–24', 'I believe; help my unbelief!'],
-      ['John 20:24–29', 'Thomas: put your finger here.'],
-      ['Matthew 11:2–6', 'John the Baptist: are you the one who is to come?'],
-      ['Matthew 28:16–17', 'They worshipped him, but some doubted.'],
-      ['Jude 22', 'Have mercy on those who doubt.'],
-      ['Psalm 73', 'Troubled by the prosperity of the wicked, until I went into the sanctuary.'],
-      ['Habakkuk 1:1–4; 3:17–19', 'How long? Yet I will rejoice in the Lord.'],
-      ['Hebrews 11:1, 6', 'Faith is the assurance of things hoped for.'],
-      ['1 Peter 3:15', 'Always be prepared to give a reason for your hope.'],
+      ['John 20:24–29', 'Thomas: put your finger here; do not disbelieve, but believe.'],
+      ['Jude 20–23', 'Have mercy on those who doubt.'],
     ],
     `# Kinds of doubt
-- **Intellectual**: questions about evidence, science or the Bible.
-- **Emotional**: God feels distant; prayers seem unanswered.
-- **Experiential**: suffering, being hurt by church, hypocrisy.
-# Responses
-- Doubt is not the opposite of faith; unbelief (refusing to trust) is.
-- Ask what lies underneath the question.
-- Keep coming back to the centre: Christ crucified and risen (1 Cor 15:14–17).
-# Resources
-- Os Guinness, "God in the Dark"; Tim Keller, "The Reason for God"; Rebecca McLaughlin, "Confronting Christianity".`,
+- Intellectual: questions about evidence, science or the Bible.
+- Emotional: God feels absent or prayer seems unanswered.
+- Experiential: arising from suffering, or from being hurt by church.
+# Elements of faith (Reformation analysis)
+- Notitia: knowledge of the content.
+- Assensus: agreement that it is true.
+- Fiducia: personal trust.
+# Doubt and unbelief
+- Doubt is commonly distinguished from unbelief, a settled refusal to trust (Os Guinness, "God in the Dark").
+- Biblical examples of doubt include John the Baptist (Matthew 11:2–6), the disciples (Matthew 28:17) and Thomas (John 20:24–29).
+# Views on assurance of salvation
+- Assurance belongs to the essence of saving faith (Luther; Calvin).
+- Assurance is not of the essence of faith; a true believer may wait long for it (Westminster Confession 18.3).
+- Catholic teaching: no one can know with certainty of faith that they are in grace, apart from special revelation (Council of Trent).
+- Grounds of assurance commonly named: the promises of God, the inner witness of the Spirit (Romans 8:16), and the evidence of a changed life (1 John).`,
   ],
   [
     'reliability-of-the-bible',
@@ -966,40 +883,90 @@ const SEED: Seed[] = [
     APOLOGETICS,
     'Manuscripts, dating, archaeology and the canon.',
     [
-      ['Luke 1:1–4', 'An orderly account, from those who were eyewitnesses.'],
+      ['Luke 1:1–4', 'An orderly account from those who were eyewitnesses from the beginning.'],
       ['2 Peter 1:16–18', 'We were eyewitnesses of his majesty.'],
-      ['1 John 1:1–3', 'What we have heard, seen and touched.'],
-      ['John 20:30–31', 'Written so that you may believe.'],
-      ['1 Corinthians 15:3–8', 'Appearances to more than 500, most of whom were still alive.'],
-      ['Isaiah 40:8', 'The word of our God will stand forever.'],
+      ['1 John 1:1–3', 'That which we have heard, seen with our eyes and touched with our hands.'],
     ],
     `# Manuscripts
-- Over 5,000 Greek New Testament manuscripts survive, plus thousands in other languages: far more, and much earlier, than for any other ancient text.
-- Most variants are spelling and word order; no core doctrine depends on a disputed reading.
-- The Dead Sea Scrolls (found from 1947) include a complete Isaiah scroll about 1,000 years older than the previous oldest Hebrew copies, and remarkably close to them.
+- Over 5,800 Greek New Testament manuscripts survive, plus thousands in Latin, Syriac, Coptic and other languages.
+- The earliest fragment widely cited is P52 (John 18), usually dated about AD 125–175.
+- Most variants are spelling and word order; textual critics generally agree no core doctrine rests on a disputed reading (Bruce Metzger; Daniel Wallace). Bart Ehrman emphasises the number and significance of variants.
+- The Dead Sea Scrolls (found from 1947) include a near-complete Isaiah scroll about 1,000 years older than the previous oldest Hebrew manuscripts, and very close to them.
 # Dating
-- Paul's letters: about AD 48–64. Most scholars date Mark around AD 65–70 and the other Gospels by about AD 95.
+- Paul's undisputed letters: about AD 48–62.
+- The Gospels: most scholars date Mark about AD 65–75 and the other Gospels about AD 75–100; some date all the Synoptics before AD 70 (John A. T. Robinson, "Redating the New Testament").
 - 1 Corinthians 15:3–7 preserves a creed most scholars date to within a few years of the crucifixion.
-# Archaeology and history
-- The Pilate Stone (Caesarea), the Pool of Bethesda (John 5), the Pool of Siloam (John 9), and the Tel Dan inscription naming the "House of David".
-- Non-Christian writers who mention Jesus or early Christians: Tacitus, Josephus, Pliny the Younger.
+# Archaeology and external sources
+- Finds that bear on the text: the Pilate Stone (Caesarea), the Pool of Bethesda (John 5), the Pool of Siloam (John 9), the Tel Dan inscription naming the "House of David", and the Caiaphas ossuary.
+- Non-Christian writers who mention Jesus or early Christians: Tacitus (Annals 15.44), Josephus (Antiquities 18 and 20), Pliny the Younger (Letters 10.96).
 # The canon
-- New Testament books were recognised by apostolic origin, faithful teaching and wide use, not imposed by a council. Athanasius' Easter letter of 367 lists the 27 books.
-# Resources
-- Peter J. Williams, "Can We Trust the Gospels?"; Craig Blomberg, "The Historical Reliability of the Gospels".`,
+- Criteria used in the early church: apostolic origin, consistency with the rule of faith, and wide use in the churches.
+- Athanasius' Festal Letter of 367 is the earliest list of exactly the 27 New Testament books; the Councils of Hippo (393) and Carthage (397) affirmed them.`,
   ],
 ]
 
-/** The starter topics as records. updatedAt is 1 so any real edit, on any device, always wins. */
+/**
+ * Space notes out for reading: a blank line before each heading and between
+ * top-level points (a heading's first point and a point's sub-points stay close).
+ */
+function spaced(notes: string): string {
+  const out: string[] = []
+  for (const line of notes.split('\n')) {
+    const top = line.startsWith('# ') || line.startsWith('- ')
+    if (top && out.length && !out[out.length - 1].startsWith('# ')) out.push('')
+    out.push(line)
+  }
+  return out.join('\n')
+}
+
+/** Version 2 of the starter topics (updatedAt 2: newer than the first set, older than any real edit). */
 export const SEED_TOPICS: MinistryTopic[] = SEED.map(([id, name, category, summary, passages, notes]) => ({
   id: `mt-${id}`,
   name,
   category,
   summary,
-  passages: passages.map(([ref, note], i) => ({ id: `mt-${id}-${i + 1}`, ref, note })),
-  notes,
+  passages: passages.map(([ref, note], i) => ({ id: `mt-${id}-v2-${i + 1}`, ref, note })),
+  notes: spaced(notes),
   status: null,
-  lastTaught: null,
   createdAt: 1,
-  updatedAt: 1,
+  updatedAt: 2,
 }))
+
+/** A short fingerprint of a piece of text. */
+const fp = (s: string) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(36)
+}
+
+/** Fingerprints (summary.passages.notes) of the first starter set, to tell untouched parts from your edits. */
+const FIRST_SET: Record<string, string> = {"eschatology":"1rgh6z5.lsu7oz.2tyy8n","trinity":"4ft7pm.3p0z21.91nx07","person-of-christ":"k3qxhq.1sbig8x.phsgz9","holy-spirit":"14g00ov.1ar4vr9.3q7qi0","scripture":"lvi9wz.gss6v5.1dlh8st","creation":"1pb78ky.1349vf0.1whf1y9","sin-and-the-fall":"10tvfk8.1hamkl.pqma8r","atonement":"5e5xgp.rs5uad.gljxof","salvation":"1vihb71.lawiky.gg2nsx","election":"apqnnt.1j12hqc.qp1k3h","resurrection":"kje0yz.167hnrj.1024o51","heaven-hell-judgement":"1lgu5tm.1otfp1p.mlhco9","israel-and-the-church":"1bmdpfg.ttijfe.10liwtm","baptism":"w982ep.87z5rf.12zab9k","lords-supper":"1jgfm3y.ya0cc2.16wcgf0","church-leadership":"1294ecz.1tcfuy5.z5b64f","worship":"r25i3u.1u3zytv.1fhbphx","evangelism":"1jz1dn7.1nkaqqf.t5scnh","discipleship":"1oxv6kq.lgeqkc.4q8fze","church-unity":"fz7eaw.rdgkoe.1bnuxqn","prayer":"1k7x312.1blhxhy.spz7mj","holiness":"1aq74nx.c4izh0.m40jnx","forgiveness":"1g9lqz.17yga7u.160scph","marriage":"fdygo3.zdgjmj.1a8gm5n","parenting":"hm1s5u.wx6kqu.1rb3aaz","generosity":"yyi3kc.1a9p5ul.xuy31q","work":"bm4jyp.1oytu5v.q95ahb","rest-and-sabbath":"2frax.twa2uj.19pnt8q","anxiety":"1wj4v1w.10j48lw.1j696yx","suffering":"1bnlzgz.l4dgr5.ep933m","grief":"1t24142.11wcsrg.gzh2zy","doubt":"mnqhfe.1t22pbl.a1m3ez","reliability-of-the-bible":"4m2r3y.bnozn9.c9lzk"}
+
+/**
+ * Bring topics from the first starter set up to this one. Only the parts still
+ * exactly as first supplied (summary, passages, notes) are replaced; anything
+ * you changed stays yours. The result is the same on every device, so syncing
+ * settles on it whichever device upgrades first.
+ */
+export function upgradeTopics(list: MinistryTopic[]): MinistryTopic[] {
+  const next = new Map(SEED_TOPICS.map((t) => [t.id, t]))
+  return list.map((t) => {
+    const n = next.get(t.id)
+    const was = FIRST_SET[t.id.replace(/^mt-/, '')]?.split('.')
+    if (!n || !was) return t
+    const summary = fp(t.summary) === was[0]
+    const passages = fp(JSON.stringify(t.passages.map((p) => [p.ref, p.note]))) === was[1]
+    const notes = fp(t.notes) === was[2]
+    if (!summary && !passages && !notes) return t
+    return {
+      ...t,
+      summary: summary ? n.summary : t.summary,
+      passages: passages ? n.passages : t.passages,
+      notes: notes ? n.notes : t.notes,
+      updatedAt: t.updatedAt + 1,
+    }
+  })
+}

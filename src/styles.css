@@ -6644,17 +6644,17 @@ html.no-pull body {
   color: var(--text);
 }
 
-.mt-status.is-taught {
+.mt-status.is-memorised {
   color: var(--accent);
   font-weight: 600;
 }
 
-.mt-status.is-ready {
+.mt-status.is-learning {
   color: var(--text);
   font-weight: 600;
 }
 
-.mt-cell-date.is-empty {
+.mt-status.is-new {
   color: var(--text-3);
 }
 
@@ -6872,6 +6872,96 @@ html.no-pull body {
 
 .mt-notes-body {
   min-height: 30dvh;
+}
+
+/* Topic notes: no visible bold markers. */
+.mt-notes-body .mk-dim {
+  opacity: 0;
+}
+
+.mt-esv {
+  margin: 10px 0 2px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text);
+  font-size: 15.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.mt-vn {
+  margin-right: 3px;
+  color: var(--accent);
+  font-size: 0.68em;
+  font-weight: 700;
+  vertical-align: 0.5em;
+  line-height: 0;
+}
+
+.mt-esv-wait {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.mt-esv-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-m, 10px);
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.mt-esv-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--r-l);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.mt-esv-key-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.mt-esv-key-text a {
+  color: var(--accent);
+}
+
+.mt-esv-key-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mt-esv-key-row .field-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mt-esv-copy {
+  margin: 12px 2px 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.mt-esv-change {
+  color: var(--text-2);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .mt-doc-foot {
