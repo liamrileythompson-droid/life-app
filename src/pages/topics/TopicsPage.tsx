@@ -285,7 +285,6 @@ function TopicTable({
           Add
         </Button>
       </form>
-      <p className="list-hint">Tap a column heading to sort. Change status and the date last taught right in the table. Tap a topic to open its passages and notes.</p>
     </div>
   )
 }

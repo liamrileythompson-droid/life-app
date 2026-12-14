@@ -421,7 +421,6 @@ function NotesPhone() {
           <div className="group-card">
             <SectionList categoryId={place.categoryId} current={undefined} onOpen={openSection} onAdd={() => setAddingTo(place.categoryId)} onMenu={setMenu} />
           </div>
-          {sections.filter((x) => x.categoryId === place.categoryId).length > 1 && <p className="list-hint">Press and hold a section, then drag, to change the order.</p>}
         </>
       )}
 

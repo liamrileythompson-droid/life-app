@@ -127,7 +127,6 @@ export function PrayerPage() {
               {todo.length > 0 ? (
                 <>
                   <div className="group-card">{todo.map(row)}</div>
-                  <p className="list-hint">Tick a prayer when you've prayed for it today. It moves to Prayed for today, and comes back tomorrow.</p>
                 </>
               ) : (
                 <p className="list-note">All prayed for today.</p>

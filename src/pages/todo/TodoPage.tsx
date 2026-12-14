@@ -136,7 +136,6 @@ function ListView({ list, tasks, onOpen }: { list: TodoList; tasks: Task[]; onOp
       ) : (
         <>
           <SortableTasks tasks={open} onOpen={onOpen} />
-          <p className="list-hint">Press and hold a task to move it. Swipe sideways to change list.</p>
         </>
       )}
 

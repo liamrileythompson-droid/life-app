@@ -157,7 +157,6 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
         <Button icon={IconPlus} block onClick={() => setAdding(true)}>
           Add exercise
         </Button>
-        <p className="list-hint">kg starts at what you lifted last time; type over it to change it. Tap a “Last time” value to copy the whole set. Skip greys out an exercise for this session only.</p>
       </div>
 
       <AddExerciseSheet
