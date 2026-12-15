@@ -34,8 +34,8 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
 
   if (!task) return null
   const tid = task.id
-  // Move between shown lists (plus the one it's in, even if hidden).
-  const listOptions = allLists.filter((l) => !l.hidden || l.id === task.list)
+  // Every list, hidden ones too (e.g. Long term), so a task can be parked there.
+  const listOptions = allLists
   const listName = allLists.find((l) => l.id === task.list)?.name ?? 'Task'
 
   return (
@@ -130,8 +130,13 @@ export function TaskDetail({ id, onClose }: { id: string | null; onClose: () => 
             <span className="mini-label">Move to list</span>
             <ChipRow>
               {listOptions.map((l) => (
-                <Chip key={l.id} selected={task.list === l.id} onClick={() => update(tid, { list: l.id })}>
+                <Chip key={l.id} selected={task.list === l.id} onClick={() => {
+                    if (task.list === l.id) return
+                    update(tid, { list: l.id })
+                    if (l.hidden) toast(`Moved to ${l.name} (a hidden list)`)
+                  }}>
                   {l.name}
+                  {l.hidden ? ' (hidden)' : ''}
                 </Chip>
               ))}
             </ChipRow>
