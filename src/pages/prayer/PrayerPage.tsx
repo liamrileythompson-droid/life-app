@@ -13,7 +13,13 @@ import { GENERAL, useStore, type Prayer } from '../../store'
 /*
  * Prayer: ticking a prayer means "prayed for today" (it resets each day).
  * Answered prayers live in their own tab, kept as a record for encouragement.
+ * One-off prayers are done once prayed for; recurring ones come back each day.
  */
+
+/** Older prayers have no flag and were all daily, so they stay recurring. */
+export const isRecurring = (p: Prayer) => p.recurring !== false
+/** Prayed for: today for a recurring prayer, ever for a one-off. */
+const isDone = (p: Prayer, todayK: string) => (isRecurring(p) ? !!p.prayedOn?.includes(todayK) : (p.prayedOn?.length ?? 0) > 0)
 
 const ANSWERED = '__answered'
 type View = 'all' | string
@@ -55,7 +61,8 @@ export function PrayerPage() {
   const open = prayers.filter((p) => !p.answered)
   const answered = prayers.filter((p) => p.answered).sort((a, b) => (b.answered!.date > a.answered!.date ? 1 : b.answered!.date < a.answered!.date ? -1 : b.updatedAt - a.updatedAt))
   const prayedToday = open.filter((p) => p.prayedOn?.includes(todayK)).length
-  const openCount = (catId: string) => open.filter((p) => p.categoryId === catId).length
+  const active = open.filter((p) => isRecurring(p) || !isDone(p, todayK) || p.prayedOn?.includes(todayK))
+  const openCount = (catId: string) => active.filter((p) => p.categoryId === catId).length
   const catName = (id: string) => categories.find((c) => c.id === id)?.name ?? GENERAL.name
 
   const onAdd = () => setEditing(view === ANSWERED ? 'new-answered' : 'new')
@@ -65,7 +72,7 @@ export function PrayerPage() {
     <div className="page page-fill">
       <PageHeader
         title="Prayer"
-        subtitle={`${open.length} to pray for${open.length ? ` · ${prayedToday} prayed for today` : ''}`}
+        subtitle={`${active.length} to pray for${active.length ? ` · ${prayedToday} prayed for today` : ''}`}
         actions={<IconButton label="Edit categories" icon={IconEdit} onClick={() => setEditingCats(true)} />}
       />
 
@@ -74,7 +81,7 @@ export function PrayerPage() {
         active={view}
         onChange={choose}
         tabs={[
-          { id: 'all', label: 'All', count: open.length },
+          { id: 'all', label: 'All', count: active.length },
           ...categories.map((c) => ({ id: c.id, label: c.name, count: openCount(c.id) })),
           { id: ANSWERED, label: 'Answered', count: answered.length },
         ]}
@@ -88,14 +95,15 @@ export function PrayerPage() {
               <Empty
                 icon={IconPrayer}
                 title="Nothing here yet"
-                text="Tap + to add a prayer point. Tick it each day you pray for it. When God answers, mark it answered and it moves to Answered."
+                text="Tap + to add a prayer point. A one-off is done once you tick it; a recurring one comes back each day. When God answers, mark it answered and it moves to Answered."
               />
             )
           }
-          const todo = items.filter((p) => !p.prayedOn?.includes(todayK))
-          const prayed = items.filter((p) => p.prayedOn?.includes(todayK))
+          const todo = items.filter((p) => !isDone(p, todayK))
+          const prayed = items.filter((p) => isDone(p, todayK))
           const row = (p: Prayer) => {
-            const done = !!p.prayedOn?.includes(todayK)
+            const done = isDone(p, todayK)
+            const once = !isRecurring(p)
             const times = p.prayedOn?.length ?? 0
             const last = p.prayedOn?.filter((d) => d !== todayK).slice(-1)[0]
             return (
@@ -103,20 +111,33 @@ export function PrayerPage() {
                 <CircleCheck
                   checked={done}
                   onChange={() => {
+                    if (done && once) {
+                      // Unticking a one-off clears every day it was ticked, so it goes back to the list.
+                      for (const d of p.prayedOn ?? []) togglePrayed(p.id, d)
+                      return
+                    }
                     togglePrayed(p.id, todayK)
                     if (!done) {
                       haptic()
-                      toast('Prayed for today', { label: 'Undo', run: () => togglePrayed(p.id, todayK) })
+                      toast(once ? 'Prayed for' : 'Prayed for today', { label: 'Undo', run: () => togglePrayed(p.id, todayK) })
                     }
                   }}
-                  label={`Prayed for today: ${p.person || p.request}`}
+                  label={`${once ? 'Prayed for' : 'Prayed for today'}: ${p.person || p.request}`}
                 />
                 <button type="button" className="prayer" onClick={() => setEditing(p)}>
                   <PrayerText p={p} />
                   <span className="prayer-date">
                     {paneId === 'all' && p.categoryId !== GENERAL.id ? `${catName(p.categoryId)} · ` : ''}
-                    {done ? 'Prayed for today' : last ? `Last prayed ${fmtShortDate(parseKey(last))}` : `Added ${fmtShortDate(new Date(p.createdAt))}`}
-                    {times > 1 ? ` · ${times} times` : ''}
+                    {once
+                      ? done
+                        ? `One-off · prayed ${p.prayedOn!.includes(todayK) ? 'today' : fmtShortDate(parseKey(p.prayedOn![p.prayedOn!.length - 1]))}`
+                        : `One-off · added ${fmtShortDate(new Date(p.createdAt))}`
+                      : done
+                        ? 'Prayed for today'
+                        : last
+                          ? `Last prayed ${fmtShortDate(parseKey(last))}`
+                          : `Added ${fmtShortDate(new Date(p.createdAt))}`}
+                    {!once && times > 1 ? ` · ${times} times` : ''}
                   </span>
                 </button>
               </div>
@@ -134,7 +155,7 @@ export function PrayerPage() {
               {prayed.length > 0 && (
                 <>
                   <Disclosure open={showPrayed} onToggle={() => setShowPrayed((v) => !v)}>
-                    Prayed for today ({prayed.length})
+                    Prayed for ({prayed.length})
                   </Disclosure>
                   {showPrayed && <div className="group-card">{prayed.map(row)}</div>}
                 </>
@@ -202,6 +223,7 @@ function PrayerText({ p }: { p: Prayer }) {
 /* ---------- Add / edit ---------- */
 
 type Kind = 'point' | 'answered'
+type Repeat = 'once' | 'daily'
 
 function PrayerSheet({
   target,
@@ -224,6 +246,7 @@ function PrayerSheet({
   const [request, setRequest] = useState('')
   const [category, setCategory] = useState(defaultCategory)
   const [kind, setKind] = useState<Kind>('point')
+  const [repeat, setRepeat] = useState<Repeat>('once')
   const [answeredOn, setAnsweredOn] = useState(dateKey(new Date()))
   const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -237,6 +260,7 @@ function PrayerSheet({
       setRequest('')
       setCategory(defaultCategory)
       setKind(target === 'new-answered' ? 'answered' : 'point')
+      setRepeat('once')
       setAnsweredOn(dateKey(new Date()))
       setNote('')
     } else if (target) {
@@ -244,6 +268,7 @@ function PrayerSheet({
       setRequest(target.request)
       setCategory(target.categoryId)
       setKind(target.answered ? 'answered' : 'point')
+      setRepeat(isRecurring(target) ? 'daily' : 'once')
       setAnsweredOn(target.answered?.date ?? dateKey(new Date()))
       setNote(target.answered?.note ?? '')
     }
@@ -256,13 +281,13 @@ function PrayerSheet({
   const save = () => {
     if (!valid) return
     if (existing) {
-      update(existing.id, { person: person.trim(), request: request.trim(), categoryId: category })
+      update(existing.id, { person: person.trim(), request: request.trim(), categoryId: category, recurring: repeat === 'daily' })
       const was = existing.answered
       if (JSON.stringify(was) !== JSON.stringify(answer)) setAnswer(existing.id, answer)
       if (!was && answer) toast('Moved to Answered. Praise God!')
       else if (was && !answer) toast('Moved back to praying')
     } else {
-      add({ categoryId: category, person, request, answered: answer })
+      add({ categoryId: category, person, request, recurring: repeat === 'daily', answered: answer })
       toast(answer ? 'Added to Answered' : 'Prayer added')
     }
     onClose()
@@ -299,6 +324,17 @@ function PrayerSheet({
               { value: 'answered', label: 'Answered prayer' },
             ]}
           />
+          {kind === 'point' && (
+            <Segmented<Repeat>
+              label="Repeat"
+              value={repeat}
+              onChange={setRepeat}
+              options={[
+                { value: 'once', label: 'One off' },
+                { value: 'daily', label: 'Recurring' },
+              ]}
+            />
+          )}
           {categories.length > 1 && (
             <Picker<string>
               label="Category"

@@ -151,7 +151,7 @@ export function OneNoteImport({ open, onClose }: { open: boolean; onClose: () =>
         {step === 'start' && (
           <>
             <p className="family-text">
-              Copy your OneNote notebooks into Life. You choose which sections to bring and which Life notebook (Personal, Work, Ministry) each goes into. Each becomes a
+              Copy your OneNote notebooks into Life. You choose which sections to bring and which Life notebook (Personal, Business, Ministry) each goes into. Each becomes a
               section, with its pages inside.
             </p>
             <ul className="onenote-list">

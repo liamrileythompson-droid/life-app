@@ -74,6 +74,8 @@ export interface Prayer {
   answered: { date: string; note: string } | null
   /** Days it was ticked as prayed for (YYYY-MM-DD), newest last. */
   prayedOn?: string[]
+  /** false = one-off (done once prayed for). Missing on older prayers, which were all daily. */
+  recurring?: boolean
   createdAt: number
   updatedAt: number
 }

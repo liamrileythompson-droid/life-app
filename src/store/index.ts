@@ -24,7 +24,7 @@ export const GENERAL: PrayerCategory = { id: 'general', name: 'General' }
 /** Notebooks. Fixed ids, so the same ones on two devices are the same records. */
 export const DEFAULT_NOTE_CATEGORIES: NoteCategory[] = [
   { id: 'personal', name: 'Personal' },
-  { id: 'work', name: 'Work' },
+  { id: 'work', name: 'Business' },
   { id: 'ministry', name: 'Ministry' },
 ]
 /** The first version's categories, moved into notebooks with sections by migrateNotebooks. */
@@ -154,10 +154,10 @@ interface Actions {
   deleteSubtask: (taskId: string, subId: string) => void
   reorderSubtasks: (taskId: string, ids: string[]) => void
 
-  addPrayer: (input: { categoryId: string; person: string; request: string; answered?: { date: string; note: string } | null }) => void
+  addPrayer: (input: { categoryId: string; person: string; request: string; recurring?: boolean; answered?: { date: string; note: string } | null }) => void
   togglePrayed: (id: string, date: string) => void
   setAnswer: (id: string, answered: { date: string; note: string } | null) => void
-  updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request' | 'categoryId'>>) => void
+  updatePrayer: (id: string, patch: Partial<Pick<Prayer, 'person' | 'request' | 'categoryId' | 'recurring'>>) => void
   answerPrayer: (id: string, note?: string) => void
   setAnswerNote: (id: string, note: string) => void
   unanswerPrayer: (id: string) => void
@@ -469,7 +469,7 @@ export const useStore = create<Store>()(
 
       /* ---------- Prayer ---------- */
 
-      addPrayer: ({ categoryId, person, request, answered = null }) =>
+      addPrayer: ({ categoryId, person, request, recurring = false, answered = null }) =>
         setState((s) => ({
           prayers: [
             {
@@ -479,6 +479,7 @@ export const useStore = create<Store>()(
               request: request.trim(),
               answered: answered ? { date: answered.date, note: answered.note.trim() } : null,
               prayedOn: [],
+              recurring,
               createdAt: now(),
               updatedAt: now(),
             },
@@ -977,7 +978,10 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   if (!Array.isArray(d.prayerCategories)) d.prayerCategories = []
   if (!d.prayerCategories.some((c) => c.id === GENERAL.id)) d.prayerCategories = [{ ...GENERAL }, ...d.prayerCategories]
   const cats = new Set(d.prayerCategories.map((c) => c.id))
-  d.prayers = d.prayers.map((p) => (p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }))
+  d.prayers = d.prayers.map((p) => {
+    const q = p.categoryId && cats.has(p.categoryId) ? p : { ...p, categoryId: GENERAL.id }
+    return q.recurring === undefined || typeof q.recurring === 'boolean' ? q : { ...q, recurring: undefined }
+  })
 
   // Notes and reviews (added in 0.15)
   if (!Array.isArray(d.noteCategories) || d.noteCategories.length === 0) d.noteCategories = DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c }))

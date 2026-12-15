@@ -19,7 +19,7 @@ import { NOTE_TRASH_DAYS, useStore, type Note, type NoteSection } from '../../st
 import { OneNoteImport } from './OneNoteImport'
 
 /*
- * Notes, filed like OneNote: notebooks (Personal, Work, Ministry) hold sections,
+ * Notes, filed like OneNote: notebooks (Personal, Business, Ministry) hold sections,
  * sections hold pages, and a page can have subpages under it. A notebook can
  * also keep loose pages that aren't in a section.
  *  - Computer: sections | pages | the open page, in slim columns.
@@ -127,7 +127,7 @@ function useSearch(query: string) {
 
 /* ===================== Shared pieces ===================== */
 
-/** Notebooks as tabs across the top: Personal | Work | Ministry. */
+/** Notebooks as tabs across the top: Personal | Business | Ministry. */
 function NotebookTabs({ categoryId, onPick }: { categoryId: string; onPick: (id: string) => void }) {
   const categories = useStore((s) => s.noteCategories)
   const shown = categories.filter((c) => !c.hidden || c.id === categoryId)
