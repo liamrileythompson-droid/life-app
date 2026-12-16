@@ -1,3 +1,4 @@
+import { cx } from '../../lib/util'
 import { useState } from 'react'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
@@ -97,6 +98,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
   const addEx = useStore((s) => s.addExercise)
   const renameEx = useStore((s) => s.renameExercise)
   const removeEx = useStore((s) => s.removeExercise)
+  const setArms = useStore((s) => s.setExerciseArms)
   const reorder = useStore((s) => s.reorderExercises)
   const [confirm, setConfirm] = useState(false)
 
@@ -136,6 +138,14 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
                           }
                         }}
                       />
+                      <button
+                        type="button"
+                        className={cx('arms-toggle', ex.arms === 1 && 'is-one')}
+                        aria-label={`${ex.name}: usually ${ex.arms === 1 ? 'one arm at a time' : 'both arms'}. Tap to switch.`}
+                        onClick={() => setArms(w.id, eid, ex.arms === 1 ? 2 : 1)}
+                      >
+                        {ex.arms === 1 ? 'One arm' : 'Both'}
+                      </button>
                       <IconButton label={`Remove ${ex.name}`} icon={IconClose} onClick={() => removeEx(w.id, eid)} />
                     </div>
                   )
@@ -144,7 +154,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
             )}
             <AddRow placeholder="Add exercise" onAdd={(name) => addEx(w.id, name)} />
           </div>
-          <p className="group-footnote">Drag the handle to change the order. Sets per exercise is set on the Gym workouts screen.</p>
+          <p className="group-footnote">Drag the handle to change the order. Tap Both / One arm to set how each exercise is usually done; you can still switch it in a session. Setting One arm also counts its earlier sessions as one arm in Statistics. Sets per exercise is set on the Gym workouts screen.</p>
         </section>
         <Button variant="danger" block onClick={() => setConfirm(true)}>
           Delete workout

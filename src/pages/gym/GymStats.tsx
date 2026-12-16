@@ -92,7 +92,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
     const vol = (s: GymSession) =>
       sessionExercises(s, workouts)
         .filter((ex) => !isAssisted(ex.name))
-        .reduce((n, ex) => n + totalSets(s, ex).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
+        .reduce((n, ex) => n + totalSets(s, ex, workouts).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
     const last = sessions[sessions.length - 1]
     const prev = sessions[sessions.length - 2]
     const eightWeeks = new Date()

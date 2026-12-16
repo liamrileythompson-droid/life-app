@@ -199,6 +199,7 @@ interface Actions {
   addExercise: (workoutId: string, name: string) => void
   renameExercise: (workoutId: string, exerciseId: string, name: string) => void
   removeExercise: (workoutId: string, exerciseId: string) => void
+  setExerciseArms: (workoutId: string, exerciseId: string, arms: 1 | 2) => void
   reorderExercises: (workoutId: string, ids: string[]) => void
 
   addPerson: (p: PersonInput) => void
@@ -718,6 +719,14 @@ export const useStore = create<Store>()(
           workouts: mapWorkout(s.workouts, workoutId, (w) => ({
             ...w,
             exercises: w.exercises.map((e) => (e.id === exerciseId ? { ...e, name } : e)),
+          })),
+        })),
+
+      setExerciseArms: (workoutId, exerciseId, arms) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: w.exercises.map((e) => (e.id === exerciseId ? { ...e, arms } : e)),
           })),
         })),
 

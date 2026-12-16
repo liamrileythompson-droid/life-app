@@ -20,16 +20,26 @@ export function sessionExercises(s: GymSession, workouts: Workout[]): Array<{ id
   return [...own, ...extras]
 }
 
-/** 1 = one arm at a time (weights are per arm), 2 = both arms together. */
-export const armsOf = (s: GymSession | undefined, exerciseId: string): 1 | 2 => (s?.arms?.[exerciseId] === 1 ? 1 : 2)
+/** The usual way an exercise is done, from its settings in any workout (matched by name). */
+export function defaultArms(workouts: Workout[], name: string): 1 | 2 {
+  const key = exKey(name)
+  return workouts.some((w) => w.exercises.some((e) => e.arms === 1 && exKey(e.name) === key)) ? 1 : 2
+}
+
+/**
+ * 1 = one arm at a time (weights are per arm), 2 = both arms. What the session recorded, else the
+ * exercise's usual way (so older sessions of an always one-arm exercise count as one arm).
+ */
+export const armsOf = (s: GymSession | undefined, ex: { id: string; name: string }, workouts: Workout[]): 1 | 2 =>
+  s?.arms?.[ex.id] ?? defaultArms(workouts, ex.name)
 
 /**
  * A session's sets for one exercise as both-arms weight: one-arm weights are doubled, so one-arm and
  * both-arm sessions compare directly. Assisted exercises (counterweight help) are left as they are.
  */
-export function totalSets(s: GymSession, ex: { id: string; name: string }): SetEntry[] {
+export function totalSets(s: GymSession, ex: { id: string; name: string }, workouts: Workout[]): SetEntry[] {
   const sets = (s.sets[ex.id] ?? []).filter(hasSet)
-  if (armsOf(s, ex.id) === 2 || isAssisted(ex.name)) return sets
+  if (isAssisted(ex.name) || armsOf(s, ex, workouts) === 2) return sets
   return sets.map((e) => (e.weight == null ? e : { ...e, weight: e.weight * 2 }))
 }
 
@@ -38,14 +48,14 @@ export function setsByName(s: GymSession, workouts: Workout[], key: string): Set
   const out: SetEntry[] = []
   for (const ex of sessionExercises(s, workouts)) {
     if (exKey(ex.name) !== key) continue
-    out.push(...totalSets(s, ex))
+    out.push(...totalSets(s, ex, workouts))
   }
   return out
 }
 
 /** The arms setting an exercise (by name) used in a session, or null if it wasn't logged there. */
 export function armsByName(s: GymSession, workouts: Workout[], key: string): 1 | 2 | null {
-  for (const ex of sessionExercises(s, workouts)) if (exKey(ex.name) === key && (s.sets[ex.id] ?? []).some(hasSet)) return armsOf(s, ex.id)
+  for (const ex of sessionExercises(s, workouts)) if (exKey(ex.name) === key && (s.sets[ex.id] ?? []).some(hasSet)) return armsOf(s, ex, workouts)
   return null
 }
 

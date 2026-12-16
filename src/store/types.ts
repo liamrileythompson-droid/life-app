@@ -96,6 +96,8 @@ export interface Story {
 export interface Exercise {
   id: string
   name: string
+  /** Usually done one arm at a time (1) or both arms (2, the default). Sessions can switch it. */
+  arms?: 1 | 2
 }
 
 export interface Workout {

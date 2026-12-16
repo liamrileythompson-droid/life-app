@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { Segmented } from '../../components/controls'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { Button, IconButton } from '../../components/ui'
-import { IconMinus, IconPlus, IconTrash } from '../../icons'
+import { IconMinus, IconPlus, IconRepeat, IconTrash } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
 import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry } from '../../store'
-import { CONDITION_LABEL, armsByName, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
+import { CONDITION_LABEL, armsByName, defaultArms, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
   workoutId: string
@@ -205,17 +205,19 @@ function ExerciseBlock({
   const removeSet = useStore((s) => s.removeSet)
   const toggleSkip = useStore((s) => s.toggleSkip)
   const setArms = useStore((s) => s.setArms)
+  const workouts = useStore((s) => s.workouts)
   const removeExtra = useStore((s) => s.removeExtra)
   const defaultSets = useStore((s) => s.gymDefaultSets)
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   const assisted = isAssisted(ex.name)
-  // One arm at a time or both: this session's choice, else how it was done last time.
-  const arms: 1 | 2 = session?.arms?.[ex.id] ?? prev?.arms ?? 2
+  // One arm at a time or both: this session's choice, else the exercise's usual way (set in Gym workouts).
+  const usual = defaultArms(workouts, ex.name)
+  const arms: 1 | 2 = session?.arms?.[ex.id] ?? usual
   const write = (i: number, patch: Partial<SetEntry>) => {
     const id = ensureSession()
-    // Save the inherited choice with the first set, so Statistics knows how this session was done.
-    if (!session?.arms?.[ex.id] && arms === 1) setArms(id, ex.id, 1)
+    // Record how this session was done with its first set, so a later change of the usual way doesn't alter it.
+    if (!session?.arms?.[ex.id]) setArms(id, ex.id, arms)
     setEntry(id, ex.id, i, patch)
   }
   // Last time is stored as both-arms weight; show it per arm when doing one arm at a time.
@@ -280,25 +282,20 @@ function ExerciseBlock({
       {prevNote}
       {!assisted && (
         <div className="exercise-arms">
-          <Segmented<'2' | '1'>
-            label={`${ex.name}: one arm or both`}
-            value={arms === 1 ? '1' : '2'}
-            onChange={(v) => {
-              setArms(ensureSession(), ex.id, v === '1' ? 1 : 2)
+          <button
+            type="button"
+            className={cx('arms-toggle', arms === 1 && 'is-one')}
+            aria-label={`${arms === 1 ? 'One arm at a time' : 'Both arms'}. Tap to switch.`}
+            onClick={() => {
+              setArms(ensureSession(), ex.id, arms === 1 ? 2 : 1)
               haptic()
             }}
-            options={[
-              { value: '2', label: 'Both arms' },
-              { value: '1', label: 'One arm' },
-            ]}
-          />
-          {arms === 1 && (
-            <p className="fine-print">
-              Enter the weight for one arm. It counts double in Statistics.
-              {prev && prev.arms === 2 ? ' Last time was both arms, shown here per arm.' : ''}
-            </p>
-          )}
-          {arms === 2 && prev?.arms === 1 && <p className="fine-print">Last time was one arm, shown here as both arms (doubled).</p>}
+          >
+            <IconRepeat size={14} />
+            {arms === 1 ? 'One arm' : 'Both arms'}
+          </button>
+          {prev && prev.arms !== arms && <span className="arms-hint">Last time {prev.arms === 1 ? 'one arm' : 'both arms'}, converted</span>}
+          {arms === 1 && !(prev && prev.arms !== arms) && <span className="arms-hint">kg per arm, counts ×2</span>}
         </div>
       )}
       <div className="set-grid" role="table" aria-label={`${ex.name} sets`}>

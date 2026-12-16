@@ -7274,13 +7274,37 @@ html.no-pull body {
   }
 }
 
-/* Gym: one arm at a time or both arms */
+/* Gym: one arm at a time or both arms (tap to switch) */
 .exercise-arms {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 2px 0 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -2px 0 8px;
 }
-.exercise-arms .fine-print {
-  margin: 0;
+.arms-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.arms-toggle.is-one {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+.arms-toggle:active {
+  transform: scale(0.97);
+}
+.arms-hint {
+  font-size: 12.5px;
+  color: var(--text-3);
 }
