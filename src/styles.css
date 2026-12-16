@@ -7232,30 +7232,11 @@ html.no-pull body {
   margin-top: -6px;
   padding-bottom: 6px;
 }
-.drag-row.is-sub.is-dragging .subtask-row {
-  margin-top: 0;
-  padding-bottom: 0;
-}
-.drag-row.is-sub.is-dragging .task {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-.drag-row.is-sub.is-dragging .task-body {
-  padding: 8px 0;
-}
+/* A task dragged in as a subtask: shown smaller, without changing the row's height on pick-up. */
 .drag-row.is-sub.is-dragging .task-title {
-  font-size: 15px;
-  font-weight: 400;
   color: var(--text-2);
 }
-.drag-row.is-sub.is-dragging .task-meta,
-.drag-row.is-sub.is-dragging .task-notes {
-  display: none;
+.drag-child {
+  padding-left: 40px;
 }
-.drag-carry {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  font-size: 12px;
-  color: var(--text-3);
-}
+

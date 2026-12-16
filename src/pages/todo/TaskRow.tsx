@@ -236,8 +236,18 @@ export function SortableTasks({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: s
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="group-card task-list">
           {items.map((x) => (
-            <DragRow key={x.id} id={x.id} depth={x.id === activeId && depth !== null ? depth : x.depth} carrying={x.id === activeId && activeTask ? activeTask.subtasks.filter((s) => !s.done).length : 0}>
+            <DragRow key={x.id} id={x.id} depth={x.id === activeId && depth !== null ? depth : x.depth} >
               {x.task ? <TaskRow task={x.task} onOpen={onOpen} hideSubs /> : <SubtaskRow parent={x.sub!.parent} subId={x.sub!.id} title={x.sub!.title} onOpen={onOpen} />}
+              {x.id === activeId &&
+                activeTask &&
+                all
+                  .filter((c) => c.sub && c.sub.parent.id === activeTask.id)
+                  .map((c) => (
+                    // Carried along inside the dragged row, so the list keeps its height (no jump).
+                    <div key={c.id} className="drag-child">
+                      <SubtaskRow parent={activeTask} subId={c.sub!.id} title={c.sub!.title} onOpen={onOpen} />
+                    </div>
+                  ))}
             </DragRow>
           ))}
         </div>
@@ -267,7 +277,7 @@ function SubtaskRow({ parent, subId, title, onOpen }: { parent: Task; subId: str
   )
 }
 
-function DragRow({ id, depth, carrying, children }: { id: string; depth: 0 | 1; carrying: number; children: ReactNode }) {
+function DragRow({ id, depth, children }: { id: string; depth: 0 | 1; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   // Only move up and down; sideways movement is shown as the indent instead.
   const t = transform ? { ...transform, x: 0 } : null
@@ -283,7 +293,6 @@ function DragRow({ id, depth, carrying, children }: { id: string; depth: 0 | 1; 
       onContextMenu={(e) => e.preventDefault()}
     >
       {children}
-      {isDragging && carrying > 0 && <span className="drag-carry">+{carrying} subtask{carrying === 1 ? '' : 's'}</span>}
     </div>
   )
 }
