@@ -153,6 +153,14 @@ interface Actions {
   updateSubtask: (taskId: string, subId: string, patch: Partial<Omit<Subtask, 'id'>>) => void
   deleteSubtask: (taskId: string, subId: string) => void
   reorderSubtasks: (taskId: string, ids: string[]) => void
+  /**
+   * Rebuilds a list's open tasks from a dragged outline: each node is an existing task or subtask id,
+   * with the (open) subtasks under it. Tasks dropped under another become subtasks; subtasks dropped
+   * at the top level become tasks. Done subtasks stay with their task.
+   */
+  arrangeTasks: (list: ListId, tree: Array<{ id: string; subs: string[] }>) => void
+  /** Puts back tasks exactly as they were (undo for arrangeTasks). */
+  putTasks: (tasks: Task[]) => void
 
   addPrayer: (input: { categoryId: string; person: string; request: string; recurring?: boolean; answered?: { date: string; note: string } | null }) => void
   togglePrayed: (id: string, date: string) => void
@@ -466,6 +474,56 @@ export const useStore = create<Store>()(
             updatedAt: now(),
           })),
         })),
+
+      arrangeTasks: (list, tree) =>
+        setState((s) => {
+          const inList = s.tasks.filter((t) => t.list === list)
+          const taskById = new Map(inList.map((t) => [t.id, t]))
+          const subById = new Map<string, Subtask>()
+          for (const t of inList) for (const st of t.subtasks) subById.set(st.id, st)
+          const used = new Set<string>()
+          const made: Task[] = []
+          const order = new Map<string, number>()
+          tree.forEach((node, i) => {
+            const subs: Subtask[] = node.subs.map((id) => {
+              used.add(id)
+              const st = subById.get(id)
+              if (st) return st
+              const t = taskById.get(id)!
+              return { id: t.id, title: t.title, done: false }
+            })
+            const base = taskById.get(node.id)
+            if (base) {
+              used.add(base.id)
+              order.set(base.id, i)
+              const subIds = subs.map((x) => x.id)
+              const keepDone = base.subtasks.filter((x) => x.done && !subIds.includes(x.id))
+              const next = [...subs, ...keepDone]
+              const same = next.length === base.subtasks.length && next.every((x, j) => x.id === base.subtasks[j].id)
+              taskById.set(base.id, same ? { ...base, order: i } : { ...base, order: i, subtasks: next, updatedAt: now() })
+            } else {
+              // A subtask moved to the top level becomes a task.
+              const st = subById.get(node.id)
+              if (!st) return
+              used.add(st.id)
+              made.push({ id: uid(), list, title: st.title, notes: '', due: null, repeat: null, subtasks: subs, done: false, doneAt: null, order: i, createdAt: now(), updatedAt: now() })
+            }
+          })
+          // Drop moved subtasks from their old tasks, and tasks that became subtasks.
+          const became = new Set(tree.flatMap((n) => n.subs).filter((id) => taskById.has(id) && !order.has(id)))
+          const tasks = s.tasks
+            .filter((t) => !became.has(t.id))
+            .map((t) => {
+              if (t.list !== list) return t
+              const cur = taskById.get(t.id)!
+              if (order.has(t.id)) return cur
+              const left = cur.subtasks.filter((x) => x.done || !used.has(x.id))
+              return left.length === cur.subtasks.length ? cur : { ...cur, subtasks: left, updatedAt: now() }
+            })
+          return { tasks: [...tasks, ...made] }
+        }),
+
+      putTasks: (tasks) => setState({ tasks }),
 
       /* ---------- Prayer ---------- */
 

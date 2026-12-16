@@ -7218,3 +7218,44 @@ html.no-pull body {
     max-width: 640px;
   }
 }
+
+/* To-do: subtasks as their own draggable rows (drag right to nest, left to bring out) */
+.drag-row.is-sub {
+  padding-left: 40px;
+}
+.drag-row.is-sub + .drag-row.is-sub::before,
+.drag-row + .drag-row.is-sub::before {
+  display: none;
+}
+.task-list .subtask-row {
+  padding: 0 12px 0 0;
+  margin-top: -6px;
+  padding-bottom: 6px;
+}
+.drag-row.is-sub.is-dragging .subtask-row {
+  margin-top: 0;
+  padding-bottom: 0;
+}
+.drag-row.is-sub.is-dragging .task {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.drag-row.is-sub.is-dragging .task-body {
+  padding: 8px 0;
+}
+.drag-row.is-sub.is-dragging .task-title {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.drag-row.is-sub.is-dragging .task-meta,
+.drag-row.is-sub.is-dragging .task-notes {
+  display: none;
+}
+.drag-carry {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
