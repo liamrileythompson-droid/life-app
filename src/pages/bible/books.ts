@@ -362,7 +362,7 @@ export const BOOKS: BibleBook[] = [
     purpose: 'To give God’s people inspired words for praise, lament, thanksgiving and trust, centred on the Lord’s reign and his anointed king.',
     themes: ['Praise of God', 'Lament and trust', 'The Lord reigns', 'The anointed king (Messiah)'],
     verses: ['Psalm 1:1–2', 'Psalm 145:3'],
-    outline: ['Book 1: 1–41', 'Book 2: 42–72', 'Book 3: 73–89', 'Book 4: 90–106', 'Book 5: 107–150'],
+    outline: ['1–41: Book 1 (mostly David)', '42–72: Book 2', '73–89: Book 3', '90–106: Book 4', '107–150: Book 5'],
     christ: 'The most quoted Old Testament book in the New; messianic psalms include 2, 16, 22, 110 and 118.',
     facts: ['Five books, each ending in a doxology.', 'Psalm 119 is the longest chapter in the Bible; Psalm 117 the shortest.', 'Main types: praise, lament, thanksgiving, royal, wisdom.'],
   },

@@ -3,11 +3,10 @@ import { AutoTextarea, Chip, ChipRow, SearchField } from '../../components/contr
 import { DocText, plainText } from '../../components/DocText'
 import { Confirm, Screen } from '../../components/overlays'
 import { Button, IconButton, PageHeader } from '../../components/ui'
-import { IconBack, IconCheck, IconEdit, IconExternal, IconPlus, IconTrash } from '../../icons'
+import { IconBack, IconCheck, IconEdit, IconPlus, IconTrash } from '../../icons'
 import { useIsDesktop } from '../../lib/desktop'
 import { cx } from '../../lib/util'
 import { useStore, type MinistryTopic, type TopicPassage, type TopicStatus } from '../../store'
-import { ESV_COPYRIGHT } from './esv'
 import { EsvKeyForm, EsvText, useEsvFill } from './EsvParts'
 
 /*
@@ -62,7 +61,6 @@ function usePrefs() {
 }
 
 /** Bible Gateway link for a reference, in the ESV. */
-const bibleUrl = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace(/[–—]/g, '-'))}&version=ESV`
 
 function useCategories() {
   const topics = useStore((s) => s.ministryTopics)
@@ -379,10 +377,7 @@ function Passages({ topic: t }: { topic: MinistryTopic }) {
             <PassageEdit key={p.id} topicId={t.id} p={p} index={i} last={i === t.passages.length - 1} onDone={() => setEditing(null)} />
           ) : (
             <li key={p.id} className="mt-pass">
-              <a className="mt-ref" href={bibleUrl(p.ref)} target="_blank" rel="noopener noreferrer" title={`Open ${p.ref} in the ESV`}>
-                {p.ref}
-                <IconExternal size={14} />
-              </a>
+              <span className="mt-ref">{p.ref}</span>
               {p.note && <p className="mt-pass-note">{p.note}</p>}
               {p.text && p.textRef === p.ref ? <EsvText text={p.text} /> : esv.busy && esv.key ? <p className="mt-esv-wait">Loading the ESV text…</p> : null}
               <IconButton label={`Edit ${p.ref}`} icon={IconEdit} className="mt-pass-edit" onClick={() => setEditing(p.id)} />
@@ -422,10 +417,8 @@ function Passages({ topic: t }: { topic: MinistryTopic }) {
 
       {anyText && (
         <p className="mt-esv-copy">
-          {ESV_COPYRIGHT}
           {esv.key && !changeKey && (
             <>
-              {' '}
               <button type="button" className="mt-esv-change" onClick={() => setChangeKey(true)}>
                 Change ESV key
               </button>

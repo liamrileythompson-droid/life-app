@@ -3,11 +3,10 @@ import { Chip, ChipRow, SearchField } from '../../components/controls'
 import { DocText } from '../../components/DocText'
 import { Screen } from '../../components/overlays'
 import { PageHeader } from '../../components/ui'
-import { IconBack, IconChevron, IconExternal } from '../../icons'
+import { IconBack, IconChevron } from '../../icons'
 import { useIsDesktop } from '../../lib/desktop'
 import { cx } from '../../lib/util'
 import { useStore, type BibleProgress, type TopicStatus } from '../../store'
-import { ESV_COPYRIGHT } from '../topics/esv'
 import { EsvKeyForm, EsvText, useEsvFill } from '../topics/EsvParts'
 import type { BibleBook } from './books'
 
@@ -43,7 +42,6 @@ const readPrefs = (): Prefs => {
   }
 }
 
-const bibleUrl = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace(/[–—]/g, '-'))}&version=ESV`
 
 /** Your progress on each book, by book id. */
 function useProgress() {
@@ -297,14 +295,19 @@ function BookDoc({ book: b, nav, wide }: { book: BibleBook; nav: Nav; wide?: boo
       <section className="bb-block" aria-label="Key facts">
         <h2 className="mt-h">Key facts</h2>
         <dl className="bb-facts">
-          <dt>Author</dt>
-          <dd>{b.author}</dd>
-          <dt>Date</dt>
-          <dd>{b.date}</dd>
-          <dt>Audience</dt>
-          <dd>{b.audience}</dd>
-          <dt>Setting</dt>
-          <dd>{b.setting}</dd>
+          {(
+            [
+              ['Author', b.author],
+              ['Date', b.date],
+              ['Audience', b.audience],
+              ['Setting', b.setting],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k} className="bb-fact">
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
         </dl>
       </section>
       <section className="bb-block" aria-label="Main themes">
@@ -317,11 +320,18 @@ function BookDoc({ book: b, nav, wide }: { book: BibleBook; nav: Nav; wide?: boo
       </section>
       <section className="bb-block" aria-label="Outline">
         <h2 className="mt-h">Outline</h2>
-        <ol className="bb-list bb-outline">
-          {b.outline.map((o) => (
-            <li key={o}>{o}</li>
-          ))}
-        </ol>
+        <ul className="bb-outline">
+          {b.outline.map((o) => {
+            // "1–11: Primeval history" → chapters on the left, what happens on the right.
+            const m = o.match(/^([\d–\-:, ]+?):\s+(.*)$/)
+            return (
+              <li key={o}>
+                <span className="bb-ch">{m ? m[1] : ''}</span>
+                <span>{m ? m[2] : o}</span>
+              </li>
+            )
+          })}
+        </ul>
       </section>
       <section className="bb-block" aria-label="Worth remembering">
         <h2 className="mt-h">Worth remembering</h2>
@@ -404,10 +414,7 @@ function KeyVerses({ book: b, progress }: { book: BibleBook; progress?: BiblePro
       <ol className="mt-pass-list">
         {b.verses.map((ref) => (
           <li key={ref} className="mt-pass bb-verse">
-            <a className="mt-ref" href={bibleUrl(ref)} target="_blank" rel="noopener noreferrer" title={`Open ${ref} in the ESV`}>
-              {ref}
-              <IconExternal size={14} />
-            </a>
+            <span className="mt-ref">{ref}</span>
             {saved[ref] ? <EsvText text={saved[ref]} /> : esv.busy && esv.key ? <p className="mt-esv-wait">Loading the ESV text…</p> : null}
           </li>
         ))}
@@ -425,10 +432,8 @@ function KeyVerses({ book: b, progress }: { book: BibleBook; progress?: BiblePro
       {esv.missing > 0 && (!esv.key || esv.error?.badKey || changeKey) && <EsvKeyForm onSaved={() => (setChangeKey(false), esv.retry())} />}
       {anyText && (
         <p className="mt-esv-copy">
-          {ESV_COPYRIGHT}
           {esv.key && !changeKey && (
             <>
-              {' '}
               <button type="button" className="mt-esv-change" onClick={() => setChangeKey(true)}>
                 Change ESV key
               </button>
