@@ -7,7 +7,7 @@ import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
 import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry } from '../../store'
-import { CONDITION_LABEL, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
+import { CONDITION_LABEL, armsByName, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
   workoutId: string
@@ -20,7 +20,8 @@ const hasValues = (s: GymSession | undefined) =>
 /** Worth keeping: something logged, or marked sick/injured (even with nothing lifted). */
 const worthKeeping = (s: GymSession | undefined) => hasValues(s) || !!s?.condition
 
-type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string }
+/** Last time's sets as both-arms weight (one-arm sessions doubled), and how it was done. */
+type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string; arms: 1 | 2 }
 
 const fmtNum = (n: number | null | undefined) => (n == null ? '' : String(n))
 
@@ -73,7 +74,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
       for (const s of earlier) {
         const sets = setsByName(s, workouts, key)
         if (sets.length) {
-          out[ex.id] = { sets, date: s.date, condition: s.condition ?? null, note: s.conditionNote?.trim() ?? '' }
+          out[ex.id] = { sets, date: s.date, condition: s.condition ?? null, note: s.conditionNote?.trim() ?? '', arms: armsByName(s, workouts, key) ?? 2 }
           break
         }
       }
@@ -203,12 +204,24 @@ function ExerciseBlock({
   const addSet = useStore((s) => s.addSet)
   const removeSet = useStore((s) => s.removeSet)
   const toggleSkip = useStore((s) => s.toggleSkip)
+  const setArms = useStore((s) => s.setArms)
   const removeExtra = useStore((s) => s.removeExtra)
   const defaultSets = useStore((s) => s.gymDefaultSets)
   const [confirmRemove, setConfirmRemove] = useState(false)
 
-  const write = (i: number, patch: Partial<SetEntry>) => setEntry(ensureSession(), ex.id, i, patch)
   const assisted = isAssisted(ex.name)
+  // One arm at a time or both: this session's choice, else how it was done last time.
+  const arms: 1 | 2 = session?.arms?.[ex.id] ?? prev?.arms ?? 2
+  const write = (i: number, patch: Partial<SetEntry>) => {
+    const id = ensureSession()
+    // Save the inherited choice with the first set, so Statistics knows how this session was done.
+    if (!session?.arms?.[ex.id] && arms === 1) setArms(id, ex.id, 1)
+    setEntry(id, ex.id, i, patch)
+  }
+  // Last time is stored as both-arms weight; show it per arm when doing one arm at a time.
+  const perArm = (e: SetEntry | undefined): SetEntry | undefined =>
+    !e || arms === 2 || assisted || e.weight == null ? e : { ...e, weight: Math.round((e.weight / 2) * 100) / 100 }
+  if (prev) prev = { ...prev, sets: prev.sets.map((e) => perArm(e)!) }
   const cur = session?.sets[ex.id]
   const logged = (cur ?? []).some((e) => e.weight != null || e.reps != null)
   const rows = Math.max(defaultSets, cur?.length ?? 0)
@@ -265,12 +278,35 @@ function ExerciseBlock({
     <section className="card exercise">
       {head}
       {prevNote}
+      {!assisted && (
+        <div className="exercise-arms">
+          <Segmented<'2' | '1'>
+            label={`${ex.name}: one arm or both`}
+            value={arms === 1 ? '1' : '2'}
+            onChange={(v) => {
+              setArms(ensureSession(), ex.id, v === '1' ? 1 : 2)
+              haptic()
+            }}
+            options={[
+              { value: '2', label: 'Both arms' },
+              { value: '1', label: 'One arm' },
+            ]}
+          />
+          {arms === 1 && (
+            <p className="fine-print">
+              Enter the weight for one arm. It counts double in Statistics.
+              {prev && prev.arms === 2 ? ' Last time was both arms, shown here per arm.' : ''}
+            </p>
+          )}
+          {arms === 2 && prev?.arms === 1 && <p className="fine-print">Last time was one arm, shown here as both arms (doubled).</p>}
+        </div>
+      )}
       <div className="set-grid" role="table" aria-label={`${ex.name} sets`}>
         <div className="set-row set-row-head" role="row">
           <span role="columnheader">Set</span>
           <span role="columnheader">Last time</span>
           <span role="columnheader" title={assisted ? 'Counterweight helping you (kg): less is better' : undefined}>
-            {assisted ? 'Help kg' : 'kg'}
+            {assisted ? 'Help kg' : arms === 1 ? 'kg / arm' : 'kg'}
           </span>
           <span role="columnheader">Reps</span>
         </div>

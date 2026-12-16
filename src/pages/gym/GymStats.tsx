@@ -5,7 +5,7 @@ import { Screen } from '../../components/overlays'
 import { fmtDayShort, parseKey } from '../../lib/date'
 import { useStore, type GymCondition, type GymSession, type SetEntry, type Workout } from '../../store'
 import { fmtSet } from './Session'
-import { CONDITION_LABEL, conditionText, exKey, isAssisted, sessionExercises, setsByName } from './exercises'
+import { CONDITION_LABEL, conditionText, exKey, isAssisted, sessionExercises, setsByName, totalSets, armsByName } from './exercises'
 
 const ONE_OFF = '__oneoff'
 const byDate = (a: GymSession, b: GymSession) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt)
@@ -27,6 +27,8 @@ interface Row {
   volume: number
   reps: number
   condition: GymCondition | null
+  /** Done one arm at a time: weights shown are doubled (both arms). */
+  oneArm: boolean
 }
 
 /**
@@ -50,6 +52,7 @@ function exerciseRows(sessions: GymSession[], workouts: Workout[], name: string)
         volume: assisted ? 0 : Math.round(sets.reduce((n, e) => n + (e.weight ?? 0) * (e.reps ?? 0), 0)),
         reps: sets.reduce((n, e) => n + (e.reps ?? 0), 0),
         condition: s.condition ?? null,
+        oneArm: armsByName(s, workouts, key) === 1,
       }
     })
     .filter((r): r is Row => !!r)
@@ -89,7 +92,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
     const vol = (s: GymSession) =>
       sessionExercises(s, workouts)
         .filter((ex) => !isAssisted(ex.name))
-        .reduce((n, ex) => n + logged(s.sets[ex.id]).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
+        .reduce((n, ex) => n + totalSets(s, ex).reduce((m, e) => m + (e.weight ?? 0) * (e.reps ?? 0), 0), 0)
     const last = sessions[sessions.length - 1]
     const prev = sessions[sessions.length - 2]
     const eightWeeks = new Date()
@@ -157,6 +160,7 @@ export function GymStats({ open, onClose }: { open: boolean; onClose: () => void
                 : metric === 'e1rm'
                   ? 'Estimated one-rep max from your best set (weight × (1 + reps ÷ 30)). Rises when you add weight or reps.'
                   : 'Total kg moved per session: weight × reps, added across sets.'}
+              {' '}One-arm sessions count double (the weight for both arms), so they track with two-arm sessions.
               {workout.exercises.some((e) => isAssisted(e.name)) && ' Assisted exercises show the help you used instead (less is better) and aren’t counted as weight lifted.'}
             </p>
 
@@ -295,7 +299,7 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
           points={rows.map((r) => ({
             x: short(r.date),
             y: r[metric],
-            detail: r.sets.map(fmtSet).join(', ') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
+            detail: r.sets.map(fmtSet).join(', ') + (r.oneArm ? ' · one arm (×2)' : '') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
           }))}
         />
       ) : (
@@ -320,7 +324,10 @@ function ExerciseCard({ name, rows, metric }: { name: string; rows: Row[]; metri
                   {short(r.date)}
                   {r.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[r.condition]}</span>}
                 </td>
-                <td className="num">{r.sets.map(fmtSet).join(', ')}</td>
+                <td className="num">
+                  {r.sets.map(fmtSet).join(', ')}
+                  {r.oneArm && <span className="tag cond-tag">One arm ×2</span>}
+                </td>
                 <td className="r num">{r.volume.toLocaleString('en-AU')}</td>
               </tr>
             ))}
@@ -388,7 +395,7 @@ function AssistedCard({ name, rows, metric, showTable, onToggle }: { name: strin
           points={rows.map((r) => ({
             x: short(r.date),
             y: value(r),
-            detail: r.sets.map(fmtSet).join(', ') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
+            detail: r.sets.map(fmtSet).join(', ') + (r.oneArm ? ' · one arm (×2)' : '') + (r.condition ? ` · ${CONDITION_LABEL[r.condition]}` : ''),
           }))}
         />
       ) : (
@@ -414,7 +421,10 @@ function AssistedCard({ name, rows, metric, showTable, onToggle }: { name: strin
                   {short(r.date)}
                   {r.condition && <span className="tag tag-accent cond-tag">{CONDITION_LABEL[r.condition]}</span>}
                 </td>
-                <td className="num">{r.sets.map(fmtSet).join(', ')}</td>
+                <td className="num">
+                  {r.sets.map(fmtSet).join(', ')}
+                  {r.oneArm && <span className="tag cond-tag">One arm ×2</span>}
+                </td>
                 <td className="r num">{r.reps}</td>
               </tr>
             ))}

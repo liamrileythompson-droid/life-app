@@ -117,6 +117,11 @@ export interface GymSession {
   sets: Record<string, SetEntry[]> // exerciseId (or one-off id) -> sets
   /** Workout exercises skipped in this session. */
   skipped?: string[]
+  /**
+   * Done one arm at a time (1) or both arms together (2), by exercise id. Missing = both arms.
+   * One-arm weights are per arm; Statistics doubles them so both ways track as one exercise.
+   */
+  arms?: Record<string, 1 | 2>
   /** One-off exercises added to this session only; linked across sessions by name. */
   extras?: Exercise[]
   /** Trained (or tried to) while sick or injured: left out of Statistics unless asked for. */

@@ -20,14 +20,33 @@ export function sessionExercises(s: GymSession, workouts: Workout[]): Array<{ id
   return [...own, ...extras]
 }
 
-/** Sets logged for an exercise name in a session, wherever it appears (workout or one-off). */
+/** 1 = one arm at a time (weights are per arm), 2 = both arms together. */
+export const armsOf = (s: GymSession | undefined, exerciseId: string): 1 | 2 => (s?.arms?.[exerciseId] === 1 ? 1 : 2)
+
+/**
+ * A session's sets for one exercise as both-arms weight: one-arm weights are doubled, so one-arm and
+ * both-arm sessions compare directly. Assisted exercises (counterweight help) are left as they are.
+ */
+export function totalSets(s: GymSession, ex: { id: string; name: string }): SetEntry[] {
+  const sets = (s.sets[ex.id] ?? []).filter(hasSet)
+  if (armsOf(s, ex.id) === 2 || isAssisted(ex.name)) return sets
+  return sets.map((e) => (e.weight == null ? e : { ...e, weight: e.weight * 2 }))
+}
+
+/** Sets logged for an exercise name in a session, wherever it appears (workout or one-off), as both-arms weight. */
 export function setsByName(s: GymSession, workouts: Workout[], key: string): SetEntry[] {
   const out: SetEntry[] = []
   for (const ex of sessionExercises(s, workouts)) {
     if (exKey(ex.name) !== key) continue
-    out.push(...(s.sets[ex.id] ?? []).filter(hasSet))
+    out.push(...totalSets(s, ex))
   }
   return out
+}
+
+/** The arms setting an exercise (by name) used in a session, or null if it wasn't logged there. */
+export function armsByName(s: GymSession, workouts: Workout[], key: string): 1 | 2 | null {
+  for (const ex of sessionExercises(s, workouts)) if (exKey(ex.name) === key && (s.sets[ex.id] ?? []).some(hasSet)) return armsOf(s, ex.id)
+  return null
 }
 
 /** Names done before, most recent first, for picking a one-off so it links in statistics. */

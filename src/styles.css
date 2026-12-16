@@ -7273,3 +7273,14 @@ html.no-pull body {
     grid-column: 1 / -1;
   }
 }
+
+/* Gym: one arm at a time or both arms */
+.exercise-arms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+.exercise-arms .fine-print {
+  margin: 0;
+}

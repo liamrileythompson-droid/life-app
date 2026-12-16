@@ -187,6 +187,8 @@ interface Actions {
   setGymDefaultSets: (n: number) => void
   deleteSession: (id: string) => void
   toggleSkip: (sessionId: string, exerciseId: string) => void
+  /** One arm at a time (1) or both arms (2) for an exercise in a session. */
+  setArms: (sessionId: string, exerciseId: string, arms: 1 | 2) => void
   /** Marks a session as sick or injured (null = normal), with an optional note. */
   setSessionCondition: (sessionId: string, condition: GymCondition | null, note?: string) => void
   addExtra: (sessionId: string, name: string) => string
@@ -656,6 +658,13 @@ export const useStore = create<Store>()(
               updatedAt: now(),
             }
           }),
+        })),
+
+      setArms: (sessionId, exerciseId, arms) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) =>
+            g.id !== sessionId || g.arms?.[exerciseId] === arms ? g : { ...g, arms: { ...(g.arms ?? {}), [exerciseId]: arms }, updatedAt: now() },
+          ),
         })),
 
       setSessionCondition: (sessionId, condition, note) =>
