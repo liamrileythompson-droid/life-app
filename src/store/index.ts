@@ -915,6 +915,33 @@ export const useStore = create<Store>()(
               next.homePlans = [...s.homePlans.filter((h) => !newer.some((r) => r.id === h.id)), ...(newer as unknown as Data['homePlans'])]
               continue
             }
+            if (key === 'tasks') {
+              // An import names a list by id (e.g. 'longterm'). If that list is hidden or missing but a shown
+              // list has the same name (e.g. a self-made "Long Term"), the tasks go to the shown one.
+              const squash = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '')
+              const target = (listId: string) => {
+                const own = s.lists.find((l) => l.id === listId)
+                if (own && !own.hidden) return listId
+                const names = [squash(listId), own ? squash(own.name) : '']
+                return s.lists.find((l) => !l.hidden && names.includes(squash(l.name)))?.id ?? listId
+              }
+              const byId = new Map(incoming.filter((r) => r && typeof r.id === 'string').map((r) => [r.id, r as unknown as Task]))
+              let moved = 0
+              const tasks = s.tasks.map((t) => {
+                const r = byId.get(t.id)
+                // Untouched since an earlier import put it in a hidden list: move it to the shown one.
+                if (!r || t.updatedAt !== r.updatedAt || t.list !== r.list) return t
+                const to = target(t.list)
+                if (to === t.list) return t
+                moved++
+                return { ...t, list: to, updatedAt: now() }
+              })
+              const have = new Set(s.tasks.map((t) => t.id))
+              const fresh = [...byId.values()].filter((r) => !have.has(r.id)).map((r) => ({ ...r, list: target(r.list) }))
+              counts.tasks = fresh.length + moved
+              next.tasks = [...tasks, ...fresh]
+              continue
+            }
             const have = new Set((s[key] as Array<{ id: string }>).map((r) => r.id))
             const fresh = incoming.filter((r) => r && typeof r.id === 'string' && !have.has(r.id))
             counts[key] = fresh.length
