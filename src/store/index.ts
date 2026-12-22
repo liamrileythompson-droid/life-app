@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { del, get, set } from 'idb-keyval'
 import { addDays, dateKey, nextRepeat, startOfDay } from '../lib/date'
 import { moveItem, uid } from '../lib/util'
-import type { BibleProgress, Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, TopicStatus, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, Workout } from './types'
+import type { BibleProgress, Book, Data, Exercise, GymCondition, Habit, ListId, MinistryTopic, TopicPassage, TopicStatus, Note, NoteCategory, NoteSection, PageId, Person, Prayer, PrayerCategory, Review, ReviewEntry, ReviewKind, ReviewPeriod, ReviewSection, SetEntry, Story, Subtask, Task, TodoList, WeightUnit, Workout } from './types'
 import { COMMITMENTS_ID, reviewOrder, templateFor, topicSections } from './reviewTemplates'
 
 export type * from './types'
@@ -189,6 +189,8 @@ interface Actions {
   toggleSkip: (sessionId: string, exerciseId: string) => void
   /** One arm at a time (1) or both arms (2) for an exercise in a session. */
   setArms: (sessionId: string, exerciseId: string, arms: 1 | 2) => void
+  /** Pounds or kilograms for an exercise in a session. */
+  setUnit: (sessionId: string, exerciseId: string, unit: WeightUnit) => void
   /** Marks a session as sick or injured (null = normal), with an optional note. */
   setSessionCondition: (sessionId: string, condition: GymCondition | null, note?: string) => void
   addExtra: (sessionId: string, name: string) => string
@@ -200,6 +202,7 @@ interface Actions {
   renameExercise: (workoutId: string, exerciseId: string, name: string) => void
   removeExercise: (workoutId: string, exerciseId: string) => void
   setExerciseArms: (workoutId: string, exerciseId: string, arms: 1 | 2) => void
+  setExerciseUnit: (workoutId: string, exerciseId: string, unit: WeightUnit) => void
   reorderExercises: (workoutId: string, ids: string[]) => void
 
   addPerson: (p: PersonInput) => void
@@ -668,6 +671,13 @@ export const useStore = create<Store>()(
           ),
         })),
 
+      setUnit: (sessionId, exerciseId, unit) =>
+        setState((s) => ({
+          gymSessions: s.gymSessions.map((g) =>
+            g.id !== sessionId || g.units?.[exerciseId] === unit ? g : { ...g, units: { ...(g.units ?? {}), [exerciseId]: unit }, updatedAt: now() },
+          ),
+        })),
+
       setSessionCondition: (sessionId, condition, note) =>
         setState((s) => ({
           gymSessions: s.gymSessions.map((g) =>
@@ -727,6 +737,14 @@ export const useStore = create<Store>()(
           workouts: mapWorkout(s.workouts, workoutId, (w) => ({
             ...w,
             exercises: w.exercises.map((e) => (e.id === exerciseId ? { ...e, arms } : e)),
+          })),
+        })),
+
+      setExerciseUnit: (workoutId, exerciseId, unit) =>
+        setState((s) => ({
+          workouts: mapWorkout(s.workouts, workoutId, (w) => ({
+            ...w,
+            exercises: w.exercises.map((e) => (e.id === exerciseId ? { ...e, unit } : e)),
           })),
         })),
 

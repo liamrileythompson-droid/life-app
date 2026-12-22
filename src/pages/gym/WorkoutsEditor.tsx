@@ -99,6 +99,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
   const renameEx = useStore((s) => s.renameExercise)
   const removeEx = useStore((s) => s.removeExercise)
   const setArms = useStore((s) => s.setExerciseArms)
+  const setUnit = useStore((s) => s.setExerciseUnit)
   const reorder = useStore((s) => s.reorderExercises)
   const [confirm, setConfirm] = useState(false)
 
@@ -140,6 +141,14 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
                       />
                       <button
                         type="button"
+                        className={cx('arms-toggle', ex.unit === 'lb' && 'is-one')}
+                        aria-label={`${ex.name}: weighed in ${ex.unit === 'lb' ? 'pounds' : 'kilograms'}. Tap to switch.`}
+                        onClick={() => setUnit(w.id, eid, ex.unit === 'lb' ? 'kg' : 'lb')}
+                      >
+                        {ex.unit === 'lb' ? 'lb' : 'kg'}
+                      </button>
+                      <button
+                        type="button"
                         className={cx('arms-toggle', ex.arms === 1 && 'is-one')}
                         aria-label={`${ex.name}: usually ${ex.arms === 1 ? 'one arm at a time' : 'both arms'}. Tap to switch.`}
                         onClick={() => setArms(w.id, eid, ex.arms === 1 ? 2 : 1)}
@@ -154,7 +163,7 @@ function WorkoutEdit({ id, onClose }: { id: string | null; onClose: () => void }
             )}
             <AddRow placeholder="Add exercise" onAdd={(name) => addEx(w.id, name)} />
           </div>
-          <p className="group-footnote">Drag the handle to change the order. Tap Both / One arm to set how each exercise is usually done; you can still switch it in a session. Setting One arm also counts its earlier sessions as one arm in Statistics. Sets per exercise is set on the Gym workouts screen.</p>
+          <p className="group-footnote">Drag the handle to change the order. Tap kg / lb and Both / One arm to set how each exercise is usually done; you can still switch either in a session. Earlier sessions follow these settings in Statistics (pounds are converted to kg). Sets per exercise is set on the Gym workouts screen.</p>
         </section>
         <Button variant="danger" block onClick={() => setConfirm(true)}>
           Delete workout

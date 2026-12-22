@@ -7308,3 +7308,12 @@ html.no-pull body {
   font-size: 12.5px;
   color: var(--text-3);
 }
+.ex-edit .arms-toggle {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.ex-edit .arms-toggle + .arms-toggle {
+  margin-left: 6px;
+}

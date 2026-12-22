@@ -6,8 +6,8 @@ import { IconMinus, IconPlus, IconRepeat, IconTrash } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
-import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry } from '../../store'
-import { CONDITION_LABEL, armsByName, defaultArms, exKey, isAssisted, knownExerciseNames, setsByName } from './exercises'
+import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry, type WeightUnit } from '../../store'
+import { CONDITION_LABEL, armsByName, convertWeight, defaultArms, defaultUnit, exKey, unitByName, isAssisted, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
   workoutId: string
@@ -21,15 +21,15 @@ const hasValues = (s: GymSession | undefined) =>
 const worthKeeping = (s: GymSession | undefined) => hasValues(s) || !!s?.condition
 
 /** Last time's sets as both-arms weight (one-arm sessions doubled), and how it was done. */
-type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string; arms: 1 | 2 }
+type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string; arms: 1 | 2; unit: WeightUnit }
 
 const fmtNum = (n: number | null | undefined) => (n == null ? '' : String(n))
 
 /** "60 × 8", "60 kg", "× 8" or an empty string. */
-export const fmtSet = (e: SetEntry | undefined) => {
+export const fmtSet = (e: SetEntry | undefined, unit: WeightUnit = 'kg') => {
   if (!e || (e.weight == null && e.reps == null)) return ''
   if (e.weight != null && e.reps != null) return `${e.weight} × ${e.reps}`
-  return e.weight != null ? `${e.weight} kg` : `× ${e.reps}`
+  return e.weight != null ? `${e.weight} ${unit}` : `× ${e.reps}`
 }
 
 export function SessionScreen({ target, onClose }: { target: SessionTarget | null; onClose: () => void }) {
@@ -74,7 +74,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
       for (const s of earlier) {
         const sets = setsByName(s, workouts, key)
         if (sets.length) {
-          out[ex.id] = { sets, date: s.date, condition: s.condition ?? null, note: s.conditionNote?.trim() ?? '', arms: armsByName(s, workouts, key) ?? 2 }
+          out[ex.id] = { sets, date: s.date, condition: s.condition ?? null, note: s.conditionNote?.trim() ?? '', arms: armsByName(s, workouts, key) ?? 2, unit: unitByName(s, workouts, key) ?? 'kg' }
           break
         }
       }
@@ -205,6 +205,7 @@ function ExerciseBlock({
   const removeSet = useStore((s) => s.removeSet)
   const toggleSkip = useStore((s) => s.toggleSkip)
   const setArms = useStore((s) => s.setArms)
+  const setUnit = useStore((s) => s.setUnit)
   const workouts = useStore((s) => s.workouts)
   const removeExtra = useStore((s) => s.removeExtra)
   const defaultSets = useStore((s) => s.gymDefaultSets)
@@ -214,15 +215,23 @@ function ExerciseBlock({
   // One arm at a time or both: this session's choice, else the exercise's usual way (set in Gym workouts).
   const usual = defaultArms(workouts, ex.name)
   const arms: 1 | 2 = session?.arms?.[ex.id] ?? usual
+  // Kilograms or pounds: this session's choice, else the exercise's usual unit.
+  const unit: WeightUnit = session?.units?.[ex.id] ?? defaultUnit(workouts, ex.name)
   const write = (i: number, patch: Partial<SetEntry>) => {
     const id = ensureSession()
     // Record how this session was done with its first set, so a later change of the usual way doesn't alter it.
     if (!session?.arms?.[ex.id]) setArms(id, ex.id, arms)
+    if (!session?.units?.[ex.id]) setUnit(id, ex.id, unit)
     setEntry(id, ex.id, i, patch)
   }
   // Last time is stored as both-arms weight; show it per arm when doing one arm at a time.
-  const perArm = (e: SetEntry | undefined): SetEntry | undefined =>
-    !e || arms === 2 || assisted || e.weight == null ? e : { ...e, weight: Math.round((e.weight / 2) * 100) / 100 }
+  // ...and in this session's unit (it's stored in kilograms), rounded to what plates and pins allow.
+  const perArm = (e: SetEntry | undefined): SetEntry | undefined => {
+    if (!e || e.weight == null) return e
+    const w = arms === 2 || assisted ? e.weight : e.weight / 2
+    const inUnit = convertWeight(w, 'kg', unit)
+    return { ...e, weight: unit === 'lb' ? Math.round(inUnit * 2) / 2 : Math.round(inUnit * 100) / 100 }
+  }
   if (prev) prev = { ...prev, sets: prev.sets.map((e) => perArm(e)!) }
   const cur = session?.sets[ex.id]
   const logged = (cur ?? []).some((e) => e.weight != null || e.reps != null)
@@ -280,8 +289,20 @@ function ExerciseBlock({
     <section className="card exercise">
       {head}
       {prevNote}
-      {!assisted && (
-        <div className="exercise-arms">
+      <div className="exercise-arms">
+        <button
+          type="button"
+          className={cx('arms-toggle', unit === 'lb' && 'is-one')}
+          aria-label={`Weights in ${unit === 'lb' ? 'pounds' : 'kilograms'}. Tap to switch.`}
+          onClick={() => {
+            setUnit(ensureSession(), ex.id, unit === 'lb' ? 'kg' : 'lb')
+            haptic()
+          }}
+        >
+          <IconRepeat size={14} />
+          {unit === 'lb' ? 'lb' : 'kg'}
+        </button>
+        {!assisted && (
           <button
             type="button"
             className={cx('arms-toggle', arms === 1 && 'is-one')}
@@ -294,16 +315,21 @@ function ExerciseBlock({
             <IconRepeat size={14} />
             {arms === 1 ? 'One arm' : 'Both arms'}
           </button>
-          {prev && prev.arms !== arms && <span className="arms-hint">Last time {prev.arms === 1 ? 'one arm' : 'both arms'}, converted</span>}
-          {arms === 1 && !(prev && prev.arms !== arms) && <span className="arms-hint">kg per arm, counts ×2</span>}
-        </div>
-      )}
+        )}
+        {prev && ((!assisted && prev.arms !== arms) || prev.unit !== unit) ? (
+          <span className="arms-hint">
+            Last time {[!assisted && prev.arms !== arms ? (prev.arms === 1 ? 'one arm' : 'both arms') : '', prev.unit !== unit ? `in ${prev.unit}` : ''].filter(Boolean).join(', ')}, converted
+          </span>
+        ) : (
+          !assisted && arms === 1 && <span className="arms-hint">{unit} per arm, counts ×2</span>
+        )}
+      </div>
       <div className="set-grid" role="table" aria-label={`${ex.name} sets`}>
         <div className="set-row set-row-head" role="row">
           <span role="columnheader">Set</span>
           <span role="columnheader">Last time</span>
           <span role="columnheader" title={assisted ? 'Counterweight helping you (kg): less is better' : undefined}>
-            {assisted ? 'Help kg' : arms === 1 ? 'kg / arm' : 'kg'}
+            {assisted ? `Help ${unit}` : arms === 1 ? `${unit} / arm` : unit}
           </span>
           <span role="columnheader">Reps</span>
         </div>
@@ -322,22 +348,22 @@ function ExerciseBlock({
                 type="button"
                 role="cell"
                 className="set-prev num"
-                disabled={!fmtSet(p)}
+                disabled={!fmtSet(p, unit)}
                 onClick={() => {
                   if (!p) return
                   write(i, { weight: p.weight, reps: p.reps })
                   haptic()
                 }}
-                aria-label={fmtSet(p) ? `Copy last time: ${fmtSet(p)}` : 'No previous set'}
+                aria-label={fmtSet(p, unit) ? `Copy last time: ${fmtSet(p, unit)}` : 'No previous set'}
               >
-                {fmtSet(p) || '–'}
+                {fmtSet(p, unit) || '–'}
               </button>
               <NumCell
                 value={kg}
                 carried={kgIsCarried}
                 placeholder=""
                 decimal
-                label={assisted ? `${ex.name} set ${i + 1} assistance in kg` : `${ex.name} set ${i + 1} weight in kg`}
+                label={assisted ? `${ex.name} set ${i + 1} assistance in ${unit}` : `${ex.name} set ${i + 1} weight in ${unit}`}
                 onCommit={(v) => write(i, { weight: v })}
               />
               <NumCell

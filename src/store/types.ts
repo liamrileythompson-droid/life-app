@@ -98,7 +98,11 @@ export interface Exercise {
   name: string
   /** Usually done one arm at a time (1) or both arms (2, the default). Sessions can switch it. */
   arms?: 1 | 2
+  /** Weighed in pounds ('lb') or kilograms ('kg', the default). Sessions can switch it. */
+  unit?: WeightUnit
 }
+
+export type WeightUnit = 'kg' | 'lb'
 
 export interface Workout {
   id: string
@@ -124,6 +128,8 @@ export interface GymSession {
    * One-arm weights are per arm; Statistics doubles them so both ways track as one exercise.
    */
   arms?: Record<string, 1 | 2>
+  /** Weights entered in pounds ('lb') or kilograms ('kg'), by exercise id. Missing = the exercise's usual unit. */
+  units?: Record<string, WeightUnit>
   /** One-off exercises added to this session only; linked across sessions by name. */
   extras?: Exercise[]
   /** Trained (or tried to) while sick or injured: left out of Statistics unless asked for. */

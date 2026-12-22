@@ -1,4 +1,4 @@
-import type { GymCondition, GymSession, SetEntry, Workout } from '../../store'
+import type { GymCondition, GymSession, SetEntry, WeightUnit, Workout } from '../../store'
 
 /** Exercises are linked across workouts and one-offs by name (case and spacing ignored). */
 export const exKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -33,14 +33,38 @@ export function defaultArms(workouts: Workout[], name: string): 1 | 2 {
 export const armsOf = (s: GymSession | undefined, ex: { id: string; name: string }, workouts: Workout[]): 1 | 2 =>
   s?.arms?.[ex.id] ?? defaultArms(workouts, ex.name)
 
+export const KG_PER_LB = 0.45359237
+const round2 = (n: number) => Math.round(n * 100) / 100
+/** Converts a weight between pounds and kilograms (rounded to 0.01). */
+export const convertWeight = (w: number, from: WeightUnit, to: WeightUnit) => (from === to ? w : round2(from === 'lb' ? w * KG_PER_LB : w / KG_PER_LB))
+
+/** The usual unit for an exercise, from its settings in any workout (matched by name). */
+export function defaultUnit(workouts: Workout[], name: string): WeightUnit {
+  const key = exKey(name)
+  return workouts.some((w) => w.exercises.some((e) => e.unit === 'lb' && exKey(e.name) === key)) ? 'lb' : 'kg'
+}
+
+/** The unit a session's weights for an exercise were entered in: what it recorded, else the exercise's usual unit. */
+export const unitOf = (s: GymSession | undefined, ex: { id: string; name: string }, workouts: Workout[]): WeightUnit =>
+  s?.units?.[ex.id] ?? defaultUnit(workouts, ex.name)
+
 /**
- * A session's sets for one exercise as both-arms weight: one-arm weights are doubled, so one-arm and
+ * A session's sets for one exercise in kilograms and as both-arms weight: pounds are converted and one-arm weights are doubled, so one-arm and
  * both-arm sessions compare directly. Assisted exercises (counterweight help) are left as they are.
  */
 export function totalSets(s: GymSession, ex: { id: string; name: string }, workouts: Workout[]): SetEntry[] {
-  const sets = (s.sets[ex.id] ?? []).filter(hasSet)
-  if (isAssisted(ex.name) || armsOf(s, ex, workouts) === 2) return sets
-  return sets.map((e) => (e.weight == null ? e : { ...e, weight: e.weight * 2 }))
+  // Always in kilograms: pounds are converted, so a pound session tracks with kilogram ones.
+  const unit = unitOf(s, ex, workouts)
+  const factor = isAssisted(ex.name) || armsOf(s, ex, workouts) === 2 ? 1 : 2
+  return (s.sets[ex.id] ?? [])
+    .filter(hasSet)
+    .map((e) => (e.weight == null || (unit === 'kg' && factor === 1) ? e : { ...e, weight: round2(convertWeight(e.weight, unit, 'kg') * factor) }))
+}
+
+/** The unit an exercise (by name) was entered in during a session, or null if it wasn't logged there. */
+export function unitByName(s: GymSession, workouts: Workout[], key: string): WeightUnit | null {
+  for (const ex of sessionExercises(s, workouts)) if (exKey(ex.name) === key && (s.sets[ex.id] ?? []).some(hasSet)) return unitOf(s, ex, workouts)
+  return null
 }
 
 /** Sets logged for an exercise name in a session, wherever it appears (workout or one-off), as both-arms weight. */
