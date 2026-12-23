@@ -405,3 +405,12 @@ export const IconExternal: Icon = (p) => (
     <path d="M17 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8.5A1.5 1.5 0 0 1 6 7h4" />
   </Svg>
 )
+
+/** A trophy cup: a personal record. */
+export const IconTrophy: Icon = (p) => (
+  <Svg {...p}>
+    <path d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z" />
+    <path d="M8 6.5H5.5v1a3 3 0 0 0 2.7 3M16 6.5h2.5v1a3 3 0 0 1-2.7 3" />
+    <path d="M12 13.5v3M9 19.5h6M10 16.5h4l.5 3h-5l.5-3Z" />
+  </Svg>
+)

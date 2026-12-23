@@ -420,6 +420,8 @@ export interface Data {
   stamps: Record<string, number>
   /** How many sets each exercise starts with in a workout (more can be added on the day). */
   gymDefaultSets: number
+  /** Rest timer after each set, in seconds (0 = off). */
+  gymRestSeconds: number
   people: Person[]
   notes: Note[]
   noteCategories: NoteCategory[]

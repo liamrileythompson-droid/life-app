@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Segmented } from '../../components/controls'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { Button, IconButton } from '../../components/ui'
-import { IconMinus, IconPlus, IconRepeat, IconTrash } from '../../icons'
+import { IconMinus, IconPlus, IconRepeat, IconTrash, IconTrophy } from '../../icons'
 import { dateKey, fmtDayShort, fmtLongDate, parseKey } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
 import { MAX_SETS, useStore, type GymCondition, type GymSession, type SetEntry, type WeightUnit } from '../../store'
+import { RestBar, useRest } from './RestTimer'
 import { CONDITION_LABEL, armsByName, convertWeight, defaultArms, defaultUnit, exKey, unitByName, isAssisted, knownExerciseNames, setsByName } from './exercises'
 
 export interface SessionTarget {
@@ -21,6 +22,13 @@ const hasValues = (s: GymSession | undefined) =>
 const worthKeeping = (s: GymSession | undefined) => hasValues(s) || !!s?.condition
 
 /** Last time's sets as both-arms weight (one-arm sessions doubled), and how it was done. */
+/** Best ever before this session, in kg as both-arms weight. */
+type Best = { top: number; e1rm: number }
+/** Estimated one-rep max (Epley), as in Statistics. */
+const estOneRm = (w: number, reps: number) => w * (1 + reps / 30)
+/** Sets already celebrated, so a personal best is announced once. */
+const celebrated = new Set<string>()
+
 type Prev = { sets: SetEntry[]; date: string; condition: GymCondition | null; note: string; arms: 1 | 2; unit: WeightUnit }
 
 const fmtNum = (n: number | null | undefined) => (n == null ? '' : String(n))
@@ -39,6 +47,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
   const deleteSession = useStore((s) => s.deleteSession)
   const addExtra = useStore((s) => s.addExtra)
   const setCondition = useStore((s) => s.setSessionCondition)
+  const resting = useRest((s) => s.endsAt !== null || s.doneAt !== null)
 
   // The session id is created on the first change, so opening a workout never leaves an empty log.
   const [createdId, setCreatedId] = useState<string | null>(null)
@@ -82,6 +91,26 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
     return out
   }, [sessions, sessionId, t, items, workouts])
 
+  /** Each exercise's best before this session (kg, both arms): heaviest weight and best est. 1RM. */
+  const best = useMemo(() => {
+    const out: Record<string, Best> = {}
+    if (!t) return out
+    const earlier = sessions.filter((s) => s.id !== sessionId && s.date <= t.date)
+    for (const ex of items) {
+      const key = exKey(ex.name)
+      let top = 0
+      let e1 = 0
+      for (const s of earlier)
+        for (const e of setsByName(s, workouts, key)) {
+          if (e.weight == null) continue
+          top = Math.max(top, e.weight)
+          if (e.reps) e1 = Math.max(e1, estOneRm(e.weight, e.reps))
+        }
+      if (top > 0) out[ex.id] = { top, e1rm: e1 }
+    }
+    return out
+  }, [sessions, sessionId, t, items, workouts])
+
   if (!t || !workout) return null
 
   const ensureSession = () => {
@@ -92,6 +121,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
   }
 
   const close = (finished: boolean) => {
+    useRest.getState().stop()
     const s = useStore.getState().gymSessions.find((x) => x.id === sessionId)
     if (s && !worthKeeping(s)) deleteSession(s.id)
     else if (finished && s) toast('Workout saved')
@@ -106,6 +136,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
       open={!!target}
       onClose={() => close(true)}
       title={workout.name}
+      footer={resting ? <RestBar /> : undefined}
       actions={
         worthKeeping(session) ? <IconButton label="Delete this workout log" icon={IconTrash} onClick={() => setConfirm(true)} /> : undefined
       }
@@ -150,6 +181,7 @@ export function SessionScreen({ target, onClose }: { target: SessionTarget | nul
             ex={ex}
             session={session}
             prev={previous[ex.id]}
+            best={best[ex.id]}
             skipped={!!session?.skipped?.includes(ex.id)}
             ensureSession={ensureSession}
           />
@@ -191,12 +223,14 @@ function ExerciseBlock({
   ex,
   session,
   prev,
+  best,
   skipped,
   ensureSession,
 }: {
   ex: { id: string; name: string; oneOff: boolean }
   session: GymSession | undefined
   prev: Prev | undefined
+  best: Best | undefined
   skipped: boolean
   ensureSession: () => string
 }) {
@@ -217,7 +251,10 @@ function ExerciseBlock({
   const arms: 1 | 2 = session?.arms?.[ex.id] ?? usual
   // Kilograms or pounds: this session's choice, else the exercise's usual unit.
   const unit: WeightUnit = session?.units?.[ex.id] ?? defaultUnit(workouts, ex.name)
+  const restSeconds = useStore((s) => s.gymRestSeconds)
   const write = (i: number, patch: Partial<SetEntry>) => {
+    // Logging a set's reps (for the first time) starts the rest timer.
+    if (patch.reps != null && cur?.[i]?.reps == null) useRest.getState().start(restSeconds, `${ex.name} · set ${i + 1}`)
     const id = ensureSession()
     // Record how this session was done with its first set, so a later change of the usual way doesn't alter it.
     if (!session?.arms?.[ex.id]) setArms(id, ex.id, arms)
@@ -236,6 +273,18 @@ function ExerciseBlock({
   const cur = session?.sets[ex.id]
   const logged = (cur ?? []).some((e) => e.weight != null || e.reps != null)
   const rows = Math.max(defaultSets, cur?.length ?? 0)
+  /*
+   * Personal bests: a logged set that beats every earlier session, by weight or by est. 1RM
+   * (more reps at a weight). Compared in kg as both-arms weight, so units and one-arm work count
+   * fairly. Assisted exercises (less help is better) and first-ever sessions aren't marked.
+   */
+  const prKind = (e: SetEntry | undefined): 'weight' | 'reps' | null => {
+    if (!best || assisted || !e || e.weight == null || !e.reps) return null
+    const kg = convertWeight(e.weight, unit, 'kg') * (arms === 1 ? 2 : 1)
+    if (kg > best.top + 0.01) return 'weight'
+    if (estOneRm(kg, e.reps) > best.e1rm + 0.01) return 'reps'
+    return null
+  }
   /* kg carried over: last time's weight for this set, else the set above (this session), else last time's final set. */
   const carried: Array<number | null> = []
   for (let i = 0; i < rows; i++) {
@@ -244,6 +293,34 @@ function ExerciseBlock({
       own ?? prev?.sets[i]?.weight ?? (i > 0 ? carried[i - 1] : null) ?? [...(prev?.sets ?? [])].reverse().find((e) => e.weight != null)?.weight ?? null,
     )
   }
+
+  // Announce a new personal best once, a moment after it's logged (so "1" on the way to "10" isn't announced).
+  // Personal bests already there when the workout is opened aren't announced again.
+  const prSets = (cur ?? []).map((e, i) => (prKind(e) ? i : -1)).filter((i) => i >= 0)
+  const prKey = session ? prSets.map((i) => `${session.id}:${ex.id}:${i}`).join('|') : ''
+  const firstRun = useRef(true)
+  const latest = useRef({ cur, unit, arms })
+  latest.current = { cur, unit, arms }
+  useEffect(() => {
+    const keys = prKey ? prKey.split('|') : []
+    if (firstRun.current) {
+      firstRun.current = false
+      keys.forEach((k) => celebrated.add(k))
+      return
+    }
+    const fresh = keys.filter((k) => !celebrated.has(k))
+    if (!fresh.length) return
+    const id = window.setTimeout(() => {
+      fresh.forEach((k) => celebrated.add(k))
+      const i = Number(fresh[fresh.length - 1].split(':').pop())
+      const { cur: now, unit: u, arms: a } = latest.current
+      const e = now?.[i]
+      if (!e || e.weight == null || !e.reps) return
+      haptic(30)
+      toast(`New personal best · ${ex.name} ${e.weight} ${u}${a === 1 ? ' per arm' : ''} × ${e.reps}`)
+    }, 1200)
+    return () => window.clearTimeout(id)
+  }, [prKey, ex.name])
 
   const head = (
     <div className="exercise-head">
@@ -339,10 +416,11 @@ function ExerciseBlock({
           const done = c?.reps != null
           const kg = carried[i]
           const kgIsCarried = c?.weight == null && kg != null
+          const pr = prKind(c)
           return (
-            <div key={i} className={cx('set-row', done && 'is-done')} role="row">
-              <span className="set-num num" role="cell">
-                {i + 1}
+            <div key={i} className={cx('set-row', done && 'is-done', pr && 'is-pr')} role="row">
+              <span className="set-num num" role="cell" title={pr ? (pr === 'weight' ? 'Personal best: heaviest yet' : 'Personal best: most reps at this weight') : undefined}>
+                {pr ? <IconTrophy size={16} aria-label="Personal best" /> : i + 1}
               </span>
               <button
                 type="button"

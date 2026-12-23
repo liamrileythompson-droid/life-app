@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton, Row, TextField } from '../../components/ui'
-import { AddRow, Stepper } from '../../components/controls'
+import { AddRow, Picker, Stepper } from '../../components/controls'
 import { IconClose, IconPlus } from '../../icons'
 import { MAX_SETS, useStore } from '../../store'
 
@@ -13,6 +13,8 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
   const addWorkout = useStore((s) => s.addWorkout)
   const defaultSets = useStore((s) => s.gymDefaultSets)
   const setDefaultSets = useStore((s) => s.setGymDefaultSets)
+  const restSeconds = useStore((s) => s.gymRestSeconds)
+  const setRestSeconds = useStore((s) => s.setGymRestSeconds)
   const [editId, setEditId] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -44,6 +46,18 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
           />
         </div>
         <p className="group-footnote">How many sets each exercise starts with. During a workout, tap Add set under an exercise for an extra one.</p>
+      </section>
+      <section className="group">
+        <Picker<string>
+          label="Rest timer"
+          value={String(restSeconds)}
+          onChange={(v) => setRestSeconds(Number(v))}
+          options={[
+            { value: '0', label: 'Off' },
+            ...[45, 60, 75, 90, 120, 150, 180, 240, 300].map((n) => ({ value: String(n), label: n < 60 ? `${n} sec` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')} min` })),
+          ]}
+        />
+        <p className="group-footnote">Starts when you enter a set's reps, then buzzes and chimes when it's time for the next set. Add or take off 15 seconds as you go.</p>
       </section>
       <p className="screen-hint">Tap a workout to change its exercises.</p>
       <div className="group-card">

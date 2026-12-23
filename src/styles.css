@@ -7317,3 +7317,119 @@ html.no-pull body {
 .ex-edit .arms-toggle + .arms-toggle {
   margin-left: 6px;
 }
+
+/* =====================================================================
+   Gym: rest timer (bottom of the workout)
+   ===================================================================== */
+.rest-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  animation: rest-in 0.28s var(--ease);
+}
+@keyframes rest-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.rest-ring {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  transform: rotate(-90deg);
+}
+.rest-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+.rest-ring-track {
+  stroke: var(--surface-3);
+}
+.rest-ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear;
+}
+.rest-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rest-time {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.rest-bar.is-ending .rest-time {
+  color: var(--accent);
+}
+.rest-label {
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rest-actions {
+  display: flex;
+  gap: 6px;
+}
+.rest-btn {
+  min-width: 48px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.rest-btn:active {
+  transform: scale(0.96);
+}
+.rest-btn-skip {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rest-bar.is-done {
+  gap: 10px;
+}
+.rest-done-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+  animation: rest-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rest-pulse {
+  50% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+.rest-done-text {
+  flex: 1;
+  font-weight: 650;
+  font-size: 15px;
+}
+
+/* Gym: personal best on a set */
+.set-row.is-pr .set-num {
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: pr-pop 0.5s var(--ease);
+}
+@keyframes pr-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}

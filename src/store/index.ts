@@ -81,6 +81,7 @@ export function defaultData(): Data {
     ],
     gymSessions: [],
     gymDefaultSets: DEFAULT_SETS,
+    gymRestSeconds: 90,
     people: [],
     notes: [],
     noteCategories: DEFAULT_NOTE_CATEGORIES.map((c) => ({ ...c })),
@@ -185,6 +186,7 @@ interface Actions {
   /** Removes one set row from an exercise in a session. */
   removeSet: (sessionId: string, exerciseId: string, index: number) => void
   setGymDefaultSets: (n: number) => void
+  setGymRestSeconds: (n: number) => void
   deleteSession: (id: string) => void
   toggleSkip: (sessionId: string, exerciseId: string) => void
   /** One arm at a time (1) or both arms (2) for an exercise in a session. */
@@ -647,6 +649,7 @@ export const useStore = create<Store>()(
           }),
         })),
 
+      setGymRestSeconds: (n) => setState({ gymRestSeconds: Math.min(600, Math.max(0, Math.round(n))) }),
       setGymDefaultSets: (n) => setState({ gymDefaultSets: Math.min(MAX_SETS, Math.max(1, Math.round(n))) }),
 
       deleteSession: (id) => setState((s) => ({ gymSessions: s.gymSessions.filter((g) => g.id !== id) })),
@@ -1181,6 +1184,8 @@ export function normalize(raw: Partial<Data> & { longTermEnabled?: boolean }): D
   // the old fixed-4-sets layout (so a logged 3-set exercise shows 3 rows).
   const n = Number(d.gymDefaultSets)
   d.gymDefaultSets = Number.isFinite(n) && n >= 1 ? Math.min(MAX_SETS, Math.round(n)) : DEFAULT_SETS
+  const rest = Number(d.gymRestSeconds)
+  d.gymRestSeconds = Number.isFinite(rest) && rest >= 0 ? Math.min(600, Math.round(rest)) : 90
   const isEmpty = (e: SetEntry | undefined) => !e || (e.weight == null && e.reps == null)
   d.gymSessions = d.gymSessions.map((g) => {
     const sets: Record<string, SetEntry[]> = {}
