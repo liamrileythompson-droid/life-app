@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { Confirm, Screen, Sheet } from '../../components/overlays'
 import { SortableList } from '../../components/SortableList'
 import { Button, IconButton, Row, TextField } from '../../components/ui'
-import { AddRow, Picker, Stepper, Switch } from '../../components/controls'
-import { lockSoundOn, setLockSound } from './RestTimer'
+import { AddRow, Picker, Stepper } from '../../components/controls'
 import { IconClose, IconPlus } from '../../icons'
 import { MAX_SETS, useStore } from '../../store'
 
@@ -16,7 +15,6 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
   const setDefaultSets = useStore((s) => s.setGymDefaultSets)
   const restSeconds = useStore((s) => s.gymRestSeconds)
   const setRestSeconds = useStore((s) => s.setGymRestSeconds)
-  const [lockOn, setLockOn] = useState(lockSoundOn)
   const [editId, setEditId] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -59,15 +57,7 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
             ...[45, 60, 75, 90, 120, 150, 180, 240, 300].map((n) => ({ value: String(n), label: n < 60 ? `${n} sec` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')} min` })),
           ]}
         />
-        {restSeconds > 0 && (
-          <div className="group-card">
-            <Row label="Beep when phone is locked" detail={<Switch checked={lockOn} onChange={(v) => (setLockSound(v), setLockOn(v))} label="Beep when phone is locked" />} />
-          </div>
-        )}
-        <p className="group-footnote">
-          Starts when you enter a set's reps, then buzzes and chimes when it's time for the next set. Add or take off 15 seconds as you go. The screen stays on while you rest.
-          {restSeconds > 0 && ' Beep when locked sets the chime up ahead, so it can sound with the phone locked. It plays over your music.'}
-        </p>
+        <p className="group-footnote">Starts when you enter a set's reps, then buzzes and beeps when it's time for the next set. Add or take off 15 seconds as you go. The screen stays on while you rest.</p>
       </section>
       <p className="screen-hint">Tap a workout to change its exercises.</p>
       <div className="group-card">

@@ -55,29 +55,10 @@ export const useRest = create<RestState>()((set, get) => ({
   },
 }))
 
-/* ---------- Beep when the phone is locked ----------
- * The end chime is scheduled ahead of time on the browser's sound engine, which keeps
- * time on its own, so it can sound even while the app's code is paused. It plays over
- * your music rather than taking over from it. A whisper-quiet tone keeps the sound
- * engine running during the rest. Setting kept on this device only; on by default.
+/* ---------- The end beep ----------
+ * Scheduled ahead on the browser's sound engine, so it lands on time and plays over
+ * your music. (A locked Android phone pauses web apps, so it can't sound then.)
  */
-const LOCK_KEY = 'life.restLockSound'
-export const lockSoundOn = () => {
-  try {
-    return localStorage.getItem(LOCK_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-export const setLockSound = (on: boolean) => {
-  try {
-    localStorage.setItem(LOCK_KEY, on ? '1' : '0')
-  } catch {
-    /* private mode */
-  }
-  if (!on) lockTrack.stop()
-}
-
 const lockTrack = (() => {
   let nodes: AudioScheduledSourceNode[] = []
   /** Sound-engine time the chime is due, or null. */
@@ -100,21 +81,11 @@ const lockTrack = (() => {
     stop,
     play(seconds: number) {
       stop()
-      if (!lockSoundOn() || !ctx) return
+      if (!ctx) return
       try {
-        const now = ctx.currentTime
-        const t0 = now + seconds
+        const t0 = ctx.currentTime + seconds
         dueAt = t0
-        // Keep-alive: a 30 Hz tone far too quiet to hear, until the chime has played.
-        const hum = ctx.createOscillator()
-        const hg = ctx.createGain()
-        hum.frequency.value = 30
-        hg.gain.value = 0.0006
-        hum.connect(hg).connect(ctx.destination)
-        hum.start(now)
-        hum.stop(t0 + 3.5)
-        nodes.push(hum)
-        nodes.push(...chimeAt(t0, 3))
+        nodes.push(...chimeAt(t0))
       } catch {
         /* no audio */
       }
@@ -140,7 +111,7 @@ async function keepAwake(on: boolean) {
   }
 }
 
-/* ---------- Sound: a short two-note chime made in the browser (no files to load) ---------- */
+/* ---------- Sound: a short beep made in the browser (no files to load) ---------- */
 
 let ctx: AudioContext | null = null
 const running = () => !!ctx && ctx.state === 'running'
@@ -199,7 +170,7 @@ function backupChime() {
   try {
     if (!backup) {
       const rate = 16000
-      const n = Math.ceil(2.3 * rate)
+      const n = Math.ceil(0.8 * rate)
       const buf = new ArrayBuffer(44 + n * 2)
       const v = new DataView(buf)
       const str = (o: number, x: string) => [...x].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)))
@@ -218,8 +189,8 @@ function backupChime() {
       for (let i = 0; i < n; i++) {
         const t = i / rate
         let x = 0
-        for (let r = 0; r < 2; r++)
-          for (const [k, f] of [880, 1318.5].entries()) {
+        for (let r = 0; r < 1; r++)
+          for (const [k, f] of [1046.5].entries()) {
             const tt = t - r * 1.05 - k * 0.16
             if (tt > 0 && tt < 0.5) x += Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 7) * Math.min(1, tt * 60)
           }
@@ -233,12 +204,12 @@ function backupChime() {
   }
 }
 
-/** Schedules the two-note chime `times` times from sound-engine time t0; returns the nodes. */
+/** Schedules the beep `times` times from sound-engine time t0; returns the nodes. */
 function chimeAt(t0: number, times = 1): OscillatorNode[] {
   const out: OscillatorNode[] = []
   if (!ctx) return out
   for (let r = 0; r < times; r++) {
-    for (const [i, freq] of [880, 1318.5].entries()) {
+    for (const [i, freq] of [1046.5].entries()) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.type = 'sine'
@@ -298,7 +269,7 @@ export function RestBar() {
     if (lockTrack.pending()) {
       lockTrack.stop()
       if (document.visibilityState === 'visible') chime()
-    } else if (!lockSoundOn() && document.visibilityState === 'visible') chime()
+    }
     useRest.setState({ endsAt: null, doneAt: Date.now() })
     void keepAwake(false)
   }, [now, endsAt])
