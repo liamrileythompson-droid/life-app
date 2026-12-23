@@ -8,6 +8,7 @@ import { IconPeople } from '../icons'
 import { toast } from '../lib/toast'
 import { cx } from '../lib/util'
 import { useStore, type Person, type PersonStatus } from '../store'
+import { useJump } from '../lib/jump'
 
 type Filter = 'All' | PersonStatus
 const STATUSES: PersonStatus[] = ['Member', 'Regular', 'New']
@@ -29,6 +30,10 @@ export function PeoplePage() {
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Person | 'new' | null>(null)
+  useJump('people', (id) => {
+    const p = useStore.getState().people.find((x) => x.id === id)
+    if (p) setEditing(p)
+  })
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { All: people.length, Member: 0, Regular: 0, New: 0 }

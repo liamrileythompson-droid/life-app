@@ -5,6 +5,7 @@ import { Button, Empty, IconButton, PageHeader, TextField } from '../components/
 import { IconClose, IconEdit, IconPlus, IconStories, IconTrash } from '../icons'
 import { toast } from '../lib/toast'
 import { useStore, type Story, type StoryInput } from '../store'
+import { useJump } from '../lib/jump'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -28,6 +29,7 @@ export function StoriesPage() {
   const stories = useStore((s) => s.stories)
   const [query, setQuery] = useState('')
   const [viewId, setViewId] = useState<string | null>(null)
+  useJump('stories', setViewId)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
 
   const shown = useMemo(() => {

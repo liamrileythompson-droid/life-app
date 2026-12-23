@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconMore, IconSettings, IconSidebar, type Icon } from './icons'
+import { IconMore, IconSearch, IconSettings, IconSidebar, type Icon } from './icons'
 import { useToast } from './lib/toast'
 import { useIsDesktop } from './lib/desktop'
 import { bootSync, syncNow } from './sync/client'
@@ -9,6 +9,7 @@ import { PAGES } from './pages/registry'
 import { SettingsPage } from './pages/Settings'
 import { barPagesOf, migrateNotebooks, startChangeStamps, useStore, type PageId } from './store'
 import { Sheet } from './components/overlays'
+import { GlobalSearch } from './components/GlobalSearch'
 
 type TabId = PageId | 'more' | 'settings'
 
@@ -56,6 +57,18 @@ function Shell() {
   const tab: TabId = tabPref === 'settings' || order.includes(tabPref as PageId) ? tabPref : order[0] ?? 'settings'
   const barChoice = useStore((s) => s.barPages)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  // Ctrl/⌘+K opens Search from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const mainRef = useRef<HTMLElement>(null)
   const desktop = useIsDesktop()
   const [sideOpen, setSideOpen] = useState(() => {
@@ -147,6 +160,11 @@ function Shell() {
               <IconSidebar size={20} />
             </button>
           </div>
+          <button type="button" className="side-search" onClick={() => setSearchOpen(true)} title="Search (Ctrl+K)">
+            <IconSearch size={18} />
+            <span>Search</span>
+            <kbd>{navigator.platform.toLowerCase().includes('mac') ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
           <div className="side-items">
             {pages.map((p) => (
               <NavItem key={p.id} {...p} />
@@ -161,6 +179,7 @@ function Shell() {
           {current === 'settings' ? <SettingsPage /> : content}
         </main>
         <Toast />
+        <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} pages={order} onGo={(p) => go(p)} />
       </div>
     )
   }
@@ -189,6 +208,18 @@ function Shell() {
       </nav>
 
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+        <button
+          type="button"
+          className="more-search"
+          onClick={() => {
+            setMoreOpen(false)
+            // After More's back-gesture entry is cleared, so the back gesture then closes Search.
+            window.setTimeout(() => setSearchOpen(true), 160)
+          }}
+        >
+          <IconSearch size={20} />
+          <span>Search everything</span>
+        </button>
         <div className="more-grid">
           {[...inMore.map((id) => ({ id: id as TabId, label: PAGES[id].label, icon: PAGES[id].icon })), { id: 'settings' as TabId, label: 'Settings', icon: IconSettings }].map(
             ({ id, label, icon: I }) => (
@@ -202,6 +233,7 @@ function Shell() {
       </Sheet>
 
       <Toast />
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} pages={order} onGo={(p) => go(p)} />
     </div>
   )
 }

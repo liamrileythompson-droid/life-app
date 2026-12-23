@@ -17,6 +17,7 @@ import { toast } from '../../lib/toast'
 import { cx, haptic, moveItem } from '../../lib/util'
 import { NOTE_TRASH_DAYS, useStore, type Note, type NoteSection } from '../../store'
 import { OneNoteImport } from './OneNoteImport'
+import { useJump } from '../../lib/jump'
 
 /*
  * Notes, filed like OneNote: notebooks (Personal, Business, Ministry) hold sections,
@@ -272,6 +273,14 @@ function NotesColumns() {
   const [menu, setMenu] = useState<NoteSection | null>(null)
   const [importing, setImporting] = useState(false)
   const results = useSearch(query)
+  useJump('notes', (id) => {
+    const n = useStore.getState().notes.find((x) => x.id === id && !x.trashedAt)
+    if (!n) return
+    setPlace({ categoryId: n.categoryId, sectionId: n.sectionId ?? null })
+    setTrashView(false)
+    setQuery('')
+    setSelected({ id, fresh: false })
+  })
 
   const go = (p: Place) => {
     setPlace(p)
@@ -380,6 +389,12 @@ function NotesPhone() {
   const [trashOpen, setTrashOpen] = useState(false)
   const [importing, setImporting] = useState(false)
   const results = useSearch(query)
+  useJump('notes', (id) => {
+    const n = useStore.getState().notes.find((x) => x.id === id && !x.trashedAt)
+    if (!n) return
+    setPlace({ categoryId: n.categoryId, sectionId: n.sectionId ?? null })
+    setPage({ id, fresh: false })
+  })
   const live = notes.filter((n) => !n.trashedAt)
   const trashCount = notes.filter((n) => n.trashedAt).length
 

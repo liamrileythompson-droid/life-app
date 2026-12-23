@@ -7,7 +7,7 @@ import { cx } from '../lib/util'
 import { Button, IconButton } from './ui'
 
 /** Keeps an overlay mounted long enough to play its closing animation. */
-function usePresence(open: boolean, ms = 240) {
+export function usePresence(open: boolean, ms = 240) {
   const [render, setRender] = useState(open)
   const [shown, setShown] = useState(false)
   useEffect(() => {

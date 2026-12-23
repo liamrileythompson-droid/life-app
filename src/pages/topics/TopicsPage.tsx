@@ -8,6 +8,7 @@ import { useIsDesktop } from '../../lib/desktop'
 import { cx } from '../../lib/util'
 import { useStore, type MinistryTopic, type TopicPassage, type TopicStatus } from '../../store'
 import { EsvKeyForm, EsvText, useEsvFill } from './EsvParts'
+import { useJump } from '../../lib/jump'
 
 /*
  * Ministry Topics: a sortable, filterable table of topics. Open one for its
@@ -81,6 +82,7 @@ export function TopicsPage() {
   const [prefs, setPrefs] = usePrefs()
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  useJump('topics', setOpenId)
 
   // Starter topics, once; or the second starter set over untouched first-set topics (loaded only when needed).
   useEffect(() => {

@@ -9,6 +9,7 @@ import { dateKey, fmtShortDate, parseKey, useToday } from '../../lib/date'
 import { toast } from '../../lib/toast'
 import { cx, haptic } from '../../lib/util'
 import { GENERAL, useStore, type Prayer } from '../../store'
+import { useJump } from '../../lib/jump'
 
 /*
  * Prayer: ticking a prayer means "prayed for today" (it resets each day).
@@ -47,6 +48,10 @@ export function PrayerPage() {
   const view = views.includes(viewPref) ? viewPref : 'all'
   const [editing, setEditing] = useState<Prayer | 'new' | 'new-answered' | null>(null)
   const [editingCats, setEditingCats] = useState(false)
+  useJump('prayer', (id) => {
+    const p = useStore.getState().prayers.find((x) => x.id === id)
+    if (p) setEditing(p)
+  })
   const [showPrayed, setShowPrayed] = useState(false)
 
   const choose = (v: View) => {

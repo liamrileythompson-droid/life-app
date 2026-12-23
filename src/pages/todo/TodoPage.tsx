@@ -13,6 +13,7 @@ import { ListsEditor } from './ListsEditor'
 import { QuickAdd } from './QuickAdd'
 import { TaskDetail } from './TaskDetail'
 import { SortableTasks, TaskRow } from './TaskRow'
+import { useJump } from '../../lib/jump'
 
 type View = 'today' | ListId
 const VIEW_KEY = 'life.todoView'
@@ -42,6 +43,7 @@ function TodoMobile() {
   const [viewPref, setViewPref] = useState<View>(readView)
   const view: View = views.includes(viewPref) ? viewPref : (lists[0]?.id ?? 'today')
   const [openId, setOpenId] = useState<string | null>(null)
+  useJump('todo', setOpenId)
   const [adding, setAdding] = useState(false)
   const [editingLists, setEditingLists] = useState(false)
 
@@ -231,6 +233,7 @@ function TodoBoard() {
   const today = useToday()
   const todayK = dateKey(today)
   const [openId, setOpenId] = useState<string | null>(null)
+  useJump('todo', setOpenId)
   const [editingLists, setEditingLists] = useState(false)
 
   const lists = allLists.filter((l) => !l.hidden)

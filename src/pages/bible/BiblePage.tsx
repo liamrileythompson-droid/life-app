@@ -9,6 +9,7 @@ import { cx } from '../../lib/util'
 import { useStore, type BibleProgress, type TopicStatus } from '../../store'
 import { EsvKeyForm, EsvText, useEsvFill } from '../topics/EsvParts'
 import type { BibleBook } from './books'
+import { useJump } from '../../lib/jump'
 
 /*
  * Bible Overview: every book of the Bible with the key facts worth knowing by
@@ -59,6 +60,7 @@ export function BiblePage() {
   const [prefs, setPrefsState] = useState(readPrefs)
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  useJump('bible', setOpenId)
   const progress = useProgress()
   const topRef = useRef<HTMLDivElement>(null)
 

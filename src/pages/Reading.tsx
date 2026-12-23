@@ -8,6 +8,7 @@ import { toast } from '../lib/toast'
 import { cx } from '../lib/util'
 import { useStore, type Book, type BookInput, type BookStatus } from '../store'
 import { ReadingStats } from './ReadingStats'
+import { useJump } from '../lib/jump'
 
 const STATUS_LABEL: Record<BookStatus, string> = { reading: 'Reading', finished: 'Finished', want: 'Want to read' }
 
@@ -17,6 +18,10 @@ export function ReadingPage() {
   const books = useStore((s) => s.books)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Book | 'new' | null>(null)
+  useJump('reading', (id) => {
+    const b = useStore.getState().books.find((x) => x.id === id)
+    if (b) setEditing(b)
+  })
   const [statsOpen, setStatsOpen] = useState(false)
 
   const q = query.trim().toLowerCase()
