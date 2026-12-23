@@ -31,7 +31,7 @@ export const useRest = create<RestState>()((set, get) => ({
     if (seconds <= 0) return
     unlockAudio()
     set({ endsAt: Date.now() + seconds * 1000, total: seconds, label, doneAt: null })
-    lockTrack.play(seconds, label)
+    lockTrack.play(seconds)
     void keepAwake(true)
   },
   add: (seconds) => {
@@ -46,7 +46,7 @@ export const useRest = create<RestState>()((set, get) => ({
       return
     }
     set({ endsAt: Date.now() + next * 1000, total: Math.max(total + seconds, next, 1) })
-    lockTrack.play(next, get().label)
+    lockTrack.play(next)
   },
   stop: () => {
     set({ endsAt: null, doneAt: null })
@@ -56,10 +56,10 @@ export const useRest = create<RestState>()((set, get) => ({
 }))
 
 /* ---------- Beep when the phone is locked ----------
- * A web app's code is paused while the phone is locked, so a timer can't make a sound then.
- * Media keeps playing, though: so the rest is played as an audio track, near-silent until
- * the end, then the chime. Android shows it on the lock screen with a Skip button.
- * Setting kept on this device only ('life.restLockSound'); on by default.
+ * The end chime is scheduled ahead of time on the browser's sound engine, which keeps
+ * time on its own, so it can sound even while the app's code is paused. It plays over
+ * your music rather than taking over from it. A whisper-quiet tone keeps the sound
+ * engine running during the rest. Setting kept on this device only; on by default.
  */
 const LOCK_KEY = 'life.restLockSound'
 export const lockSoundOn = () => {
@@ -78,92 +78,46 @@ export const setLockSound = (on: boolean) => {
   if (!on) lockTrack.stop()
 }
 
-const RATE = 8000
-/** An 8-bit mono WAV: `wait` seconds of near-silence, then the chime three times. */
-function restWav(wait: number): Blob {
-  const chimeLen = 3.2
-  const n = Math.ceil((wait + chimeLen) * RATE)
-  const buf = new ArrayBuffer(44 + n)
-  const v = new DataView(buf)
-  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
-  str(0, 'RIFF')
-  v.setUint32(4, 36 + n, true)
-  str(8, 'WAVEfmt ')
-  v.setUint32(16, 16, true)
-  v.setUint16(20, 1, true)
-  v.setUint16(22, 1, true)
-  v.setUint32(24, RATE, true)
-  v.setUint32(28, RATE, true)
-  v.setUint16(32, 1, true)
-  v.setUint16(34, 8, true)
-  str(36, 'data')
-  v.setUint32(40, n, true)
-  const bytes = new Uint8Array(buf, 44)
-  const start = Math.floor(wait * RATE)
-  // Near-silence, not true silence, so the phone treats it as something playing.
-  for (let i = 0; i < start; i++) bytes[i] = 128 + (i % 2)
-  for (let i = start; i < n; i++) {
-    const t = (i - start) / RATE
-    const rep = t % 1.05
-    let x = 0
-    for (const [k, f] of [880, 1318.5].entries()) {
-      const tt = rep - k * 0.16
-      if (tt > 0 && tt < 0.5) x += Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 7) * Math.min(1, tt * 60)
-    }
-    bytes[i] = Math.max(0, Math.min(255, Math.round(128 + x * 70)))
-  }
-  return new Blob([buf], { type: 'audio/wav' })
-}
-
 const lockTrack = (() => {
-  let el: HTMLAudioElement | null = null
-  let url: string | null = null
-  const clear = () => {
-    if (url) URL.revokeObjectURL(url)
-    url = null
-  }
-  const ms = () => (typeof navigator !== 'undefined' ? navigator.mediaSession : undefined)
-  return {
-    playing: () => !!el && !el.paused && !el.ended,
-    play(seconds: number, label: string) {
-      if (!lockSoundOn()) return
+  let nodes: AudioScheduledSourceNode[] = []
+  /** Sound-engine time the chime is due, or null. */
+  let dueAt: number | null = null
+  const stop = () => {
+    for (const n of nodes) {
       try {
-        el ??= new Audio()
-        el.pause()
-        clear()
-        url = URL.createObjectURL(restWav(seconds))
-        el.src = url
-        el.onended = () => {
-          clear()
-          const m = ms()
-          if (m) m.playbackState = 'none'
-        }
-        void el.play().catch(() => {})
-        const m = ms()
-        if (m) {
-          m.metadata = new MediaMetadata({ title: 'Rest timer', artist: label || 'Gym', album: 'Life' })
-          m.playbackState = 'playing'
-          const skip = () => useRest.getState().stop()
-          for (const a of ['pause', 'stop', 'nexttrack'] as MediaSessionAction[]) {
-            try {
-              m.setActionHandler(a, skip)
-            } catch {
-              /* unsupported action */
-            }
-          }
-        }
+        n.stop()
+        n.disconnect()
       } catch {
-        /* no media playback */
+        /* already stopped */
       }
-    },
-    stop() {
-      if (!el) return
-      el.pause()
-      el.removeAttribute('src')
-      el.load()
-      clear()
-      const m = ms()
-      if (m) m.playbackState = 'none'
+    }
+    nodes = []
+    dueAt = null
+  }
+  return {
+    /** True while a scheduled chime is still to come. */
+    pending: () => dueAt != null && !!ctx && ctx.currentTime < dueAt - 0.5,
+    stop,
+    play(seconds: number) {
+      stop()
+      if (!lockSoundOn() || !ctx) return
+      try {
+        const now = ctx.currentTime
+        const t0 = now + seconds
+        dueAt = t0
+        // Keep-alive: a 30 Hz tone far too quiet to hear, until the chime has played.
+        const hum = ctx.createOscillator()
+        const hg = ctx.createGain()
+        hum.frequency.value = 30
+        hg.gain.value = 0.0006
+        hum.connect(hg).connect(ctx.destination)
+        hum.start(now)
+        hum.stop(t0 + 3.5)
+        nodes.push(hum)
+        nodes.push(...chimeAt(t0, 3))
+      } catch {
+        /* no audio */
+      }
     },
   }
 })()
@@ -201,23 +155,32 @@ function unlockAudio() {
   }
 }
 
-function chime() {
-  try {
-    if (!ctx) return
-    const t0 = ctx.currentTime + 0.02
+/** Schedules the two-note chime `times` times from sound-engine time t0; returns the nodes. */
+function chimeAt(t0: number, times = 1): OscillatorNode[] {
+  const out: OscillatorNode[] = []
+  if (!ctx) return out
+  for (let r = 0; r < times; r++) {
     for (const [i, freq] of [880, 1318.5].entries()) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.type = 'sine'
       osc.frequency.value = freq
-      const t = t0 + i * 0.16
+      const t = t0 + r * 1.05 + i * 0.16
       gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.02)
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45)
       osc.connect(gain).connect(ctx.destination)
       osc.start(t)
       osc.stop(t + 0.5)
+      out.push(osc)
     }
+  }
+  return out
+}
+
+function chime() {
+  try {
+    if (ctx) chimeAt(ctx.currentTime + 0.02)
   } catch {
     /* no audio */
   }
@@ -251,8 +214,12 @@ export function RestBar() {
     } catch {
       /* not supported */
     }
-    // The track plays its own chime; only chime here when it isn't playing.
-    if (document.visibilityState === 'visible' && !lockTrack.playing()) chime()
+    // The scheduled chime normally plays on time by itself. If the sound engine was
+    // paused (so it hasn't played yet), play it now instead.
+    if (lockTrack.pending()) {
+      lockTrack.stop()
+      if (document.visibilityState === 'visible') chime()
+    } else if (!lockSoundOn() && document.visibilityState === 'visible') chime()
     useRest.setState({ endsAt: null, doneAt: Date.now() })
     void keepAwake(false)
   }, [now, endsAt])

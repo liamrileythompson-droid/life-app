@@ -66,7 +66,7 @@ export function WorkoutsEditor({ open, onClose }: { open: boolean; onClose: () =
         )}
         <p className="group-footnote">
           Starts when you enter a set's reps, then buzzes and chimes when it's time for the next set. Add or take off 15 seconds as you go. The screen stays on while you rest.
-          {restSeconds > 0 && ' Beep when locked plays the timer as audio, so you hear it with the phone locked; it may pause your music while you rest.'}
+          {restSeconds > 0 && ' Beep when locked sets the chime up ahead, so it can sound with the phone locked. It plays over your music.'}
         </p>
       </section>
       <p className="screen-hint">Tap a workout to change its exercises.</p>
