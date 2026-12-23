@@ -31,6 +31,8 @@ export const useRest = create<RestState>()((set, get) => ({
     if (seconds <= 0) return
     unlockAudio()
     set({ endsAt: Date.now() + seconds * 1000, total: seconds, label, doneAt: null })
+    lockTrack.play(seconds, label)
+    void keepAwake(true)
   },
   add: (seconds) => {
     const { endsAt, total } = get()
@@ -39,12 +41,150 @@ export const useRest = create<RestState>()((set, get) => ({
     const next = Math.max(0, left + seconds)
     if (next <= 0) {
       set({ endsAt: null, doneAt: null })
+      lockTrack.stop()
+      void keepAwake(false)
       return
     }
     set({ endsAt: Date.now() + next * 1000, total: Math.max(total + seconds, next, 1) })
+    lockTrack.play(next, get().label)
   },
-  stop: () => set({ endsAt: null, doneAt: null }),
+  stop: () => {
+    set({ endsAt: null, doneAt: null })
+    lockTrack.stop()
+    void keepAwake(false)
+  },
 }))
+
+/* ---------- Beep when the phone is locked ----------
+ * A web app's code is paused while the phone is locked, so a timer can't make a sound then.
+ * Media keeps playing, though: so the rest is played as an audio track, near-silent until
+ * the end, then the chime. Android shows it on the lock screen with a Skip button.
+ * Setting kept on this device only ('life.restLockSound'); on by default.
+ */
+const LOCK_KEY = 'life.restLockSound'
+export const lockSoundOn = () => {
+  try {
+    return localStorage.getItem(LOCK_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+export const setLockSound = (on: boolean) => {
+  try {
+    localStorage.setItem(LOCK_KEY, on ? '1' : '0')
+  } catch {
+    /* private mode */
+  }
+  if (!on) lockTrack.stop()
+}
+
+const RATE = 8000
+/** An 8-bit mono WAV: `wait` seconds of near-silence, then the chime three times. */
+function restWav(wait: number): Blob {
+  const chimeLen = 3.2
+  const n = Math.ceil((wait + chimeLen) * RATE)
+  const buf = new ArrayBuffer(44 + n)
+  const v = new DataView(buf)
+  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
+  str(0, 'RIFF')
+  v.setUint32(4, 36 + n, true)
+  str(8, 'WAVEfmt ')
+  v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true)
+  v.setUint16(22, 1, true)
+  v.setUint32(24, RATE, true)
+  v.setUint32(28, RATE, true)
+  v.setUint16(32, 1, true)
+  v.setUint16(34, 8, true)
+  str(36, 'data')
+  v.setUint32(40, n, true)
+  const bytes = new Uint8Array(buf, 44)
+  const start = Math.floor(wait * RATE)
+  // Near-silence, not true silence, so the phone treats it as something playing.
+  for (let i = 0; i < start; i++) bytes[i] = 128 + (i % 2)
+  for (let i = start; i < n; i++) {
+    const t = (i - start) / RATE
+    const rep = t % 1.05
+    let x = 0
+    for (const [k, f] of [880, 1318.5].entries()) {
+      const tt = rep - k * 0.16
+      if (tt > 0 && tt < 0.5) x += Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 7) * Math.min(1, tt * 60)
+    }
+    bytes[i] = Math.max(0, Math.min(255, Math.round(128 + x * 70)))
+  }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+
+const lockTrack = (() => {
+  let el: HTMLAudioElement | null = null
+  let url: string | null = null
+  const clear = () => {
+    if (url) URL.revokeObjectURL(url)
+    url = null
+  }
+  const ms = () => (typeof navigator !== 'undefined' ? navigator.mediaSession : undefined)
+  return {
+    playing: () => !!el && !el.paused && !el.ended,
+    play(seconds: number, label: string) {
+      if (!lockSoundOn()) return
+      try {
+        el ??= new Audio()
+        el.pause()
+        clear()
+        url = URL.createObjectURL(restWav(seconds))
+        el.src = url
+        el.onended = () => {
+          clear()
+          const m = ms()
+          if (m) m.playbackState = 'none'
+        }
+        void el.play().catch(() => {})
+        const m = ms()
+        if (m) {
+          m.metadata = new MediaMetadata({ title: 'Rest timer', artist: label || 'Gym', album: 'Life' })
+          m.playbackState = 'playing'
+          const skip = () => useRest.getState().stop()
+          for (const a of ['pause', 'stop', 'nexttrack'] as MediaSessionAction[]) {
+            try {
+              m.setActionHandler(a, skip)
+            } catch {
+              /* unsupported action */
+            }
+          }
+        }
+      } catch {
+        /* no media playback */
+      }
+    },
+    stop() {
+      if (!el) return
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+      clear()
+      const m = ms()
+      if (m) m.playbackState = 'none'
+    },
+  }
+})()
+
+/* ---------- Keep the screen on while resting, so it doesn't lock on its own ---------- */
+let wakeLock: WakeLockSentinel | null = null
+async function keepAwake(on: boolean) {
+  try {
+    if (on) {
+      if (!wakeLock && 'wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen')
+        wakeLock.addEventListener('release', () => (wakeLock = null))
+      }
+    } else if (wakeLock) {
+      await wakeLock.release()
+      wakeLock = null
+    }
+  } catch {
+    wakeLock = null
+  }
+}
 
 /* ---------- Sound: a short two-note chime made in the browser (no files to load) ---------- */
 
@@ -111,8 +251,10 @@ export function RestBar() {
     } catch {
       /* not supported */
     }
-    if (document.visibilityState === 'visible') chime()
+    // The track plays its own chime; only chime here when it isn't playing.
+    if (document.visibilityState === 'visible' && !lockTrack.playing()) chime()
     useRest.setState({ endsAt: null, doneAt: Date.now() })
+    void keepAwake(false)
   }, [now, endsAt])
 
   useEffect(() => {
