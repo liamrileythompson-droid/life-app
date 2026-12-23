@@ -143,13 +143,91 @@ async function keepAwake(on: boolean) {
 /* ---------- Sound: a short two-note chime made in the browser (no files to load) ---------- */
 
 let ctx: AudioContext | null = null
-/** Browsers only allow sound after a tap, so the audio is woken on the tap that starts the timer. */
+const running = () => !!ctx && ctx.state === 'running'
+
+function newContext() {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AC) return
+  if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => {})
+  ctx = new AC()
+}
+
+/** Sets the end chime up again for whatever is left of the current rest. */
+function reschedule() {
+  const { endsAt } = useRest.getState()
+  if (endsAt && endsAt > Date.now()) lockTrack.play((endsAt - Date.now()) / 1000)
+}
+
+/**
+ * Browsers only allow sound after a tap, so the sound engine is woken on the tap that
+ * starts the timer. Android can pause or break it (a call, another app's audio, a long
+ * lock), so it's checked every time: resumed if paused, replaced if it won't run.
+ */
 function unlockAudio() {
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AC) return
-    ctx ??= new AC()
-    if (ctx.state === 'suspended') void ctx.resume()
+    if (!ctx || ctx.state === 'closed') newContext()
+    if (!ctx) return
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
+    // If it still isn't running shortly after, start a fresh one and set the chime up on it.
+    const c = ctx
+    const t = c.currentTime
+    window.setTimeout(() => {
+      if (ctx !== c) return
+      if (c.state !== 'running' || c.currentTime <= t) {
+        newContext()
+        void ctx?.resume().catch(() => {})
+        reschedule()
+      }
+    }, 400)
+  } catch {
+    /* no audio */
+  }
+}
+
+// Any tap or coming back to the app wakes a paused sound engine during a rest.
+if (typeof window !== 'undefined') {
+  const wake = () => {
+    if (useRest.getState().endsAt && !running()) unlockAudio()
+  }
+  window.addEventListener('pointerdown', wake, { passive: true })
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake())
+}
+
+/** Back-up chime as a short sound file, for when the sound engine isn't running. */
+let backup: string | null = null
+function backupChime() {
+  try {
+    if (!backup) {
+      const rate = 16000
+      const n = Math.ceil(2.3 * rate)
+      const buf = new ArrayBuffer(44 + n * 2)
+      const v = new DataView(buf)
+      const str = (o: number, x: string) => [...x].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)))
+      str(0, 'RIFF')
+      v.setUint32(4, 36 + n * 2, true)
+      str(8, 'WAVEfmt ')
+      v.setUint32(16, 16, true)
+      v.setUint16(20, 1, true)
+      v.setUint16(22, 1, true)
+      v.setUint32(24, rate, true)
+      v.setUint32(28, rate * 2, true)
+      v.setUint16(32, 2, true)
+      v.setUint16(34, 16, true)
+      str(36, 'data')
+      v.setUint32(40, n * 2, true)
+      for (let i = 0; i < n; i++) {
+        const t = i / rate
+        let x = 0
+        for (let r = 0; r < 2; r++)
+          for (const [k, f] of [880, 1318.5].entries()) {
+            const tt = t - r * 1.05 - k * 0.16
+            if (tt > 0 && tt < 0.5) x += Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 7) * Math.min(1, tt * 60)
+          }
+        v.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(x * 12000))), true)
+      }
+      backup = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))
+    }
+    void new Audio(backup).play().catch(() => {})
   } catch {
     /* no audio */
   }
@@ -180,7 +258,8 @@ function chimeAt(t0: number, times = 1): OscillatorNode[] {
 
 function chime() {
   try {
-    if (ctx) chimeAt(ctx.currentTime + 0.02)
+    if (running() && ctx) chimeAt(ctx.currentTime + 0.02)
+    else backupChime()
   } catch {
     /* no audio */
   }
